@@ -1,6 +1,6 @@
 // ScoutPath · service worker mínimo.
 // Sube el número de CACHE cuando cambies iconos o manifest.
-const CACHE = 'scoutpath-v1';
+const CACHE = 'scoutpath-v2';
 const BASICOS = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', function (e) {
@@ -18,13 +18,13 @@ self.addEventListener('activate', function (e) {
 
 self.addEventListener('fetch', function (e) {
   var req = e.request, url = new URL(req.url);
-  // Supabase, CDN y fuentes: siempre a la red
-  if (req.method !== 'GET' || url.origin !== location.origin) return;
+  // Supabase, CDN, fuentes y la comprobación de versión: siempre a la red
+  if (req.method !== 'GET' || url.origin !== location.origin || url.searchParams.has('chk')) return;
 
-  // La página: red primero
+  // La página: red primero, saltándose la caché del navegador
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req).then(function (r) {
+      fetch(req.url, { cache: 'no-cache' }).then(function (r) {
         var copia = r.clone();
         caches.open(CACHE).then(function (c) { c.put('index.html', copia); });
         return r;
