@@ -1473,10 +1473,14 @@ function htmlCalendario(o){
   h+=htmlCalendario({});
 
   // MISIONES
+    // MISIONES
   h+='<div class="card"><div class="card-header"><h2 class="card-title">🎯 Misiones activas</h2><button class="btn-primary" data-act="nueva-mision">Nueva misión</button></div>';
   h+=htmlListaMisiones(S.misiones.filter(veMision));
-  h+='</div>';
-  }
+  h+='</div>';        // cierra la card de misiones
+  h+='</div></div>';  // cierra home-col-der y home-grid
+  return h;
+}
+
     function zonaInfo(id){
 if(/^ev_/.test(id||'')){
   var evZ=EVENTOS.find(function(e){return 'ev_'+e.id===id;});
@@ -3082,9 +3086,15 @@ function htmlPanelChat(titulo){
 }
 
 // Tiempo real: los mensajes nuevos aparecen sin recargar
-function suscribirChat(id){
-  if(MSG.canal){ db.removeChannel(MSG.canal); MSG.canal=null; }
-  MSG.canal=db.channel('chat-'+id)
+var canalSeq=0;
+async function suscribirChat(id){
+  if(MSG.canal && MSG.canalId===id) return;           // ya estoy suscrito a este chat
+  var token=++canalSeq;
+  var viejo=MSG.canal;
+  MSG.canal=null; MSG.canalId='';
+  if(viejo){ try{ await db.removeChannel(viejo); }catch(e){ console.error(e); } }
+  if(token!==canalSeq) return;                         // llegó una petición más nueva
+  MSG.canal=db.channel('chat-'+id+'-'+token)           // nombre único: nunca reutiliza un canal viejo
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'mensajes',filter:'chat_id=eq.'+id},async function(payload){
       var m=payload.new;
       if(MSG.chatId!==id) return;
@@ -3094,8 +3104,8 @@ function suscribirChat(id){
       pintarHistorial();
     })
     .subscribe();
+  MSG.canalId=id;
 }
-
 // Abre (o crea) el chat de un espacio
 async function abrirChatZona(zid){
   var est={zid:zid, estado:'cargando'};
@@ -3184,7 +3194,27 @@ h+='</section></div>';
       if(t && window.innerWidth>768){ t.focus(); }
     }
     function vViejosLobos(){ return '<h1 class="page-title">Viejos Lobos</h1><p class="page-subtitle">Antiguos miembros.</p><div class="card empty-state"><div class="icon">🐺</div><p>No hay viejos lobos registrados.</p></div>'; }
-
+function pintarVista(){
+  var fn = vista==='corcho' ? vCorcho
+        : vista==='ramas' ? (filtroRama ? vRamas : vRamasResumen)
+        : vista==='educandos' ? vEducandos
+        : vista==='kraal' ? vKraal
+        : vista==='zona' ? vZona
+        : vista==='padres' ? vPadres
+        : vista==='viejoslobos' ? vViejosLobos
+        : vCorcho;
+  var html;
+  try{ html=fn(); }
+  catch(err){
+    console.error('Error al pintar la vista «'+vista+'» (zona: '+zona+', tab: '+tabRama+'):', err);
+    return '<div class="card empty-state"><div class="icon">⚠️</div><p>No se ha podido mostrar esta pantalla.</p><p class="text-muted">'+esc(err&&err.message||err)+'</p></div>';
+  }
+  if(typeof html!=='string'){
+    console.error('La vista «'+vista+'» (zona: '+zona+', tab: '+tabRama+') devolvió '+html+'. Falta un return en '+fn.name+'() o en una función que llama.');
+    return '<div class="card empty-state"><div class="icon">⚠️</div><p>La pantalla «'+esc(vista)+'» no ha devuelto contenido.</p></div>';
+  }
+  return html;
+}
         function render(){
       var h='<header class="header">';
       h+='  <div class="logo"><div class="logo-icon">🍃</div><span>ScoutPath</span><span class="logo-sub">GRUPO BETA</span></div>';
@@ -3210,7 +3240,7 @@ h+='</section></div>';
                   if (vista === 'mensajes') {
         h += vMensajes();
       } else {
-        h += vista==='corcho'?vCorcho():vista==='ramas'?(filtroRama?vRamas():vRamasResumen()):vista==='educandos'?vEducandos():vista==='kraal'?vKraal():vista==='zona'?vEspacioDe(zonaInfo(zona)):vista==='padres'?vPadres():vista==='viejoslobos'?vViejosLobos():vCorcho();
+      h += pintarVista();
       }
 
       h+='</main></div>';
