@@ -377,12 +377,6 @@ input,select,textarea{font-family:inherit;}
 .kz-comisiones{grid-area:comisiones;}
 .kz-eventos{grid-area:eventos; display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:var(--space-4);}
 
-/* Panel con etiqueta vertical (como "Cargos" / "Comisiones" en tu diseño) */
-.kz-panel{display:grid; grid-template-columns:32px 1fr; gap:var(--space-3);}
-.kz-label{display:flex; align-items:center; justify-content:center; border-right:3px solid rgba(0,0,0,.55);}
-.kz-label span{writing-mode:vertical-rl; transform:rotate(180deg); color:#fff; font-weight:800; font-size:14px; letter-spacing:.14em; text-transform:uppercase;}
-.kz-lista{display:flex; flex-direction:column; align-items:center; gap:var(--space-4);}
-
 /* Carta-resumen */
 .kz-item{display:flex; flex-direction:column; align-items:center; gap:4px; width:100%; max-width:170px; background:none; border:none; padding:0; cursor:pointer;}
 .kz-card{display:flex; flex-direction:column; align-items:center; gap:2px; width:100%; min-height:78px; padding:8px 10px; border:2px solid #818CF8; border-radius:10px; background:#E0E7FF; color:#1E1B4B; box-shadow:0 4px 0 rgba(0,0,0,.25), 0 4px 10px rgba(0,0,0,.3); transition:transform .1s, box-shadow .1s;}
@@ -441,8 +435,8 @@ input,select,textarea{font-family:inherit;}
 
 @media(max-width:1100px){
   .home-mapa{
-    grid-template-columns:repeat(2,minmax(0,1fr));
-    grid-template-areas:"lobos lobos" "cargos comisiones" "ramas ramas";
+      grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.8fr);
+  grid-template-areas:"lobos lobos lobos" "cargos comisiones ramas";
   }
 }
 @media(max-width:768px){
@@ -625,6 +619,9 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
   .toast-wrap{bottom:calc(84px + env(safe-area-inset-bottom));}
   .modal{max-height:85vh;}
 }
+.pat-link{background:none; border:none; padding:0; color:inherit; font:inherit; letter-spacing:inherit; text-transform:inherit; text-decoration:underline dotted; cursor:pointer;}
+.pat-link:hover{text-decoration:underline;}
+.pat-link:focus-visible{outline:2px solid #fff; outline-offset:2px; border-radius:4px;}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -958,11 +955,14 @@ function patrullasDe(rid){
   var lista=S.patrullas[rid]=S.patrullas[rid]||[];
   for(var i=0;i<g.n;i++){
     var p=lista[i]||(lista[i]={cargos:{}});
-       p.nombre=p.alias||(g.prefijo+' '+(i+1)); p.icono=g.icono;
-    p.nombre=g.prefijo+' '+(i+1); p.icono=g.icono;
+    p.cargos=p.cargos||{};
+    p.id=p.id||('p'+(i+1));
+    p.nombre=p.alias||(g.prefijo+' '+(i+1));
+    p.icono=g.icono;
   }
   return lista.slice(0,g.n);
-}function nombreEducando(id){
+}
+function nombreEducando(id){
   var e=S.educandos.find(function(x){return x.id===id;});
   return e?e.nombre:'';
 }
@@ -1193,24 +1193,21 @@ function campoHome(){
   h+=panelKraal('kz-comisiones','Comisiones',
     CARGOS.filter(function(c){return !c.principal;}).map(function(c){return itemKraal(c.id,c.icono,c.nombre,c.miembros);}).join(''));
 
-  // Ramas: Responsables -> Padres -> Rama (responsables + educandos)
+  // Ramas: dos columnas lado a lado + Padres debajo
   var padres=S.padres||[];
   var tarjetaPadres='<button class="kz-item" data-act="zona" data-id="padres" aria-label="Abrir el espacio de Padres">'
     +'<span class="kz-card" data-rama="padres"><span class="kz-ico" aria-hidden="true">👨‍👩‍👧</span><span class="kz-nombres">'
     +(padres.length?padres.slice(0,3).map(function(n){return '<span>'+esc(n)+'</span>';}).join('')+(padres.length>3?'<span>+'+(padres.length-3)+' más</span>':''):'<span>Sin asignar</span>')
     +'</span></span><span class="kz-titulo">Padres</span></button>';
-  var matriz='<div class="hm-matriz">'
-    +'<div class="hm-sub">Responsables de rama</div>'
-    +RAMAS.map(itemResp).join('')
+  var matriz='<div class="hm-ramas-grid">'
+    +'<div class="hm-colr"><div class="hm-sub">Responsables de rama</div>'+RAMAS.map(itemResp).join('')+'</div>'
+    +'<div class="hm-colr"><div class="hm-sub">Responsables + educandos</div>'+RAMAS.map(itemRamaHome).join('')+'</div>'
     +'<div class="hm-padres-fila">'+tarjetaPadres+'</div>'
-    +'<div class="hm-sub">Rama · responsables + educandos</div>'
-    +RAMAS.map(itemRamaHome).join('')
     +'</div>';
   h+=panelKraal('hm-ramas-panel','Ramas',matriz);
 
   return h+'</div>';
-}
-// ===== MISIONES =====
+}// ===== MISIONES =====
 function soyResponsableDe(e){
   return !!(MSG.yo && e.responsable && normNombre(e.responsable)===normNombre(MSG.yo.nombre_pedagogico));
 }
@@ -1482,6 +1479,16 @@ function htmlCalendario(o){
 }
 
     function zonaInfo(id){
+var mp=/^pat_([^:]+):(.+)$/.exec(id||'');
+if(mp){
+  var rP=RAMAS.find(function(x){return x.id===mp[1];});
+  var pP=rP && patrullasDe(rP.id).find(function(x){return x.id===mp[2];});
+  if(pP){
+    var nomsP=[];
+    Object.keys(pP.cargos).forEach(function(k){ var n=nombreEducando(pP.cargos[k]); if(n) nomsP.push(n); });
+    return {tipo:'patrulla', nombre:pP.nombre+' · '+rP.nombre, icono:pP.icono, miembros:respRama(rP.id).concat(nomsP), rama:rP.id, patrulla:pP.id};
+  }
+}
 if(/^ev_/.test(id||'')){
   var evZ=EVENTOS.find(function(e){return 'ev_'+e.id===id;});
   if(evZ){
@@ -2123,10 +2130,9 @@ function vEspacio(z){
     h+=htmlEquipo(z,zona,'👥 '+esc(z.nombre),puedeGestionar(z));
     if(ev){ h+=htmlEquipoEvento(z); }
     h+=htmlFlujo(z,puede);
+
   }
-  else if(tabRama==='agenda'){
-    h+=htmlAgendaGrupo(z,puede);
-  }
+   
   else if(tabRama==='misiones'){
     var puedeM=alcancesPermitidos(publicarComo).some(function(a){ return a.v==='cargo|'+zona; });
     h+='<div class="card"><div class="card-header"><h2 class="card-title">🎯 Misiones de '+esc(z.nombre)+'</h2>'+(puedeM?'<button class="btn-primary" data-act="nueva-mision-z">Nueva misión</button>':'')+'</div>'
@@ -2386,17 +2392,15 @@ render=function(){
 };
  function vZona(){
   var z=zonaInfo(zona);
-  return z.tipo==='rama' ? vEspacioRama(z) : z.tipo==='evento' ? vEspacioEvento(z) : vEspacioComision(z);
+  return z.tipo==='rama' ? vEspacioRama(z) : z.tipo==='evento' ? vEspacioEvento(z) : z.tipo==='patrulla' ? vEspacioPatrulla(z) : vEspacioComision(z);
 }
-
 function vEspacioComision(z){
   var zid=zona, puede=puedeGestionar(z), ms=z.miembros;
   var com=COMISIONES.find(function(c){return c.id===zid;});
   var car=CARGOS.find(function(c){return c.id===zid;});
   var evt=com ? EVENTOS.find(function(e){return e.id===com.evento;}) : null;
   var sub=evt ? evt.nombre : (car ? car.tipo : '');
-  var puedeNota=!!(car && !car.principal);   // las notas solo tienen destino para comisiones fijas
-  var ah=new Date(), hoyISO=iso(ah.getFullYear(),ah.getMonth(),ah.getDate());
+    var ah=new Date(), hoyISO=iso(ah.getFullYear(),ah.getMonth(),ah.getDate());
 
   var notas=(S.notas||[]).filter(function(n){
     return n.destino==='comision:'+zid && veNotaCal(n,'',zid);
@@ -2406,7 +2410,7 @@ function vEspacioComision(z){
     return m.alcance_tipo==='cargo' && m.alcance_id===zid && veMision(m);
   });
   var pendientes=misiones.filter(function(m){return pendientesDe(m)>0;});
-  var TABS_Z=[{id:'resumen',txt:'🏠 Resumen'},{id:'equipo',txt:'👥 Equipo'},{id:'agenda',txt:'📅 Agenda'},{id:'misiones',txt:'🎯 Misiones'},{id:'chat',txt:'💬 Chat'}];
+  var TABS_Z=[{id:'resumen',txt:'🏠 Resumen'},{id:'equipo',txt:'👥 Equipo'},{id:'misiones',txt:'🎯 Misiones'},{id:'chat',txt:'💬 Chat'}];
   if(TABS_Z.every(function(t){return t.id!==tabRama;})){ tabRama='resumen'; }
 
   var h='<div style="margin-bottom:12px;">'+(com
@@ -2424,6 +2428,7 @@ function vEspacioComision(z){
       +'<div class="ew-stat"><b>'+ms.length+'</b><span>Miembros</span></div>'
       +'<div class="ew-stat"><b>'+proximas.length+'</b><span>Próximos eventos</span></div>'
       +'<div class="ew-stat"><b>'+pendientes.length+'</b><span>Misiones pendientes</span></div></div>';
+ h+=htmlCorcho(z, puedeEditarFlujo(z));
     h+=htmlCalendario({zid:zid, compacto:true});
     h+='<div class="card"><div class="card-header"><h2 class="card-title">🎯 Misiones pendientes</h2></div>';
     if(!pendientes.length){ h+='<p class="msg-vacio" style="padding:0;">Nada pendiente.</p>'; }
@@ -2432,20 +2437,15 @@ function vEspacioComision(z){
     });
     h+='</div>';
   }
-  else if(tabRama==='equipo'){
+    else if(tabRama==='equipo'){
     h+='<div class="card"><div class="card-header"><h2 class="card-title">👥 Miembros · '+ms.length+'</h2>'+(puede?'<button class="btn-primary" data-act="add-persona" data-zona="'+esc(zid)+'">+ Añadir persona</button>':'')+'</div>';
     if(ms.length){ h+='<div class="fifa-grid">'+ms.map(function(n){ return cartaConMenu(n,z,zid); }).join('')+'</div>'; }
     else { h+='<p class="msg-vacio" style="padding:0;">Sin miembros asignados todavía.</p>'; }
     h+='</div>';
+    h+=htmlFlujo(z, puedeEditarFlujo(z));
+    if(com){ h+=htmlEquipoEvento(z); }
   }
-  else if(tabRama==='agenda'){
-    h+=htmlCalendario({zid:zid});
-  h+='<div class="card"><div class="card-header"><h2 class="card-title">📅 Agenda de '+esc(z.nombre)+'</h2>'+(puedeNota?'<button class="btn-primary" data-act="nueva-nota">+ Nueva nota</button>':'')+'</div>';
-    if(!notas.length){ h+='<p class="msg-vacio" style="padding:0;">No hay notas para este espacio.</p>'; }
-    else { h+='<div class="ew-notas">'+notas.map(postit).join('')+'</div>'; }
-    h+='</div>';
-  }
-  else if(tabRama==='misiones'){
+    else if(tabRama==='misiones'){
    h+='<div class="card"><div class="card-header"><h2 class="card-title">🎯 Misiones de '+esc(z.nombre)+'</h2><button class="btn-primary" data-act="nueva-mision">Nueva misión</button></div>';
     h+=htmlListaMisiones(misiones,'No hay misiones para este espacio.')+'</div>';
   }
@@ -2454,6 +2454,59 @@ function vEspacioComision(z){
   }
   return h+'</div>';
 }
+function vEspacioPatrulla(z){
+  var r=RAMAS.find(function(x){return x.id===z.rama;}), rid=r.id;
+  var pt=patrullasDe(rid).find(function(x){return x.id===z.patrulla;});
+  var puede=puedeGestionar({tipo:'rama',rama:rid});
+  var TABS_P=[{id:'resumen',txt:'🏠 Resumen'},{id:'biblioteca',txt:'📚 Biblioteca'},{id:'chat',txt:'💬 Chat'}];
+  if(TABS_P.every(function(t){return t.id!==tabRama;})){ tabRama='resumen'; }
+  var integrantes=CARGOS_PATRULLA.filter(function(c){ return pt.cargos[c.id] && nombreEducando(pt.cargos[c.id]); });
+  var misiones=(S.misiones||[]).filter(function(m){ return m.alcance_tipo==='patrulla' && m.alcance_id===rid+':'+pt.id && veMision(m); });
+  var pendientes=misiones.filter(function(m){ return pendientesDe(m)>0; });
+
+  var h='<div style="margin-bottom:12px;"><button class="btn-secondary" data-act="patrulla-volver" data-rama="'+esc(rid)+'">← '+esc(r.nombre)+'</button></div>';
+  h+='<div class="ew" data-rama="'+esc(rid)+'">';
+  h+='<div class="ew-banner"><span class="ew-ico">'+pt.icono+'</span><div><h1 class="ew-titulo">'+esc(pt.nombre)+btnRenombrar(rid,pt,puede)+'</h1><div class="ew-sub">'+esc(r.nombre)+' · '+integrantes.length+' integrante'+(integrantes.length===1?'':'s')+'</div></div></div>';
+  h+='<p class="ew-actuando">Actuando como: <b>'+esc(nombreActor(publicarComo))+'</b></p>';
+  h+='<div class="ew-tabs">'+TABS_P.map(function(t){
+    return '<button class="ew-tab'+(t.id===tabRama?' active':'')+'" data-act="tab-rama" data-id="'+t.id+'">'+t.txt+'</button>';
+  }).join('')+'</div>';
+
+  if(tabRama==='resumen'){
+    h+='<div class="ew-stats"><div class="ew-stat"><b>'+integrantes.length+'</b><span>Integrantes</span></div>'
+      +'<div class="ew-stat"><b>'+pendientes.length+'</b><span>Misiones pendientes</span></div></div>';
+    h+='<div class="card"><div class="card-header"><h2 class="card-title">👥 Integrantes</h2></div>';
+    if(!integrantes.length){ h+='<p class="msg-vacio" style="padding:0;">Todavía no hay educandos aquí. Asígnalos desde la pestaña Educandos de la rama.</p>'; }
+    else {
+      h+='<div class="fifa-grid">'+integrantes.map(function(c){
+        return '<div class="fifa-wrap">'+cartaFifa('e:'+pt.cargos[c.id])+'<div class="fifa-rol">'+esc(c.nombre)+'</div></div>';
+      }).join('')+'</div>';
+    }
+    h+='</div>';
+    h+='<div class="card"><div class="card-header"><h2 class="card-title">🎯 Misiones de la patrulla</h2></div>'
+      +htmlListaMisiones(misiones,'No hay misiones para este grupo.')+'</div>';
+  }
+  else if(tabRama==='biblioteca'){
+    h+='<div class="card"><div class="card-header"><h2 class="card-title">📚 Biblioteca de '+esc(pt.nombre)+'</h2></div><p class="msg-vacio" style="padding:0;">Próximamente: carpetas y archivos propios de la patrulla.</p></div>';
+  }
+  else {
+    h+=htmlChatZona(zona);
+  }
+  return h+'</div>';
+}
+
+document.addEventListener('click',function(ev){
+  var el=ev.target.closest('[data-act="patrulla-abrir"],[data-act="patrulla-volver"]'); if(!el) return;
+  ev.stopImmediatePropagation();
+  var rid=el.getAttribute('data-rama');
+  if(el.getAttribute('data-act')==='patrulla-abrir'){
+    zonaOrigen=(vista==='zona'?zonaOrigen:vista);
+    zona='pat_'+rid+':'+el.getAttribute('data-id'); tabRama='resumen'; flLink=null; vista='zona';
+  } else {
+    zona='coord_'+rid; tabRama='educandos'; vista='zona';
+  }
+  render();
+});
     function actores(){
       var a=CARGOS.map(function(c){return {id:c.id,nombre:c.nombre};});
       RAMAS.forEach(function(r){a.push({id:'coord_'+r.id,nombre:'Resp. '+r.nombre});});
@@ -2660,6 +2713,9 @@ function vEspacioComision(z){
       h+='</div></div></div>';
       modalRoot.innerHTML=h;
     }
+function btnEspacioPatrulla(rid,p){
+  return '<button class="rn-btn" data-act="patrulla-abrir" data-rama="'+esc(rid)+'" data-id="'+esc(p.id)+'" title="Abrir el espacio de '+esc(p.nombre)+'" aria-label="Abrir el espacio de '+esc(p.nombre)+'">⛺</button>';
+}
 function btnRenombrar(rid,p,puede){
   if(!puede) return '';
   return '<button class="rn-btn" data-act="renombrar-patrulla" data-rama="'+esc(rid)+'" data-id="'+esc(p.id)+'" title="Cambiar nombre" aria-label="Cambiar el nombre de '+esc(p.nombre)+'">✎</button>';
@@ -2674,7 +2730,7 @@ function btnRenombrar(rid,p,puede){
   return h+'</div>';
 }
 function htmlPatrulla(r,p,puede){
-  var h='<div class="patrulla-col"><div class="patrulla-nombre">'+p.icono+' '+esc(p.nombre)+btnRenombrar(r.id,p,puede)+'</div>';
+      var h='<div class="patrulla-col"><div class="patrulla-nombre">'+p.icono+' '+esc(p.nombre)+btnEspacioPatrulla(r.id,p)+btnRenombrar(r.id,p,puede)+'</div>';
   h+=htmlSlot(r.id,p,CARGOS_PATRULLA[0],puede);
   h+='<div class="patrulla-slots">'+CARGOS_PATRULLA.slice(1).map(function(c){ return htmlSlot(r.id,p,c,puede); }).join('')+'</div></div>';
   return h;
@@ -2700,7 +2756,7 @@ function vRamas(){
   return h+'</div>';
 }
 function htmlSubgrupo(r,p,puede){
-    var h='<div class="rm-sub"><div class="rm-sub-nombre">'+esc(p.nombre)+btnRenombrar(r.id,p,puede)+'</div>';
+      var h='<div class="rm-sub"><div class="rm-sub-nombre">'+esc(p.nombre)+btnEspacioPatrulla(r.id,p)+btnRenombrar(r.id,p,puede)+'</div>';
   h+=htmlSlot(r.id,p,CARGOS_PATRULLA[0],puede);
   h+='<div class="rm-slots">'+CARGOS_PATRULLA.slice(1).map(function(c){ return htmlSlot(r.id,p,c,puede); }).join('')+'</div></div>';
   return h;
@@ -3010,12 +3066,15 @@ function etiquetaZona(zid){
   return zonaInfo(zid).nombre;
 }
 function misZonas(){
-   var ids=CARGOS.map(function(c){return c.id;})
+  var ids=CARGOS.map(function(c){return c.id;})
     .concat(COMISIONES.map(function(c){return c.id;}))
     .concat(RAMAS.map(function(r){return 'coord_'+r.id;}))
     .concat(EVENTOS.map(function(e){return 'ev_'+e.id;}));
-}
-function chatIdDeZona(zid){
+  return ids.map(function(id){
+    var z=zonaInfo(id);
+    return {id:id, nombre:etiquetaZona(id), icono:z.icono, miembros:z.miembros};
+  }).filter(function(z){ return esMiembro(z); });
+}function chatIdDeZona(zid){
   for(var id in MSG.zonaChats){ if(MSG.zonaChats[id].zid===zid) return id; }
   return '';
 }
