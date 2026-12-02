@@ -622,6 +622,71 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
 .pat-link{background:none; border:none; padding:0; color:inherit; font:inherit; letter-spacing:inherit; text-transform:inherit; text-decoration:underline dotted; cursor:pointer;}
 .pat-link:hover{text-decoration:underline;}
 .pat-link:focus-visible{outline:2px solid #fff; outline-offset:2px; border-radius:4px;}
+/* ===== MÓVIL: navegación inferior ===== */
+.solo-movil{display:none;}
+.badge-chat{position:absolute; top:3px; left:calc(50% + 6px); min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:var(--rojo); color:#fff; font-size:11px; font-weight:800; line-height:18px; text-align:center;}
+
+@media(max-width:768px){
+  .solo-movil{display:flex;}
+  .solo-escritorio{display:none;}
+  .btn-header-icon[data-id="mensajes"]{display:none;}   /* el chat ya está abajo */
+
+  .sidebar{top:auto; bottom:0; left:0; right:0; border-top:1px solid rgba(255,255,255,.15);}
+  .sidebar-item{position:relative; min-width:0; padding:6px 2px; gap:2px; font-size:10.5px; white-space:nowrap; justify-content:center; align-items:center;}
+  .sidebar-item .icon{font-size:20px;}
+}
+
+/* Hoja "Más" */
+.hoja-mas{align-items:flex-end; padding:0;}
+.hoja-mas .modal{max-width:none; border-radius:var(--radius-lg) var(--radius-lg) 0 0; padding-bottom:calc(var(--space-5) + env(safe-area-inset-bottom));}
+.hoja-item{display:flex; align-items:center; gap:12px; width:100%; min-height:52px; padding:12px; margin-bottom:8px; border:none; border-radius:var(--radius-md); background:var(--gris-100); font-size:15px; font-weight:700; color:var(--azul-800); text-align:left;}
+.hoja-item .icon{font-size:22px;}
+/* ===== MÓVIL: cabecera compacta ===== */
+.header{transition:transform .25s ease;}
+.header.header-oculta{transform:translateY(-100%);}
+
+@media(max-width:768px){
+  :root{--header-h:52px;}
+  .header{padding:calc(var(--space-2) + env(safe-area-inset-top)) var(--space-3) var(--space-2); gap:var(--space-2);}
+  .session-select, .logo-sub{display:none;}
+  .logo{font-size:18px;}
+  .logo-icon{width:30px; height:30px; font-size:15px;}
+  .btn-header-icon{width:36px; height:36px; font-size:16px;}
+  .avatar{width:34px; height:34px;}
+}
+
+/* La hoja del avatar en escritorio: tarjeta arriba a la derecha, no hoja inferior */
+@media(min-width:769px){
+  .hoja-mas{align-items:flex-start; justify-content:flex-end; padding:64px 16px 0;}
+  .hoja-mas .modal{max-width:300px; border-radius:var(--radius-lg); padding-bottom:var(--space-5);}
+}
+/* ===== MÓVIL: espacios de trabajo ===== */
+@media(max-width:768px){
+  /* Pestañas en una sola fila deslizable */
+  .ew-tabs{position:relative; flex-wrap:nowrap; overflow-x:auto; gap:6px; margin:0 calc(var(--space-4) * -1) var(--space-3); padding:2px var(--space-4) 6px; scrollbar-width:none; -webkit-overflow-scrolling:touch;}
+  .ew-tabs::-webkit-scrollbar{display:none;}
+  .ew-tab{flex:0 0 auto; white-space:nowrap; min-height:40px; padding:8px 14px; font-size:13px;}
+
+  /* Estadísticas compactas */
+  .ew-stats{display:flex; gap:6px; overflow-x:auto; margin-bottom:var(--space-3); scrollbar-width:none;}
+  .ew-stats::-webkit-scrollbar{display:none;}
+  .ew-stat{flex:1 0 64px; padding:8px 4px; border-top-width:4px;}
+  .ew-stat b{font-size:20px; line-height:1.1;}
+  .ew-stat span{display:block; font-size:10px; line-height:1.2;}
+
+  /* Banner de un solo renglón */
+  .ew-banner{padding:10px 12px; gap:10px; border-radius:var(--radius-md);}
+  .ew-banner > div{min-width:0;}
+  .ew-ico{font-size:28px;}
+  .ew-titulo{font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .ew-sub{font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .ew-actuando{margin:8px 0;}
+
+  /* Botón Volver siempre visible */
+  .volver-fila{position:sticky; top:calc(var(--header-h) + env(safe-area-inset-top)); z-index:20; margin:0 calc(var(--space-4) * -1) var(--space-2) !important; padding:6px var(--space-4); background:var(--gris-50); transition:top .25s ease;}
+  .volver-fila .btn-secondary{min-height:40px;}
+  body:has(.header.header-oculta) .volver-fila{top:env(safe-area-inset-top);}
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -2390,6 +2455,106 @@ render=function(){
   var col=document.querySelector('.home-col-izq');
   if(col && !col.querySelector('.home-tareas')){ col.insertAdjacentHTML('beforeend', htmlMisTareas()); }
 };
+/* ===== MÓDULO v7: hoja "Más" + burbuja de chat ===== */
+var noLeidos=0;
+
+document.addEventListener('click',function(ev){
+  // Cerrar tocando el fondo oscuro
+  if(ev.target.classList && ev.target.classList.contains('hoja-mas')){ cerrarModal(); return; }
+  var el=ev.target.closest('[data-act]'); if(!el) return;
+  var act=el.getAttribute('data-act'), id=el.getAttribute('data-id');
+
+  if(act==='abrir-mas'){
+    var items=[{id:'educandos',icon:'👥',txt:'Educandos'},{id:'viejoslobos',icon:'🐺',txt:'Viejos Lobos'},{id:'padres',icon:'👨‍👩‍👧',txt:'Padres'}];
+    modalRoot.innerHTML='<div class="modal-backdrop hoja-mas"><div class="modal"><h2 class="modal-title">Más</h2>'
+      +items.map(function(i){ return '<button class="hoja-item" data-act="ir-mas" data-id="'+i.id+'"><span class="icon">'+i.icon+'</span>'+i.txt+'</button>'; }).join('')
+      +'<div class="modal-actions"><button type="button" class="btn-secondary" data-act="cerrar">Cerrar</button></div></div></div>';
+    return;
+  }
+  if(act==='ir-mas'){ cerrarModal(); vista=id; render(); }
+});
+
+/* Burbuja con mensajes nuevos (cuenta desde que abres la app) */
+function pintarBadge(){
+  var btn=document.querySelector('.sidebar-item[data-id="mensajes"]');
+  if(!btn) return;
+  var b=btn.querySelector('.badge-chat');
+  if(!noLeidos){ if(b) b.remove(); return; }
+  if(!b){ b=document.createElement('span'); b.className='badge-chat'; btn.appendChild(b); }
+  b.textContent=noLeidos>9?'9+':noLeidos;
+}
+var renderBase7=render;
+render=function(){
+  renderBase7();
+  if(vista==='mensajes'){ noLeidos=0; }
+  pintarBadge();
+};
+db.channel('badge-global')
+  .on('postgres_changes',{event:'INSERT',schema:'public',table:'mensajes'},function(p){
+    if(MSG.yo && p.new.emisor_id===MSG.yo.id) return;                   // mis propios mensajes
+    if(vista==='mensajes' || (vista==='zona' && tabRama==='chat')) return; // ya lo estoy viendo
+    noLeidos++; pintarBadge();
+  })
+  .subscribe();
+/* ===== MÓDULO v8: menú del avatar + cabecera que se esconde ===== */
+var headerOculta=false;
+
+document.addEventListener('click',function(ev){
+  var el=ev.target.closest('[data-act]'); if(!el) return;
+  var act=el.getAttribute('data-act');
+
+  if(act==='menu-avatar'){
+    var nombre=(MSG.yo&&MSG.yo.nombre_pedagogico)||'Mi cuenta';
+    modalRoot.innerHTML='<div class="modal-backdrop hoja-mas"><div class="modal"><h2 class="modal-title">'+esc(nombre)+'</h2>'
+      +'<button class="hoja-item" data-act="mi-carta"><span class="icon">🪪</span>Mi carta personal</button>'
+      +'<div class="field"><label for="curso-menu">Curso</label><select id="curso-menu">'
+      +CURSOS.map(function(c){ return '<option'+(c===S.curso?' selected':'')+'>'+esc(c)+'</option>'; }).join('')
+      +'</select></div>'
+      +'<button class="hoja-item" data-act="cerrar-sesion"><span class="icon">🚪</span>Cerrar sesión</button>'
+      +'<div class="modal-actions"><button type="button" class="btn-secondary" data-act="cerrar">Cerrar</button></div></div></div>';
+    return;
+  }
+  if(act==='cerrar-sesion'){ cerrarModal(); db.auth.signOut(); }
+});
+
+document.addEventListener('change',function(ev){
+  if(ev.target.id!=='curso-menu') return;
+  S.curso=ev.target.value; guardarLocal(); toast('Curso: '+S.curso);
+});
+
+/* Esconder la cabecera al bajar, mostrarla al subir (solo móvil) */
+var ultimoY=0;
+window.addEventListener('scroll',function(){
+  if(window.innerWidth>768) return;
+  var y=window.scrollY, hd=document.querySelector('.header');
+  if(!hd) return;
+  if(y>ultimoY+8 && y>80){ headerOculta=true; }
+  else if(y<ultimoY-8 || y<=80){ headerOculta=false; }
+  hd.classList.toggle('header-oculta',headerOculta);
+  ultimoY=y;
+},{passive:true});
+
+var renderBase8=render;
+render=function(){
+  renderBase8();
+  var hd=document.querySelector('.header');
+  if(hd && headerOculta && window.innerWidth<=768){ hd.classList.add('header-oculta'); }
+};
+/* ===== MÓDULO v9: Volver fijo + pestaña activa visible (móvil) ===== */
+var renderBase9=render;
+render=function(){
+  renderBase9();
+  var panel=document.querySelector('.main-panel');
+  if(!panel) return;
+  var f=panel.firstElementChild;
+  if(f && f.tagName==='DIV' && f.querySelector(':scope > button[data-act]') && /^←/.test(f.textContent.trim())){
+    f.classList.add('volver-fila');
+  }
+  if(window.innerWidth<=768){
+    var t=panel.querySelector('.ew-tab.active');
+    if(t && t.parentNode){ t.parentNode.scrollLeft=t.offsetLeft-(t.parentNode.clientWidth-t.offsetWidth)/2; }
+  }
+};
  function vZona(){
   var z=zonaInfo(zona);
   return z.tipo==='rama' ? vEspacioRama(z) : z.tipo==='evento' ? vEspacioEvento(z) : z.tipo==='patrulla' ? vEspacioPatrulla(z) : vEspacioComision(z);
@@ -3283,15 +3448,20 @@ function pintarVista(){
       // NUEVOS BOTONES DE LA ESQUINA
       h+='    <button class="btn-header-icon" title="Notificaciones" data-act="notificaciones">🔔</button>';
     h+='    <button class="btn-header-icon" title="Ir al Chat" data-act="vista" data-id="mensajes">💬</button>';
-      h+='    <div class="avatar" style="cursor:pointer;" title="Mi carta personal" data-act="mi-carta">M</div>';
-      
+     h+='    <div class="avatar" style="cursor:pointer;" title="Mi cuenta" data-act="menu-avatar">'+esc(((MSG.yo&&MSG.yo.nombre_pedagogico)||'M').charAt(0).toUpperCase())+'</div>';
       h+='  </div>';
       h+='</header>';
       
       h+='<div class="app-body"><nav class="sidebar">';
-      VISTAS.forEach(function(v){
-        h+='<button class="sidebar-item'+(v.id===(vista==='zona'?zonaOrigen:vista)?' active':'')+'" data-act="vista" data-id="'+v.id+'"><span class="icon">'+v.icon+'</span>'+v.txt+'</button>';
-      });
+      var vistaAct=(vista==='zona'?zonaOrigen:vista);
+var enMas=['educandos','viejoslobos','padres'].indexOf(vistaAct)>-1;
+VISTAS.forEach(function(v){
+  var oculta=(v.id==='educandos'||v.id==='viejoslobos'||v.id==='padres');
+  h+='<button class="sidebar-item'+(v.id===vistaAct?' active':'')+(oculta?' solo-escritorio':'')+'" data-act="vista" data-id="'+v.id+'"><span class="icon">'+v.icon+'</span>'+v.txt+'</button>';
+});
+// Solo móvil: Chat y Más
+h+='<button class="sidebar-item solo-movil'+(vistaAct==='mensajes'?' active':'')+'" data-act="vista" data-id="mensajes"><span class="icon">💬</span>Chat</button>';
+h+='<button class="sidebar-item solo-movil'+(enMas?' active':'')+'" data-act="abrir-mas"><span class="icon">☰</span>Más</button>';
       h+='</nav><main class="main-panel">';
       
       
