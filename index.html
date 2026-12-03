@@ -399,8 +399,6 @@ input,select,textarea{font-family:inherit;}
 .ev-campamento .kz-chip{background:#FBD5D5; color:#7F1D1D;}
 .ev-verbena .kz-chip{background:#FEF3C7; color:#78350F;}
 
-@media(max-width:768px){
-  .kraal-mapa{grid-template-columns:1fr; grid-template-areas:"lobos" "cargos" "comisiones" "eventos";}
 }
 /* ===== PORTADA (Grupo XXIII): MISMO ESTILO QUE EL KRAAL ===== */
 .kz-card[data-rama="castores"]{background:#FFEDD5; border-color:#FB923C; color:#7C2D12;}
@@ -435,11 +433,10 @@ input,select,textarea{font-family:inherit;}
 
 @media(max-width:1100px){
   .home-mapa{
-      grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.8fr);
-  grid-template-areas:"lobos lobos lobos" "cargos comisiones ramas";
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-areas:"lobos lobos" "cargos comisiones" "ramas ramas";
   }
-}
-@media(max-width:768px){
+}@media(max-width:768px){
   .home-mapa{
     grid-template-columns:1fr;
     grid-template-areas:"lobos" "cargos" "comisiones" "ramas";
@@ -467,13 +464,6 @@ input,select,textarea{font-family:inherit;}
 }
 
 /* ===== RAMA COMPLETA: responsables + educandos ===== */
-.rama-campo{gap:var(--space-5);}
-.rc-bloque{background:rgba(35,25,10,.22); border:2px solid rgba(232,217,176,.3); border-radius:12px; padding:var(--space-3) var(--space-4) var(--space-4);}
-.rc-cab{display:flex; justify-content:space-between; align-items:center; gap:var(--space-3); color:#fff; font-weight:800; font-size:13px; letter-spacing:.06em; text-transform:uppercase; padding:6px 12px; border-radius:8px; margin-bottom:var(--space-3); text-shadow:0 1px 2px rgba(0,0,0,.5);}
-.rc-btn{border:none; background:rgba(255,255,255,.92); color:#402716; font-weight:800; font-size:11px; padding:4px 10px; border-radius:var(--radius-pill);}
-.rc-vacio{color:#F3E9D2; font-size:13px; margin:0;}
-.rama-campo .fifa-rol{color:#fff;}
-.fifa[data-rama="padres"]{--c1:#F5F5DC; --c2:#C9A77C; --b1:#D2B48C; --b2:#6F4518;}
 /* ===== RAMA: FORMACIÓN POR PATRULLAS ===== */
 .rama-campo{display:flex; flex-direction:column; gap:var(--space-5); padding:var(--space-4); min-height:600px;}
 .rama-resp{background:rgba(0,0,0,.25); border-radius:12px; padding-bottom:var(--space-3);}
@@ -603,9 +593,6 @@ input,select,textarea{font-family:inherit;}
 .fl-leyenda i{display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px;}
 button.fl-resp{color:var(--azul-700); text-align:left; width:100%;}
 .msg-meta b{cursor:pointer; text-decoration:underline dotted;}
-.ew-resumen{display:grid; grid-template-columns:minmax(0,1.7fr) minmax(0,1fr); gap:var(--space-4); align-items:start;}
-.ew-resumen .corcho-box{min-height:0;}
-@media(max-width:900px){ .ew-resumen{grid-template-columns:1fr;} }
 .tarea-fila[data-act]{cursor:pointer;}
 .tarea-fila[data-act]:hover{background:var(--gris-50);}
 .tarea-fila.vencida small{color:var(--rojo); font-weight:700;}
@@ -686,6 +673,45 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
   .volver-fila{position:sticky; top:calc(var(--header-h) + env(safe-area-inset-top)); z-index:20; margin:0 calc(var(--space-4) * -1) var(--space-2) !important; padding:6px var(--space-4); background:var(--gris-50); transition:top .25s ease;}
   .volver-fila .btn-secondary{min-height:40px;}
   body:has(.header.header-oculta) .volver-fila{top:env(safe-area-inset-top);}
+}
+/* ===== MÓVIL: tarjetas de 2 en 2 ===== */
+@media(max-width:768px){
+
+  /* Inicio y Kraal: Cargos, Comisiones y Responsables de rama */
+  .kz-cargos .kz-lista,
+  .kz-comisiones .kz-lista,
+  .kz-resp .kz-lista{
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+    justify-items:center; gap:var(--space-4) var(--space-3);
+  }
+  .kz-cargos .kz-item,
+  .kz-comisiones .kz-item,
+  .kz-resp .kz-item{max-width:none;}
+  /* Si sobra una tarjeta, queda centrada con el ancho de una columna */
+  .kz-cargos .kz-lista > .kz-item:last-child:nth-child(odd),
+  .kz-comisiones .kz-lista > .kz-item:last-child:nth-child(odd),
+  .kz-resp .kz-lista > .kz-item:last-child:nth-child(odd){
+    grid-column:1 / -1; width:calc(50% - var(--space-3) / 2);
+  }
+
+  /* Cartas de personas (Equipo de rama, cargo, comisión): 2 por fila */
+  .fifa-grid{
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+    justify-items:center; gap:var(--space-4) var(--space-3);
+  }
+
+  /* Vista Ramas: una tarjeta por rama, de 2 en 2 */
+  .rm-campo{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:var(--space-3); padding:var(--space-3);
+  }
+  .rm-col{padding:8px;}
+  .rm-titulo{font-size:16px;}
+  .rm-principal{grid-template-columns:1fr; justify-items:center; text-align:center;}
+  .rm-grupos{display:none;}
+  .rm-campo > .rm-col:last-child:nth-child(odd){
+    grid-column:1 / -1; justify-self:center; width:calc(50% - var(--space-3) / 2);
+  }
 }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
