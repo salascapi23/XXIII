@@ -897,7 +897,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     const pass = document.getElementById('reg-pass').value;
     const nombre = document.getElementById('reg-nombre').value.trim();
     const grupoSlug = document.getElementById('reg-grupo').value;
-    const codigo = document.getElementById('reg-codigo').value.trim();
+   const codigo = document.getElementById('reg-pass-grupo').value.trim();
     if (!nombre || !codigo) { mostrarMsg('Rellena tu nombre y el código del grupo', true); return; }
 
     btn.disabled = true;
