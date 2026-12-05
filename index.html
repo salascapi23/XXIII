@@ -893,14 +893,12 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
   // ==========================================
   formRegister.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const btn = formRegister.querySelector('button[type="submit"]');
+        const btn = formRegister.querySelector('button[type="submit"]');
     const email = document.getElementById('reg-email').value.trim();
     const pass = document.getElementById('reg-pass').value;
     const nombre = document.getElementById('reg-nombre').value.trim();
-    const grupoSlug = document.getElementById('reg-grupo').value;
     const codigo = document.getElementById('reg-codigo').value.trim();
     if (!nombre || !codigo) { mostrarMsg('Rellena tu nombre y el código del grupo', true); return; }
-
     btn.disabled = true;
     mostrarMsg('Enviando solicitud...', false);
     window.registrando = true; // evita arrancar la app a mitad del registro
@@ -913,7 +911,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
         if (!authData.session) throw new Error('Desactiva "Confirm email" en Supabase (Authentication → Sign In / Providers → Email).');
       }
       // 2. Pedir entrar al grupo: el código se comprueba en el servidor
-      const r = await db.rpc('unirse_a_grupo', { p_slug: grupoSlug, p_codigo: codigo, p_nombre: nombre });
+      const r = await db.rpc('unirse_con_codigo', { p_codigo: codigo, p_nombre: nombre });
       if (r.error) throw r.error;
       const TEXTOS = {
         codigo_incorrecto: 'Código de grupo incorrecto',
