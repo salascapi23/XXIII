@@ -748,6 +748,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       <div class="field"><label>Contraseña</label><input type="password" id="reg-pass" required placeholder="Mínimo 6 caracteres"></div>
       <div class="field"><label>Nombre Pedagógico</label><input type="text" id="reg-nombre" required placeholder="Ej: Ibero"></div>
 
+      
       <div class="field"><label>Código del grupo</label><input type="password" id="reg-codigo" required autocomplete="off" placeholder="Te lo da la Jefatura en persona"></div>
 
       <div style="background:var(--gris-50); border:1px solid var(--gris-300); border-radius:10px; padding:12px; margin-bottom:15px; font-size:12px; color:var(--gris-700);">
@@ -897,7 +898,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     const pass = document.getElementById('reg-pass').value;
     const nombre = document.getElementById('reg-nombre').value.trim();
     const grupoSlug = document.getElementById('reg-grupo').value;
-   const codigo = document.getElementById('reg-pass-grupo').value.trim();
+    const codigo = document.getElementById('reg-codigo').value.trim();
     if (!nombre || !codigo) { mostrarMsg('Rellena tu nombre y el código del grupo', true); return; }
 
     btn.disabled = true;
@@ -912,7 +913,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
         if (!authData.session) throw new Error('Desactiva "Confirm email" en Supabase (Authentication → Sign In / Providers → Email).');
       }
       // 2. Pedir entrar al grupo: el código se comprueba en el servidor
-      const r = await db.rpc('unirse_con_codigo', { p_codigo: codigo, p_nombre: nombre });
+      const r = await db.rpc('unirse_a_grupo', { p_slug: grupoSlug, p_codigo: codigo, p_nombre: nombre });
       if (r.error) throw r.error;
       const TEXTOS = {
         codigo_incorrecto: 'Código de grupo incorrecto',
@@ -1157,31 +1158,22 @@ function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contac
     async function guardar(){
       // 1) Caché local (siempre, como seguro)
       try{ localStorage.setItem('scoutpath-v1', JSON.stringify(S)); }catch(e){ console.error('localStorage:',e); }
-      // 2) Nube
-      try{
-        var r;
-        if((S.notas||[]).length){
-          r=await db.from('notas').upsert(S.notas.map(notaAFila));
+           // 2) Nube (cada tabla por separado: un fallo no bloquea a las demás)
+      async function subir(nombre, tabla, filas, opciones){
+        if(!filas.length) return;
+        try{
+          var r=await db.from(tabla).upsert(filas, opciones);
           if(r.error) throw r.error;
+        }catch(err){
+          console.error('Error al guardar «'+nombre+'» en la nube:',err);
+          toast('Error al guardar '+nombre+' en la nube', true);
         }
-        if((S.misiones||[]).length){
-          r=await db.from('misiones').upsert(S.misiones.map(misionAFila));
-          if(r.error) throw r.error;
-        }
-        if((S.educandos||[]).length){
-          r=await db.from('educandos').upsert(S.educandos.map(educandoAFila));
-          if(r.error) throw r.error;
-        }
-        var filasPerfiles=perfilesAFilas();
-        if(filasPerfiles.length){
-          r=await db.from('perfiles').upsert(filasPerfiles,{onConflict:'key'});
-          if(r.error) throw r.error;
-        }
-      }catch(err){
-        console.error('Error al guardar en la nube:',err);
-        toast("Error al guardar en la nube", true);
       }
-    }
+      await subir('notas','notas',(S.notas||[]).map(notaAFila));
+      await subir('misiones','misiones',(S.misiones||[]).map(misionAFila));
+      await subir('educandos','educandos',(S.educandos||[]).map(educandoAFila));
+        await subir('perfiles','perfiles',perfilesAFilas(),{onConflict:'key'});
+}
 
     // Borrado explícito en la nube (el upsert nunca elimina filas)
     async function borrarEnNube(tabla,id){
@@ -1415,7 +1407,7 @@ function camposMision(alcances,defecto){
     }).join('')+'</select></div>';
   h+='<div class="field"><label>📅 Fecha de fin</label><input type="date" name="fecha_fin" min="'+hoy+'" required></div>';
   h+='<div class="field"><label>Puntos por área (vacío = 0)</label><div class="mision-puntos-grid">'
-    +DIMS.map(function(d){ return '<label>'+d.icon+' '+d.nombre+'<input type="number" name="p_'+d.id+'" min="0" max="500" placeholder="0"></label>'; }).join('')
+    +DIMS.map(function(d){ return '<label>'+d.icon+' '+d.nombre+'<input type="number" name="p_'+d.id+'" min="0" max="100" placeholder="0"></label>'; }).join('')
     +'</div></div>';
   return h;
 }
@@ -3944,7 +3936,7 @@ if(act==='slot' || act==='slot-edit'){
   var nh=new Date(), fFin=d.get('fecha_fin')||'';
   if(!alcancesPermitidos(publicarComo).some(function(a){return a.v===alc;})){ toast('Con este rol no puedes enviar a ese alcance',true); return; }
   if(!fFin || fFin<iso(nh.getFullYear(),nh.getMonth(),nh.getDate())){ toast('La fecha de fin debe ser hoy o posterior',true); return; }
-  var ptsM={}; DIMS.forEach(function(x){ ptsM[x.id]=Math.max(0,parseInt(d.get('p_'+x.id),10)||0); });
+  var ptsM={}; DIMS.forEach(function(x){ ptsM[x.id]=Math.min(100,Math.max(0,parseInt(d.get('p_'+x.id),10)||0)); });
   var nuevaM={id:uid(), texto:(d.get('texto')||'').trim(), descripcion:(d.get('descripcion')||'').trim(),
     alcance_tipo:alc.slice(0,sepA), alcance_id:alc.slice(sepA+1), fecha_fin:fFin, puntos:ptsM, aprobadas:[], creada_por:publicarComo};
   if(!destinatarios(nuevaM).length){ toast('Ese alcance no tiene destinatarios todavía',true); return; }
