@@ -314,6 +314,8 @@ input,select,textarea{font-family:inherit;}
   color: var(--azul-800);
   transform: scale(1.05);
 }
+.btn-header-icon{position:relative;}
+.badge-campana{position:absolute; top:-4px; right:-4px; min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:var(--rojo); color:#fff; font-size:11px; font-weight:800; display:none; align-items:center; justify-content:center;}
 /* ===== ESTILO UNIFICADO: PLACAS DE FORMACIÓN ===== */
 .carta-scout {
   border-radius: 8px !important;
@@ -868,11 +870,13 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       loginScreen.style.display = 'flex';
       document.getElementById('tab-register').click();
       mostrarMsg('Introduce el código del grupo para terminar tu registro', true);
-    } else if (r.data.estado !== 'activo') {
+       } else if (r.data.estado !== 'activo') {
       // Perfil creado, esperando a que Jefatura lo acepte
       loginScreen.style.display = 'none';
       pend.style.display = 'flex';
+      if (!window.pollPend) { window.pollPend = setInterval(checkUser, 15000); }
     } else {
+      if (window.pollPend) { clearInterval(window.pollPend); window.pollPend = null; }
       loginScreen.style.display = 'none';
       pend.style.display = 'none';
       window.appIniciada = true;
@@ -3392,6 +3396,48 @@ function htmlChatZona(zid){
   else { h+='<div class="zona-chat-box">'+htmlPanelChat(etiquetaZona(zid))+'</div>'; }
   return h+'</div>';
 }
+// ===== SOLICITUDES DE ACCESO (campanita de Jefatura) =====
+var SOL={lista:[]};
+function esJefaturaReal(){ return !!(MSG.yo && MSG.yo.rol==='jefatura'); }
+function actualizarCampana(){
+  var b=document.getElementById('campana-badge');
+  if(!b) return;
+  b.textContent=SOL.lista.length;
+  b.style.display=SOL.lista.length?'flex':'none';
+}
+async function cargarSolicitudes(){
+  try{
+    await asegurarYo();
+    if(!esJefaturaReal()){ SOL.lista=[]; actualizarCampana(); return; }
+    var r=await db.rpc('solicitudes_pendientes');
+    if(r.error) throw r.error;
+    SOL.lista=r.data||[];
+  }catch(err){ console.error('Error al cargar solicitudes:',err); }
+  actualizarCampana();
+}
+function abrirSolicitudes(){
+  var h='<div class="modal-backdrop"><div class="modal"><h2 class="modal-title">🔔 Solicitudes de acceso</h2>';
+  if(!SOL.lista.length){ h+='<p class="msg-vacio">No hay solicitudes pendientes.</p>'; }
+  SOL.lista.forEach(function(s){
+    h+='<div class="cal-item" style="align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">'
+      +'<div><b>'+esc(s.nombre_pedagogico)+'</b><small>'+esc(s.email||'')+'</small></div>'
+      +'<div style="display:flex; gap:6px; align-items:center;">'
+      +'<select id="rol-'+esc(s.id)+'"><option value="miembro">Miembro</option><option value="coordinador">Coordinador/a</option><option value="jefatura">Jefatura</option></select>'
+      +'<button class="btn-primary" data-act="sol-aceptar" data-id="'+esc(s.id)+'">Aceptar</button>'
+      +'<button class="btn-danger" data-act="sol-rechazar" data-id="'+esc(s.id)+'">Rechazar</button></div></div>';
+  });
+  h+='<div class="modal-actions"><button class="btn-secondary" data-act="cerrar">Cerrar</button></div></div></div>';
+  modalRoot.innerHTML=h;
+}
+async function resolverSolicitud(id,aceptar){
+  var sel=document.getElementById('rol-'+id);
+  var rol=aceptar?((sel&&sel.value)||'miembro'):null;
+  var r=await db.rpc('resolver_solicitud',{p_id:id, p_aceptar:aceptar, p_rol:rol});
+  if(r.error || r.data!=='ok'){ console.error(r.error||r.data); toast('No se pudo completar la acción',true); return; }
+  toast(aceptar?'Solicitud aceptada':'Solicitud rechazada');
+  await cargarSolicitudes();
+  abrirSolicitudes();
+}
     function vMensajes(){
       var h='<h1 class="page-title">Mensajes</h1><p class="page-subtitle">Canales de rama y chats directos.</p>';
       if(MSG.cargando){ return h+'<div class="card empty-state"><p>Cargando…</p></div>'; }
@@ -3472,7 +3518,7 @@ function pintarVista(){
       h+='    <div class="session-select"><label for="curso">Curso</label><select id="curso"><option>2026-2027</option></select></div>';
       
       // NUEVOS BOTONES DE LA ESQUINA
-      h+='    <button class="btn-header-icon" title="Notificaciones" data-act="notificaciones">🔔</button>';
+      h+='    <button class="btn-header-icon" title="Notificaciones" data-act="notificaciones">🔔<span id="campana-badge" class="badge-campana"'+(SOL.lista.length?' style="display:flex"':'')+'>'+SOL.lista.length+'</span></button>';
     h+='    <button class="btn-header-icon" title="Ir al Chat" data-act="vista" data-id="mensajes">💬</button>';
      h+='    <div class="avatar" style="cursor:pointer;" title="Mi cuenta" data-act="menu-avatar">'+esc(((MSG.yo&&MSG.yo.nombre_pedagogico)||'M').charAt(0).toUpperCase())+'</div>';
       h+='  </div>';
@@ -3545,10 +3591,13 @@ if(act==='msg-persona'){
         pintarPerfil();
         return;
       }
-      if(act==='notificaciones'){
-        toast('No tienes notificaciones nuevas');
+        if(act==='notificaciones'){
+        if(!esJefaturaReal()){ toast('No tienes notificaciones nuevas'); return; }
+        cargarSolicitudes().then(abrirSolicitudes);
         return;
       }
+      if(act==='sol-aceptar'){ resolverSolicitud(id,true); return; }
+      if(act==='sol-rechazar'){ if(confirm('¿Rechazar esta solicitud?')){ resolverSolicitud(id,false); } return; }
 
       if(act==='cerrar'){ cerrarModal(); return; }
             if(act==='vista'){ vista=id; if(id==='ramas') filtroRama=''; if(id==='mensajes'){ abrirMensajes(); return; } render(); return; }
@@ -4069,8 +4118,11 @@ document.addEventListener('pointercancel',soltarNodo);
     Promise.all([cargarDatosNube(),cargarMiembrosNube()]).then(function(){
   return asegurarYo().catch(function(e){ console.error(e); });
 }).then(function(){
-  limpiarVencidas();
+   limpiarVencidas();
   render();
+  cargarSolicitudes();
+  setInterval(cargarSolicitudes,60000);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden){ cargarSolicitudes(); } });
 });
   }
 })();
