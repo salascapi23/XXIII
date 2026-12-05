@@ -748,13 +748,6 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       <div class="field"><label>Contraseña</label><input type="password" id="reg-pass" required placeholder="Mínimo 6 caracteres"></div>
       <div class="field"><label>Nombre Pedagógico</label><input type="text" id="reg-nombre" required placeholder="Ej: Ibero"></div>
 
-      <div class="field">
-        <label>Tu Grupo</label>
-        <select id="reg-grupo">
-          <option value="xxiii">Grupo XXIII - Beta</option>
-        </select>
-      </div>
-
       <div class="field"><label>Código del grupo</label><input type="password" id="reg-codigo" required autocomplete="off" placeholder="Te lo da la Jefatura en persona"></div>
 
       <div style="background:var(--gris-50); border:1px solid var(--gris-300); border-radius:10px; padding:12px; margin-bottom:15px; font-size:12px; color:var(--gris-700);">
@@ -862,9 +855,9 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     const pend = document.getElementById('pendiente-screen');
     const { data: { session } } = await db.auth.getSession();
     if (!session) { pend.style.display = 'none'; loginScreen.style.display = 'flex'; return; }
-    const r = await db.from('usuarios_perfiles').select('estado').eq('id', session.user.id).maybeSingle();
+       const r = await db.from('usuarios_perfiles').select('estado,grupo_id').eq('id', session.user.id).maybeSingle();
     if (r.error) { loginScreen.style.display = 'flex'; mostrarMsg('Error: ' + r.error.message, true); return; }
-    if (!r.data) {
+    if (!r.data || !r.data.grupo_id) {
       // Cuenta sin perfil: falta el código del grupo
       pend.style.display = 'none';
       loginScreen.style.display = 'flex';
@@ -919,7 +912,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
         if (!authData.session) throw new Error('Desactiva "Confirm email" en Supabase (Authentication → Sign In / Providers → Email).');
       }
       // 2. Pedir entrar al grupo: el código se comprueba en el servidor
-      const r = await db.rpc('unirse_a_grupo', { p_slug: grupoSlug, p_codigo: codigo, p_nombre: nombre });
+      const r = await db.rpc('unirse_con_codigo', { p_codigo: codigo, p_nombre: nombre });
       if (r.error) throw r.error;
       const TEXTOS = {
         codigo_incorrecto: 'Código de grupo incorrecto',
