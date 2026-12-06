@@ -1286,7 +1286,7 @@ function tarjetaRama(r){
   var nombres=ms.length
     ? ms.slice(0,3).map(function(n){return '<span>'+esc(n)+'</span>';}).join('')+(ms.length>3?'<span>+'+(ms.length-3)+' más</span>':'')
     : '<span>Sin responsables</span>';
-  return '<button class="kz-item" data-act="zona" data-id="coord_'+esc(r.id)+'" aria-label="Abrir la rama '+esc(r.nombre)+'">'
+ return '<button class="kz-item" data-act="ir-espacio" data-tab="educandos" data-id="coord_'+esc(r.id)+'" aria-label="Abrir los subgrupos de '+esc(r.nombre)+'">'
     +'<span class="kz-card" data-rama="'+esc(r.id)+'"><span class="kz-ico" aria-hidden="true">'+r.icon+'</span>'
     +'<span class="kz-nombres">'+nombres+'<span class="kz-edu">'+ne+' educando'+(ne===1?'':'s')+'</span></span></span>'
     +'<span class="kz-titulo">'+esc(r.nombre)+'</span></button>';
@@ -3072,9 +3072,8 @@ function vRamasResumen(){
     +'<span class="kz-titulo">'+esc(titulo)+'</span></button>';
 }
 function panelKraal(clase,etiqueta,items){
-  return '<section class="kz-panel '+clase+'"><div class="kz-label"><span>'+etiqueta+'</span></div><div class="kz-lista">'+items+'</div></section>';
-}
-function panelNuevoEvento(){
+  return '<section class="kz-panel '+clase+'"><div class="kz-lista">'+items+'</div></section>';
+}function panelNuevoEvento(){
   if(publicarComo!=='jefatura') return '';
   var iconos=['⛺','🎪','🎉','🏔️','🚌','🍳','🔥','📌'];
   return '<details class="kz-evento kz-nuevo"><summary>＋ Nuevo grupo de trabajo</summary>'
@@ -3095,7 +3094,7 @@ function itemResp(r){
   var nombres=ms.length
     ? ms.slice(0,3).map(function(n){return '<span>'+esc(n)+'</span>';}).join('')+(ms.length>3?'<span>+'+(ms.length-3)+' más</span>':'')
     : '<span>—</span>';
-  return '<button class="kz-item" data-act="zona" data-id="coord_'+esc(r.id)+'" aria-label="Abrir el espacio de Resp. '+esc(r.nombre)+'">'
+  return '<button class="kz-item" data-act="zona" data-id="coord_'+esc(r.id)+'" aria-label="Abrir el espacio de la rama '+esc(r.nombre)+'">'
     +'<span class="kz-card" data-rama="'+esc(r.id)+'"><span class="kz-ico" aria-hidden="true">📷</span><span class="kz-nombres">'+nombres+'</span></span>'
     +'<span class="kz-titulo">Resp. '+esc(r.nombre)+'</span></button>';
 }
