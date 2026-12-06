@@ -796,6 +796,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
 .msg-form{display:flex; gap:var(--space-2); padding:var(--space-3); border-top:1px solid var(--gris-100);}
 .msg-form input{flex:1; padding:10px 12px; border:1.5px solid var(--gris-300); border-radius:var(--radius-sm); font-size:14px;}
 @media(max-width:768px){
+.kz-lobos{display:flex; gap:var(--space-6); justify-content:center; align-items:flex-start; flex-wrap:wrap;}
   .msg-layout{grid-template-columns:1fr; height:auto;}
   .msg-lista{max-height:260px;}
   .msg-chat{height:60vh;}
@@ -1002,11 +1003,13 @@ var PLANTILLAS_EVENTO={
   campamento:{icono:'⛺', comisiones:['Gestión de campamento','Cocina','Transporte','Intendencia','Subidas','Fuego','Animación de campa','Celebración']},
   verbena:{icono:'🎪', comisiones:['Sitio y permisos','Patrocinadores','Merchandising','Entretenimiento','Presupuesto y previsión','Menú','Intendencia']}
 };
+var RESERVA={id:'reserva', nombre:'Reserva', icono:'📦', miembros:[]};
     function uid(){return Math.random().toString(36).slice(2,9);}
     function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
     
     var S = JSON.parse(localStorage.getItem('scoutpath-v1')) || {curso:'2026-2027', notas:[], educandos:[], padres:[], viejoslobos:[], misiones:[]};
     if(S.cargosMiembros){ CARGOS.forEach(function(c){ if(S.cargosMiembros[c.id]) c.miembros=S.cargosMiembros[c.id]; }); }
+if(S.reservaMiembros){ RESERVA.miembros=S.reservaMiembros; }
 S.eventosExtra=S.eventosExtra||[]; S.comisionesExtra=S.comisionesExtra||[]; S.comisionesMiembros=S.comisionesMiembros||{};
 S.eventosExtra.forEach(function(e){ EVENTOS.push(e); });
 S.comisionesExtra.forEach(function(c){ COMISIONES.push(c); });
@@ -1062,6 +1065,7 @@ function educandosLibres(rid,actual){
   S.cargosMiembros={}; S.comisionesMiembros={};
   CARGOS.forEach(function(c){ S.cargosMiembros[c.id]=c.miembros; });
   COMISIONES.forEach(function(c){ S.comisionesMiembros[c.id]=c.miembros; });
+  S.reservaMiembros=RESERVA.miembros;
   guardarLocal(); guardarMiembrosNube();
 }
     var vista='corcho';
@@ -1263,7 +1267,10 @@ function campoHome(){
   var h='<div class="campo-scout home-mapa">';
 
   // Arriba: Viejos Lobos
-  h+='<div class="kz-lobos"><button class="kz-item" data-act="vista" data-id="viejoslobos"><span class="kz-card kz-gris"><span class="kz-ico" aria-hidden="true">📷</span><span class="kz-nombres"><span>Veterano</span></span></span><span class="kz-titulo">Viejos Lobos</span></button></div>';
+ h+='<div class="kz-lobos">'
+  +'<button class="kz-item" data-act="vista" data-id="viejoslobos"><span class="kz-card kz-gris"><span class="kz-ico" aria-hidden="true">🐺</span><span class="kz-nombres"><span>Antiguos</span><span>miembros</span></span></span><span class="kz-titulo">Viejos Lobos</span></button>'
+  +itemKraal('reserva','📦','Reserva',RESERVA.miembros)
+  +'</div>';
 
   // Cargos y comisiones fijas
   h+=panelKraal('kz-cargos','Cargos',
@@ -1557,6 +1564,8 @@ function htmlCalendario(o){
 }
 
     function zonaInfo(id){
+if(id==='reserva'){ return {tipo:'reserva', nombre:RESERVA.nombre, icono:RESERVA.icono, miembros:RESERVA.miembros, rama:null}; }
+if(id==='kraal'){ return {tipo:'kraal', nombre:'Chat general del Kraal', icono:'🧑‍🤝‍🧑', miembros:personasKraal(), rama:null}; }
 var mp=/^pat_([^:]+):(.+)$/.exec(id||'');
 if(mp){
   var rP=RAMAS.find(function(x){return x.id===mp[1];});
@@ -1595,6 +1604,7 @@ if(evG){ return {tipo:'evento', nombre:'General · '+evG.nombre, icono:evG.icono
       var set={};
       CARGOS.forEach(function(c){ c.miembros.forEach(function(n){ set[n]=1; }); });
       Object.keys(S.ramaResp).forEach(function(r){ S.ramaResp[r].forEach(function(n){ set[n]=1; }); });
+      RESERVA.miembros.forEach(function(n){ set[n]=1; });
       return Object.keys(set).sort(function(a,b){ return a.localeCompare(b,'es'); });
     }
 
@@ -1962,6 +1972,7 @@ function filasMiembros(){
   Object.keys(S.ramaResp).forEach(function(r){
     S.ramaResp[r].forEach(function(n){ f.push({zona:'coord_'+r,nombre:n,es_coord:S.ramaCoord[r]===n,evento:''}); });
   });
+  RESERVA.miembros.forEach(function(n){ f.push({zona:'reserva',nombre:n,es_coord:false,evento:''}); });
   return f;
 }
 async function guardarMiembrosNube(){
@@ -1975,9 +1986,12 @@ async function guardarMiembrosNube(){
 }
 function aplicarMiembros(filas){
   CARGOS.forEach(function(c){ c.miembros=[]; });
+  RESERVA.miembros=[];
+  CARGOS.forEach(function(c){ c.miembros=[]; });
   COMISIONES.forEach(function(c){ c.miembros=[]; });
   S.ramaResp={}; S.ramaCoord={};
   filas.forEach(function(r){
+    if(r.zona==='reserva'){ RESERVA.miembros.push(r.nombre); return; }
     var c=CARGOS.find(function(x){return x.id===r.zona;})||COMISIONES.find(function(x){return x.id===r.zona;});
     if(c){ c.miembros.push(r.nombre); return; }
     var m=/^coord_(.+)$/.exec(r.zona);
@@ -2568,11 +2582,50 @@ render=function(){
     if(t && t.parentNode){ t.parentNode.scrollLeft=t.offsetLeft-(t.parentNode.clientWidth-t.offsetWidth)/2; }
   }
 };
- function vZona(){
-  var z=zonaInfo(zona);
-  return z.tipo==='rama' ? vEspacioRama(z) : z.tipo==='evento' ? vEspacioEvento(z) : z.tipo==='patrulla' ? vEspacioPatrulla(z) : vEspacioComision(z);
+function htmlChatsReserva(){
+  var TCH=[{id:'general',txt:'🌐 General del Kraal ('+personasKraal().length+')'},{id:'grupo',txt:'📦 Reserva ('+RESERVA.miembros.length+')'}];
+  var cur=(chatEv==='general')?'general':'grupo';
+  var h='<div class="ew-tabs">'+TCH.map(function(t){
+    return '<button class="ew-tab'+(t.id===cur?' active':'')+'" data-act="chat-res" data-id="'+t.id+'">'+esc(t.txt)+'</button>';
+  }).join('')+'</div>';
+  h+='<p class="msg-vacio" style="padding:0 0 8px;">'+(cur==='general'?'Todos los responsables del grupo y la Reserva.':'Solo la Reserva, para tareas específicas.')+'</p>';
+  return h+htmlChatZona(cur==='general'?'kraal':'reserva');
 }
-function vEspacioComision(z){
+function vEspacioReserva(z){
+  var puede=puedeGestionar(z), puedeT=puedeEditarFlujo(z), ms=z.miembros;
+  var TABS_R=[{id:'equipo',txt:'👥 Equipo'},{id:'biblioteca',txt:'📚 Biblioteca'},{id:'chat',txt:'💬 Chat'}];
+  if(TABS_R.every(function(t){return t.id!==tabRama;})){ tabRama='equipo'; }
+  var h='<div style="margin-bottom:12px;"><button class="btn-secondary" data-act="vista" data-id="'+zonaOrigen+'">← Volver</button></div>';
+  h+='<div class="ew" data-rama="kraal">';
+  h+='<div class="ew-banner"><span class="ew-ico">📦</span><div><h1 class="ew-titulo">Espacio de trabajo · Reserva</h1><div class="ew-sub">Apoyo al grupo · '+ms.length+' miembro'+(ms.length===1?'':'s')+'</div></div></div>';
+  h+='<p class="ew-actuando">Actuando como: <b>'+esc(nombreActor(publicarComo))+'</b>'+(puedeT?'':' · solo lectura')+'</p>';
+  h+='<div class="ew-tabs">'+TABS_R.map(function(t){
+    return '<button class="ew-tab'+(t.id===tabRama?' active':'')+'" data-act="tab-res" data-id="'+t.id+'">'+t.txt+'</button>';
+  }).join('')+'</div>';
+  if(tabRama==='equipo'){
+    h+=htmlEquipo(z,'reserva','👥 Equipo',puede);
+    h+=htmlFlujo(z,puedeT);
+  } else if(tabRama==='biblioteca'){
+    h+='<div class="card"><div class="card-header"><h2 class="card-title">📚 Biblioteca de Reserva</h2></div><p class="msg-vacio" style="padding:0;">Próximamente: carpetas y archivos.</p></div>';
+  } else {
+    h+=htmlChatsReserva();
+  }
+  return h+'</div>';
+}
+document.addEventListener('click',function(ev){
+  var el=ev.target.closest('[data-act="tab-res"]'); if(!el) return;
+  ev.stopImmediatePropagation();
+  tabRama=el.getAttribute('data-id');
+  if(tabRama==='chat'){ abrirChatZona('reserva'); }
+  render();
+});
+function vZona(){
+  var z=zonaInfo(zona);
+  return z.tipo==='reserva' ? vEspacioReserva(z)
+       : z.tipo==='rama' ? vEspacioRama(z)
+       : z.tipo==='evento' ? vEspacioEvento(z)
+       : vEspacioComision(z);
+}function vEspacioComision(z){
   var zid=zona, puede=puedeGestionar(z), ms=z.miembros;
   var com=COMISIONES.find(function(c){return c.id===zid;});
   var car=CARGOS.find(function(c){return c.id===zid;});
@@ -2674,18 +2727,14 @@ function vEspacioPatrulla(z){
 }
 
 document.addEventListener('click',function(ev){
-  var el=ev.target.closest('[data-act="patrulla-abrir"],[data-act="patrulla-volver"]'); if(!el) return;
+  var el=ev.target.closest('[data-act="tab-res"],[data-act="chat-res"]'); if(!el) return;
   ev.stopImmediatePropagation();
-  var rid=el.getAttribute('data-rama');
-  if(el.getAttribute('data-act')==='patrulla-abrir'){
-    zonaOrigen=(vista==='zona'?zonaOrigen:vista);
-    zona='pat_'+rid+':'+el.getAttribute('data-id'); tabRama='resumen'; flLink=null; vista='zona';
-  } else {
-    zona='coord_'+rid; tabRama='educandos'; vista='zona';
-  }
+  var act=el.getAttribute('data-act'), id=el.getAttribute('data-id');
+  if(act==='chat-res'){ chatEv=id; abrirChatZona(id==='general'?'kraal':'reserva'); render(); return; }
+  tabRama=id;
+  if(id==='chat'){ abrirChatZona(chatEv==='general'?'kraal':'reserva'); }
   render();
-});
-    function actores(){
+});    function actores(){
       var a=CARGOS.map(function(c){return {id:c.id,nombre:c.nombre};});
       RAMAS.forEach(function(r){a.push({id:'coord_'+r.id,nombre:'Resp. '+r.nombre});});
       return a;
@@ -3029,7 +3078,7 @@ function vKraal(){
   var h='<h1 class="page-title">Kraal</h1><p class="page-subtitle">Pulsa en un bloque para ver las cartas personales de sus miembros.</p>';
   h+='<div class="campo-scout kraal-mapa">';
 
-  h+='<div class="kz-lobos"><button class="kz-item" data-act="vista" data-id="viejoslobos"><span class="kz-card kz-gris"><span class="kz-ico" aria-hidden="true">📷</span><span class="kz-nombres"><span>Veterano</span></span></span><span class="kz-titulo">Viejos Lobos</span></button></div>';
+  vKraal()
 
   h+=panelKraal('kz-cargos','Cargos',
     CARGOS.filter(function(c){return c.principal;}).map(function(c){return itemKraal(c.id,c.icono,c.nombre,c.miembros);}).join(''));
@@ -3244,19 +3293,14 @@ function etiquetaZona(zid){
   return zonaInfo(zid).nombre;
 }
 function misZonas(){
-  var ids=CARGOS.map(function(c){return c.id;})
+  var ids=['kraal','reserva']
+    .concat(CARGOS.map(function(c){return c.id;}))
     .concat(COMISIONES.map(function(c){return c.id;}))
     .concat(RAMAS.map(function(r){return 'coord_'+r.id;}))
     .concat(EVENTOS.map(function(e){return 'ev_'+e.id;}));
-  return ids.map(function(id){
-    var z=zonaInfo(id);
-    return {id:id, nombre:etiquetaZona(id), icono:z.icono, miembros:z.miembros};
-  }).filter(function(z){ return esMiembro(z); });
-}function chatIdDeZona(zid){
-  for(var id in MSG.zonaChats){ if(MSG.zonaChats[id].zid===zid) return id; }
-  return '';
-}
-function zonaComoChat(id){
+  return ids.filter(function(id){ return puedeChatear(zonaInfo(id)); })
+    .map(function(id){ var z=zonaInfo(id); return {id:id, nombre:etiquetaZona(id), icono:z.icono}; });
+}function zonaComoChat(id){
   var z=MSG.zonaChats[id];
   return z ? {id:id, tipo:'zona', nombre:z.nombre} : null;
 }
@@ -3398,30 +3442,83 @@ async function cargarSolicitudes(){
   }catch(err){ console.error('Error al cargar solicitudes:',err); }
   actualizarCampana();
 }
+var MOTIVOS_SOL={
+  no_autorizado:'No tienes permiso para hacer esto',
+  no_encontrada:'La solicitud ya no existe',
+  destino_invalido:'Destino no válido',
+  destinos_incompatibles:'Padres y Viejos Lobos no se pueden mezclar con otros destinos',
+  rol_invalido:'Rol no válido',
+  ficha_no_existe:'Esa ficha ya no existe',
+  ficha_ocupada:'Esa ficha ya está vinculada a otra cuenta',
+  nombre_coincide_con_ficha:'Su nombre coincide con una ficha existente. Vincúlala en «Ficha» o rechaza la solicitud',
+  nombre_en_uso:'Ya hay una persona activa con ese nombre'
+};
+
 function abrirSolicitudes(){
-  var h='<div class="modal-backdrop"><div class="modal"><h2 class="modal-title">🔔 Solicitudes de acceso</h2>';
+  var fichas=personasKraal();
+  var h='<div class="modal-backdrop"><div class="modal" style="max-width:620px;"><h2 class="modal-title">🔔 Solicitudes de acceso</h2>';
   if(!SOL.lista.length){ h+='<p class="msg-vacio">No hay solicitudes pendientes.</p>'; }
   SOL.lista.forEach(function(s){
-    h+='<div class="cal-item" style="align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">'
-      +'<div><b>'+esc(s.nombre_pedagogico)+'</b><small>'+esc(s.email||'')+'</small></div>'
-      +'<div style="display:flex; gap:6px; align-items:center;">'
-      +'<select id="rol-'+esc(s.id)+'"><option value="miembro">Miembro</option><option value="coordinador">Coordinador/a</option><option value="jefatura">Jefatura</option></select>'
-      +'<button class="btn-primary" data-act="sol-aceptar" data-id="'+esc(s.id)+'">Aceptar</button>'
-      +'<button class="btn-danger" data-act="sol-rechazar" data-id="'+esc(s.id)+'">Rechazar</button></div></div>';
+    var id=esc(s.id);
+    h+='<div class="card sol-card" data-sid="'+id+'" style="background:var(--gris-50);">'
+      +'<div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start;">'
+        +'<div><b>'+esc(s.nombre_pedagogico)+'</b><small style="display:block; color:var(--gris-500);">'+esc(s.email||'')+'</small></div>'
+        +'<button class="btn-danger" data-act="sol-rechazar" data-id="'+id+'">Rechazar</button></div>'
+      +'<div class="field" style="margin-top:10px;"><label>Tipo de perfil</label>'
+        +'<select class="sol-tipo"><option value="kraal">Kraal (responsable)</option><option value="padres">Padre / madre</option><option value="viejos">Viejo Lobo</option></select></div>'
+      +'<div class="sol-k">'
+        +'<div class="field"><label>Rol</label><select class="sol-rol"><option value="miembro">Miembro</option><option value="jefatura">Jefatura</option></select></div>'
+        +'<div class="field"><label>Destinos (puede estar en varios)</label>'
+          +'<label class="check"><input type="checkbox" class="sol-dest" value="reserva" checked> 📦 Reserva</label>'
+          +RAMAS.map(function(r){ return '<label class="check"><input type="checkbox" class="sol-dest" value="rama:'+esc(r.id)+'"> '+r.icon+' '+esc(r.nombre)+'</label>'; }).join('')
+        +'</div>'
+        +'<div class="field"><label>Ficha</label><select class="sol-ficha"><option value="">Crear ficha nueva</option>'
+          +fichas.map(function(n){ return '<option value="'+esc(n)+'">Vincular a «'+esc(n)+'»</option>'; }).join('')
+        +'</select></div>'
+      +'</div>'
+      +'<div class="sol-p" style="display:none;"><div class="field"><label>Rama de su hijo/a</label><select class="sol-padres-rama">'
+        +RAMAS.map(function(r){ return '<option value="'+esc(r.id)+'">'+esc(r.nombre)+'</option>'; }).join('')
+      +'</select></div></div>'
+      +'<button class="btn-primary" style="width:100%;" data-act="sol-aceptar" data-id="'+id+'">Aceptar</button></div>';
   });
   h+='<div class="modal-actions"><button class="btn-secondary" data-act="cerrar">Cerrar</button></div></div></div>';
   modalRoot.innerHTML=h;
 }
+
+document.addEventListener('change',function(ev){
+  if(!ev.target.classList.contains('sol-tipo')) return;
+  var c=ev.target.closest('.sol-card'), t=ev.target.value;
+  c.querySelector('.sol-k').style.display=(t==='kraal')?'':'none';
+  c.querySelector('.sol-p').style.display=(t==='padres')?'':'none';
+});
+
 async function resolverSolicitud(id,aceptar){
-  var sel=document.getElementById('rol-'+id);
-  var rol=aceptar?((sel&&sel.value)||'miembro'):null;
-  var r=await db.rpc('resolver_solicitud',{p_id:id, p_aceptar:aceptar, p_rol:rol});
-  if(r.error || r.data!=='ok'){ console.error(r.error||r.data); toast('No se pudo completar la acción',true); return; }
+  var args={p_id:id, p_aceptar:aceptar};
+  if(aceptar){
+    var card=modalRoot.querySelector('.sol-card[data-sid="'+id+'"]');
+    if(!card) return;
+    var tipo=card.querySelector('.sol-tipo').value;
+    if(tipo==='padres'){
+      args.p_rol='padre';
+      args.p_destinos=['padres:'+card.querySelector('.sol-padres-rama').value];
+    } else if(tipo==='viejos'){
+      args.p_rol='viejo_lobo';
+      args.p_destinos=['viejos_lobos'];
+    } else {
+      args.p_rol=card.querySelector('.sol-rol').value;
+      args.p_destinos=[].map.call(card.querySelectorAll('.sol-dest:checked'),function(c){ return c.value; });
+      var f=card.querySelector('.sol-ficha').value;
+      if(f){ args.p_ficha=f; }
+    }
+  }
+  var r=await db.rpc('resolver_solicitud',args);
+  if(r.error){ console.error(r.error); toast('Error: '+r.error.message,true); return; }
+  if(r.data!=='ok'){ toast(MOTIVOS_SOL[r.data]||('No se pudo completar ('+r.data+')'),true); return; }
   toast(aceptar?'Solicitud aceptada':'Solicitud rechazada');
   await cargarSolicitudes();
+  if(aceptar){ await cargarMiembrosNube(); render(); }
   abrirSolicitudes();
-}
-    function vMensajes(){
+}    function vMensajes(){
       var h='<h1 class="page-title">Mensajes</h1><p class="page-subtitle">Canales de rama y chats directos.</p>';
       if(MSG.cargando){ return h+'<div class="card empty-state"><p>Cargando…</p></div>'; }
       if(!MSG.cargado){ return h+'<div class="card empty-state"><p>No se han podido cargar los mensajes.</p><button class="btn-primary" data-act="msg-reintentar">Reintentar</button></div>'; }
@@ -3615,9 +3712,12 @@ if(act==='msg-zona'){ abrirChatZona(id); MSG.chatId=''; MSG.mensajes=[]; render(
         if(el.getAttribute('data-zona')){ zona=el.getAttribute('data-zona'); }
         var zq=zonaInfo(zona), ix=zq.miembros.indexOf(id);
         if(!puedeGestionar(zq)){ render(); return; }
-        if(ix>-1){
+                if(ix>-1){
           zq.miembros.splice(ix,1);
           if(zq.tipo==='rama' && S.ramaCoord[zq.rama]===id){ delete S.ramaCoord[zq.rama]; }
+          db.rpc('quitar_plaza',{p_zona:zona, p_nombre:id}).then(function(r){
+            if(r.error){ console.error('quitar_plaza:',r.error); toast('No se pudo quitar de la nube',true); }
+          });
           guardarCargos();
         }
         render(); return;
