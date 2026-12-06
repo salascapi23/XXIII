@@ -715,6 +715,29 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     grid-column:1 / -1; justify-self:center; width:calc(50% - var(--space-3) / 2);
   }
 }
+/* ===== HOME v2: 3 paneles centrados sobre el eje horizontal ===== */
+.home-mapa{
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.6fr);
+  grid-template-areas:"cargos comisiones ramas";
+  align-items:center;               /* el eje de simetría: cada panel se centra en vertical */
+}
+.home-mapa .kz-label{align-items:center; padding-bottom:0;}
+.hm-ramas-grid2{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-4) var(--space-3); width:100%; justify-items:center;}
+.hm-ramas-grid2 .kz-item{max-width:150px;}
+.kz-nombres .kz-edu{opacity:.75; margin-top:2px;}
+
+@media(max-width:1300px){
+  .home-mapa{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-areas:"cargos comisiones" "ramas ramas";
+    align-items:start;
+  }
+}
+@media(max-width:768px){
+  .home-mapa{grid-template-columns:1fr; grid-template-areas:"cargos" "comisiones" "ramas";}
+  .hm-ramas-grid2{gap:var(--space-3) var(--space-2);}
+  .hm-ramas-grid2 .kz-item{max-width:130px;}
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -1256,41 +1279,43 @@ function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contac
   var co=S.ramaCoord[rid];
   return (S.ramaResp[rid]||[]).slice().sort(function(a,b){ return (b===co)-(a===co); });
 }
-function itemRamaHome(r){
+function tarjetaRama(r){
+  var co=S.ramaCoord[r.id];
+  var ms=(S.ramaResp[r.id]||[]).slice().sort(function(a,b){ return (b===co)-(a===co); });
   var ne=S.educandos.filter(function(e){return e.rama===r.id;}).length;
-  var nr=(S.ramaResp[r.id]||[]).length;
-  return '<button class="kz-item" data-act="ver-rama" data-id="'+esc(r.id)+'" aria-label="Abrir la rama '+esc(r.nombre)+'">'
-    +'<span class="kz-card" data-rama="'+esc(r.id)+'"><span class="kz-ico" aria-hidden="true">'+r.icon+'</span><span class="kz-nombres"><span>'+ne+' educando'+(ne===1?'':'s')+'</span><span>'+nr+' resp.</span></span></span>'
+  var nombres=ms.length
+    ? ms.slice(0,3).map(function(n){return '<span>'+esc(n)+'</span>';}).join('')+(ms.length>3?'<span>+'+(ms.length-3)+' más</span>':'')
+    : '<span>Sin responsables</span>';
+  return '<button class="kz-item" data-act="zona" data-id="coord_'+esc(r.id)+'" aria-label="Abrir la rama '+esc(r.nombre)+'">'
+    +'<span class="kz-card" data-rama="'+esc(r.id)+'"><span class="kz-ico" aria-hidden="true">'+r.icon+'</span>'
+    +'<span class="kz-nombres">'+nombres+'<span class="kz-edu">'+ne+' educando'+(ne===1?'':'s')+'</span></span></span>'
     +'<span class="kz-titulo">'+esc(r.nombre)+'</span></button>';
 }
+
 function campoHome(){
+  function R(id){ return tarjetaRama(RAMAS.find(function(r){return r.id===id;})); }
+  var padres=S.padres||[];
+  var tarjetaPadres='<button class="kz-item" data-act="vista" data-id="padres" aria-label="Abrir Padres">'
+    +'<span class="kz-card" data-rama="padres"><span class="kz-ico" aria-hidden="true">👨‍👩‍👧</span><span class="kz-nombres">'
+    +(padres.length?padres.slice(0,3).map(function(n){return '<span>'+esc(n)+'</span>';}).join('')+(padres.length>3?'<span>+'+(padres.length-3)+' más</span>':''):'<span>Sin asignar</span>')
+    +'</span></span><span class="kz-titulo">Padres</span></button>';
+  var tarjetaLobos='<button class="kz-item" data-act="vista" data-id="viejoslobos" aria-label="Abrir Viejos Lobos">'
+    +'<span class="kz-card kz-gris"><span class="kz-ico" aria-hidden="true">🐺</span><span class="kz-nombres"><span>Antiguos</span><span>miembros</span></span></span>'
+    +'<span class="kz-titulo">Viejos Lobos</span></button>';
+
+  var ramas='<div class="hm-ramas-grid2">'
+    +R('pioneros')+R('scouts')
+    +R('lobatos')+R('castores')
+    +tarjetaLobos+R('rutas')
+    +tarjetaPadres+itemKraal('reserva','📦','Reserva',RESERVA.miembros)
+    +'</div>';
+
   var h='<div class="campo-scout home-mapa">';
-
-  // Arriba: Viejos Lobos
- h+='<div class="kz-lobos">'
-  +'<button class="kz-item" data-act="vista" data-id="viejoslobos"><span class="kz-card kz-gris"><span class="kz-ico" aria-hidden="true">🐺</span><span class="kz-nombres"><span>Antiguos</span><span>miembros</span></span></span><span class="kz-titulo">Viejos Lobos</span></button>'
-  +itemKraal('reserva','📦','Reserva',RESERVA.miembros)
-  +'</div>';
-
-  // Cargos y comisiones fijas
   h+=panelKraal('kz-cargos','Cargos',
     CARGOS.filter(function(c){return c.principal;}).map(function(c){return itemKraal(c.id,c.icono,c.nombre,c.miembros);}).join(''));
   h+=panelKraal('kz-comisiones','Comisiones',
     CARGOS.filter(function(c){return !c.principal;}).map(function(c){return itemKraal(c.id,c.icono,c.nombre,c.miembros);}).join(''));
-
-  // Ramas: dos columnas lado a lado + Padres debajo
-  var padres=S.padres||[];
-  var tarjetaPadres='<button class="kz-item" data-act="zona" data-id="padres" aria-label="Abrir el espacio de Padres">'
-    +'<span class="kz-card" data-rama="padres"><span class="kz-ico" aria-hidden="true">👨‍👩‍👧</span><span class="kz-nombres">'
-    +(padres.length?padres.slice(0,3).map(function(n){return '<span>'+esc(n)+'</span>';}).join('')+(padres.length>3?'<span>+'+(padres.length-3)+' más</span>':''):'<span>Sin asignar</span>')
-    +'</span></span><span class="kz-titulo">Padres</span></button>';
-  var matriz='<div class="hm-ramas-grid">'
-    +'<div class="hm-colr"><div class="hm-sub">Responsables de rama</div>'+RAMAS.map(itemResp).join('')+'</div>'
-    +'<div class="hm-colr"><div class="hm-sub">Responsables + educandos</div>'+RAMAS.map(itemRamaHome).join('')+'</div>'
-    +'<div class="hm-padres-fila">'+tarjetaPadres+'</div>'
-    +'</div>';
-  h+=panelKraal('hm-ramas-panel','Ramas',matriz);
-
+  h+=panelKraal('hm-ramas-panel','Ramas',ramas);
   return h+'</div>';
 }// ===== MISIONES =====
 function soyResponsableDe(e){
@@ -3304,10 +3329,7 @@ function misZonas(){
   return ids.filter(function(id){ return puedeChatear(zonaInfo(id)); })
     .map(function(id){ var z=zonaInfo(id); return {id:id, nombre:etiquetaZona(id), icono:z.icono}; });
 }
-function chatIdDeZona(zid){
-  for(var id in MSG.zonaChats){ if(MSG.zonaChats[id].zid===zid) return id; }
-  return '';
-}
+
 function zonaComoChat(id){
   var z=MSG.zonaChats[id];
   return z ? {id:id, tipo:'zona', nombre:z.nombre} : null;
