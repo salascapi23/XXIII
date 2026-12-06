@@ -3078,7 +3078,10 @@ function vKraal(){
   var h='<h1 class="page-title">Kraal</h1><p class="page-subtitle">Pulsa en un bloque para ver las cartas personales de sus miembros.</p>';
   h+='<div class="campo-scout kraal-mapa">';
 
-  vKraal()
+  h+='<div class="kz-lobos">'
+    +'<button class="kz-item" data-act="vista" data-id="viejoslobos"><span class="kz-card kz-gris"><span class="kz-ico" aria-hidden="true">🐺</span><span class="kz-nombres"><span>Antiguos</span><span>miembros</span></span></span><span class="kz-titulo">Viejos Lobos</span></button>'
+    +itemKraal('reserva','📦','Reserva',RESERVA.miembros)
+    +'</div>';
 
   h+=panelKraal('kz-cargos','Cargos',
     CARGOS.filter(function(c){return c.principal;}).map(function(c){return itemKraal(c.id,c.icono,c.nombre,c.miembros);}).join(''));
@@ -3099,7 +3102,7 @@ function vKraal(){
   }).join('')+panelNuevoEvento()+'</div>';
 
   return h+'</div>';
-}    function vPadres(){ return '<h1 class="page-title">Padres</h1><p class="page-subtitle">Representantes de familias.</p><div class="card empty-state"><div class="icon">👨‍👩‍👧</div><p>No hay familias registradas.</p></div>'; }
+}function vPadres(){ return '<h1 class="page-title">Padres</h1><p class="page-subtitle">Representantes de familias.</p><div class="card empty-state"><div class="icon">👨‍👩‍👧</div><p>No hay familias registradas.</p></div>'; }
     // ==========================================
     // MENSAJERÍA
     // ==========================================
