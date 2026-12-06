@@ -3303,7 +3303,12 @@ function misZonas(){
     .concat(EVENTOS.map(function(e){return 'ev_'+e.id;}));
   return ids.filter(function(id){ return puedeChatear(zonaInfo(id)); })
     .map(function(id){ var z=zonaInfo(id); return {id:id, nombre:etiquetaZona(id), icono:z.icono}; });
-}function zonaComoChat(id){
+}
+function chatIdDeZona(zid){
+  for(var id in MSG.zonaChats){ if(MSG.zonaChats[id].zid===zid) return id; }
+  return '';
+}
+function zonaComoChat(id){
   var z=MSG.zonaChats[id];
   return z ? {id:id, tipo:'zona', nombre:z.nombre} : null;
 }
