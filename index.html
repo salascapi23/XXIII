@@ -738,6 +738,61 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
   .hm-ramas-grid2{gap:var(--space-3) var(--space-2);}
   .hm-ramas-grid2 .kz-item{max-width:130px;}
 }
+/* ===== PROGRESOS (vientos) ===== */
+.prog-scroll{overflow-x:auto; border:1px solid var(--gris-300); border-radius:var(--radius-md);}
+.prog-tabla{width:100%; border-collapse:collapse; font-size:13px; min-width:880px;}
+.prog-tabla th{background:var(--azul-600); color:#fff; padding:6px 8px; text-align:center; font-weight:700; white-space:nowrap; border-bottom:4px solid var(--vc,var(--azul-800));}
+.prog-tabla th:first-child{text-align:left; position:sticky; left:0; z-index:2;}
+.prog-rumbo{display:block; font-family:var(--font-display); font-size:15px; font-weight:800; opacity:.9;}
+.prog-tabla td{padding:5px 6px; border-bottom:1px solid var(--gris-100); text-align:center; background:#fff;}
+.prog-tabla tbody tr:nth-child(even) td{background:var(--gris-50);}
+.prog-tabla td:first-child{text-align:left; position:sticky; left:0; z-index:1; font-weight:700; white-space:nowrap;}
+.prog-pill{border:none; border-radius:var(--radius-pill); padding:5px 10px; font-size:12px; font-weight:700; width:100%; min-width:100px;}
+.prog-pill.est-0{background:#FECACA; color:#B91C1C;}
+.prog-pill.est-1{background:var(--amarillo-100); color:var(--amarillo);}
+.prog-pill.est-2{background:var(--verde-100); color:var(--verde-800);}
+.prog-ins{font-weight:800; color:var(--azul-800); white-space:nowrap;}
+.prog-sel{max-width:130px; padding:5px 6px; border:1.5px solid var(--gris-300); border-radius:8px; font-size:12px;}
+.prog-obj small{display:block; color:var(--gris-500); font-size:12px; font-weight:500;}
+.rosa-wrap{text-align:center; margin-bottom:8px;}
+.rosa-wrap svg{width:100%; max-width:260px; height:auto;}
+/* ===== PROGRESOS ===== */
+.prog-scroll{overflow-x:auto; border:1px solid var(--gris-300); border-radius:var(--radius-md);}
+.prog-tabla{width:100%; border-collapse:collapse; font-size:13px; min-width:900px;}
+.prog-tabla th{background:var(--azul-600); color:#fff; padding:6px 8px; text-align:center; font-weight:700; white-space:nowrap; border-bottom:4px solid var(--vc,var(--azul-800));}
+.prog-tabla th:first-child{text-align:left; position:sticky; left:0; z-index:2;}
+.prog-rumbo{display:block; font-family:var(--font-display); font-size:15px; font-weight:800; opacity:.9;}
+.prog-tabla td{padding:5px 6px; border-bottom:1px solid var(--gris-100); text-align:center; background:#fff;}
+.prog-tabla tbody tr:nth-child(even) td{background:var(--gris-50);}
+.prog-tabla td:first-child{text-align:left; position:sticky; left:0; z-index:1; font-weight:700; white-space:nowrap;}
+.prog-pill{border:none; border-radius:var(--radius-pill); padding:5px 10px; font-size:12px; font-weight:700; width:100%; min-width:124px;}
+.prog-pill.est-0{background:#FECACA; color:#B91C1C;}
+.prog-pill.est-1{background:var(--amarillo-100); color:var(--amarillo);}
+.prog-pill.est-2{background:var(--verde-100); color:var(--verde-800);}
+.prog-sel{max-width:130px; padding:5px 6px; border:1.5px solid var(--gris-300); border-radius:8px; font-size:12px;}
+.prog-obj small{display:block; color:var(--gris-500); font-size:12px; font-weight:500;}
+.prog-rosa-btn{border:none; background:none; padding:0; cursor:pointer; line-height:0;}
+.prog-rosa-btn svg{width:54px; height:54px;}
+.prog-paso{display:block; margin:4px auto 0; border:none; border-radius:var(--radius-pill); padding:3px 8px; font-size:10.5px; font-weight:800; background:var(--azul-700); color:#fff; cursor:pointer; white-space:nowrap;}
+.prog-paso.on{background:#B8860B;}
+.rosa-wrap{text-align:center; margin-bottom:8px;}
+.rosa-wrap svg{width:100%; max-width:280px; height:auto;}
+.prog-movil{display:none;}
+.prog-card{background:#fff; border:1px solid var(--gris-300); border-radius:var(--radius-md); padding:10px; margin-bottom:10px;}
+.prog-card-cab{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px;}
+.prog-card-cab .link-nombre{font-size:15px;}
+.prog-card .prog-rosa-btn svg{width:72px; height:72px;}
+.prog-trab{display:flex; flex-wrap:wrap; gap:5px; align-items:center; font-size:12px; font-weight:700; color:var(--gris-700); margin-bottom:8px;}
+.prog-chip{padding:2px 8px; border-radius:var(--radius-pill); font-size:11px; font-weight:800; color:#fff; background:var(--vc);}
+.prog-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px;}
+.prog-mcell{display:flex; flex-direction:column; gap:2px; border-left:4px solid var(--vc); padding-left:6px;}
+.prog-mnom{font-size:10.5px; font-weight:800; text-transform:uppercase; color:var(--gris-700);}
+.prog-card .prog-pill{min-width:0;}
+.prog-card .prog-sel{max-width:none; width:100%; margin-top:8px;}
+@media(max-width:768px){
+  .prog-desktop{display:none;}
+  .prog-movil{display:block;}
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -1710,7 +1765,7 @@ function vEspacioRama(z){
   var proximas=notas.filter(function(n){return n.fecha && n.fecha>=hoyISO;});
   var misiones=(S.misiones||[]).filter(function(m){return ramaDeMision(m)===rid && veMision(m);});
 var pendientes=misiones.filter(function(m){return pendientesDe(m)>0;});
- var TABS_RAMA=[{id:'resumen',txt:'🏠 Resumen'},{id:'equipo',txt:'👑 Equipo'},{id:'educandos',txt:'👥 Educandos'},{id:'biblioteca',txt:'📚 Biblioteca'},{id:'misiones',txt:'🎯 Misiones'},{id:'chat',txt:'💬 Chat'}];
+   var TABS_RAMA=[{id:'resumen',txt:'🏠 Resumen'},{id:'equipo',txt:'👑 Equipo'},{id:'educandos',txt:'👥 Educandos'},{id:'biblioteca',txt:'📚 Biblioteca'},{id:'progresos',txt:'🧭 Progresos'},{id:'chat',txt:'💬 Chat'}];
   var h='<div style="margin-bottom:12px;"><button class="btn-secondary" data-act="vista" data-id="'+zonaOrigen+'">← Volver</button></div>';
   h+='<div class="ew" data-rama="'+esc(rid)+'">';
   h+='<div class="ew-banner"><span class="ew-ico">'+r.icon+'</span><div><h1 class="ew-titulo">Espacio de trabajo · '+esc(r.nombre)+'</h1><div class="ew-sub">'+esc(r.edad)+' · '+edus.length+' educando'+(edus.length===1?'':'s')+' · '+ms.length+' responsable'+(ms.length===1?'':'s')+'</div></div></div>';
@@ -1758,30 +1813,11 @@ var pendientes=misiones.filter(function(m){return pendientesDe(m)>0;});
   else if(tabRama==='biblioteca'){
   h+='<div class="card"><div class="card-header"><h2 class="card-title">📚 Biblioteca de '+esc(r.nombre)+'</h2></div><p class="msg-vacio" style="padding:0;">Próximamente: carpetas y archivos de la rama.</p></div>';
 }
-
- else if(tabRama==='misiones'){
-  h+='<div class="card"><div class="card-header"><h2 class="card-title">🎯 Misiones de '+esc(r.nombre)+'</h2><button class="btn-primary" data-act="nueva-mision" data-id="'+esc(rid)+'">Nueva misión</button></div>';
-  h+=htmlListaMisiones(misiones,'No hay misiones para esta rama.')+'</div>';
-    if(!misiones.length){ h+='<p class="msg-vacio" style="padding:0;">No hay misiones para esta rama.</p>'; }
-    else {
-      h+='<ul class="misiones-lista">'+misiones.map(function(m){
-        return '<li class="mision-item'+(m.completada?' completada':'')+'"><input type="checkbox" class="mision-check" data-act="toggle-mision" data-id="'+esc(m.id)+'"'+(m.completada?' checked':'')+'><span class="mision-txt">'+esc(m.texto)+'</span>'+(m.asignado_a?'<small>👤 '+esc(m.asignado_a)+'</small>':'')+(m.aprobada?'<small>✓ Aprobada</small>':'')+'</li>';
-      }).join('')+'</ul>';
-    }
-    h+='</div>';
-h+='<div class="card"><div class="card-header"><h2 class="card-title">👤 Responsable de seguimiento</h2></div>';
-if(!edus.length){ h+='<p class="msg-vacio" style="padding:0;">Aún no hay educandos.</p>'; }
-else {
-  h+='<p class="msg-vacio" style="padding:0 0 8px;">Solo esta persona puede ponerle misiones personales.</p>';
-  edus.forEach(function(e){
-    h+='<div class="cal-item" style="align-items:center; justify-content:space-between;"><b>'+esc(e.nombre)+'</b><select class="sel-resp" data-id="'+esc(e.id)+'"'+(puede?'':' disabled')+'><option value="">— Sin asignar —</option>'
-      +ms.map(function(n){ return '<option value="'+esc(n)+'"'+(n===e.responsable?' selected':'')+'>'+esc(n)+'</option>'; }).join('')+'</select></div>';
-  });
-}
-h+='</div>';
+ else if(tabRama==='progresos'){
+    h+=htmlProgresos(r,edus,ms,puede);
   }
 
-    else {
+  else {
     h+=htmlChatsRama(r);
   }
   return h+'</div>';
@@ -2477,7 +2513,7 @@ function htmlMisTareas(){
       tit=it.n.titulo; destino=it.zid; tab='equipo';
       sub=[etiquetaZona(it.zid), homeLista==='todas'?(it.n.resp||'sin responsable'):'', (it.n.prog||0)+'%'];
     } else {
-      ico='🎯'; tit=it.m.texto; destino=destinoDeMision(it.m); tab='misiones';
+      ico='🎯'; tit=it.m.texto; destino=destinoDeMision(it.m); tab=(destino.indexOf('coord_')===0?'resumen':'misiones');
       sub=[etiquetaAlcance(it.m)];
     }
     if(it.fecha){ sub.push((vencida?'vencida · ':'hasta ')+fechaES(it.fecha)); }
@@ -2644,6 +2680,392 @@ document.addEventListener('click',function(ev){
   if(tabRama==='chat'){ abrirChatZona('reserva'); }
   render();
 });
+/* ===== MÓDULO v7: PROGRESOS (rosa de los vientos) ===== */
+var VIENTOS=[
+  {id:'siroco',nombre:'Siroco',rumbo:'Sureste',abrev:'SE',ang:135,area:'Uno mismo',lema:'Descubro quién soy',color:'#16A34A',obj:[
+    {tag:'Salud',txt:'Conozco y acepto mi cuerpo, y me esfuerzo por cuidarlo.'},
+    {tag:'Autonomía',txt:'Soy consciente de lo que me motiva y me interesa, y me planteo en qué quiero profundizar.'},
+    {tag:'Carácter',txt:'Identifico, controlo y expreso mis emociones con naturalidad.'}]},
+  {id:'garbino',nombre:'Garbino',rumbo:'Suroeste',abrev:'SO',ang:225,area:'Uno mismo',lema:'Demuestro lo que valgo',color:'#2563EB',obj:[
+    {tag:'Destreza',txt:'Aporto soluciones creativas y mi opinión a los problemas del día a día.'},
+    {tag:'Habilidades sociales',txt:'Soy parte activa de los grupos a los que pertenezco.'},
+    {tag:'Interiorización',txt:'Descubro que Dios está a mi lado en las cosas que hago cada día y actúo en consecuencia.'}]},
+  {id:'poniente',nombre:'Poniente',rumbo:'Oeste',abrev:'O',ang:270,area:'Los demás',lema:'Conozco mi entorno',color:'#EA580C',obj:[
+    {tag:'Ciudadanía',txt:'Conozco las razones por las que estoy de acuerdo con los grupos a los que pertenezco y tengo criterio para decidir qué está bien y qué está mal.'},
+    {tag:'Servicio',txt:'Participo aportando mi punto de vista de manera crítica y respetando las opiniones de los demás.'},
+    {tag:'Comunión',txt:'Conozco las semejanzas y diferencias de mi fe con otras religiones y creencias, y las respeto.'}]},
+  {id:'levante',nombre:'Levante',rumbo:'Este',abrev:'E',ang:90,area:'Los demás',lema:'Respeto a los demás',color:'#DB2777',obj:[
+    {tag:'Diversidad',txt:'Respeto las diferencias de los demás.'},
+    {tag:'Compromiso',txt:'Soy capaz de ver qué cosas se pueden mejorar en mi entorno y hago lo que esté en mis manos para conseguirlo.'},
+    {tag:'Comunidad',txt:'Soy respetuoso, leal y sincero en mis relaciones con los demás.'}]},
+  {id:'mistral',nombre:'Mistral',rumbo:'Noroeste',abrev:'NO',ang:315,area:'Dios',lema:'Mejoro el mundo con la ayuda de Dios',color:'#7C3AED',obj:[
+    {tag:'Naturaleza',txt:'Utilizo de manera responsable los recursos naturales.'},
+    {tag:'Vocación',txt:'Descubro la Misión que Dios tiene preparada para mí en la vida y me dispongo a cumplirla.'},
+    {tag:'Moral cristiana',txt:'Asumo el Ideal cristiano de vida y los valores del Evangelio para con ellos construir un mundo mejor.'}]},
+  {id:'gregal',nombre:'Gregal',rumbo:'Noreste',abrev:'NE',ang:45,area:'Dios',lema:'Tengo a Jesús presente',color:'#B45309',obj:[
+    {tag:'Sabiduría',txt:'Encuentro la conexión de mi fe en Cristo y la Iglesia y profundizo en el sentido y valor de la Palabra de Dios.'},
+    {tag:'Fraternidad',txt:'Quiero a los demás como hermanos, como hijos de Dios, y estoy dispuesto a ayudarles en cualquier situación.'},
+    {tag:'Oración',txt:'Me encuentro personalmente con Jesús a través de la oración.'}]}
+];
+var PROG_EST=['Sin trabajar','En proceso','Conseguido'];
+var progSel=null;
+S.progresos=S.progresos||{};
+
+function progLeer(eid,vid){ var a=S.progresos[eid]; return (a&&a[vid])||{o:[0,0,0],como:'',mejorar:''}; }
+function progDe(eid,vid){
+  var a=S.progresos[eid]=S.progresos[eid]||{};
+  return a[vid]=a[vid]||{o:[0,0,0],como:'',mejorar:''};
+}
+function estadoViento(p){
+  var o=p.o||[0,0,0];
+  if(o.every(function(x){return x>=2;})) return 2;
+  return o.some(function(x){return x>0;})?1:0;
+}
+function insigniasDe(eid){
+  return VIENTOS.filter(function(v){ return estadoViento(progLeer(eid,v.id))===2; });
+}
+// Las insignias se guardan en la carta personal (columna "insignias", que ya se sincroniza con la nube)
+function sincronizarInsignias(eid){
+  var pf=getPerfil('e:'+eid);
+  var nuevas=insigniasDe(eid).map(function(v){return 'viento:'+v.id;});
+  if(nuevas.length===VIENTOS.length) nuevas.push('rosa');
+  pf.insignias=(pf.insignias||[]).filter(function(x){ return String(x).indexOf('viento:')!==0 && x!=='rosa'; }).concat(nuevas);
+}
+function puedeProgresar(e){
+  return publicarComo==='jefatura' || publicarComo==='coord_'+e.rama || soyResponsableDe(e);
+}
+
+function rosaSVG(eid){
+  var cx=100, cy=100, R=66;
+  function pt(b,r){ var a=b*Math.PI/180; return [cx+r*Math.sin(a), cy-r*Math.cos(a)]; }
+  function str(arr){ return arr.map(function(q){return q[0].toFixed(1)+','+q[1].toFixed(1);}).join(' '); }
+  var s='<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Rosa de los vientos">';
+  s+='<circle cx="100" cy="100" r="92" fill="#FFF8EA" stroke="#B9A67E" stroke-width="2"/>';
+  VIENTOS.forEach(function(v){
+    var st=estadoViento(progLeer(eid,v.id));
+    var poly=[[cx,cy],pt(v.ang-24,R*0.38),pt(v.ang,R),pt(v.ang+24,R*0.38)];
+    s+='<polygon points="'+str(poly)+'" fill="'+(st?v.color:'none')+'" fill-opacity="'+(st===1?'.35':'1')+'" stroke="'+(st?v.color:'#9CA3AF')+'" stroke-width="2" stroke-linejoin="round"/>';
+    var l=pt(v.ang,R+14);
+    s+='<text x="'+l[0].toFixed(1)+'" y="'+(l[1]+3).toFixed(1)+'" text-anchor="middle" font-size="9" font-weight="800" fill="'+v.color+'">'+v.abrev+'</text>';
+  });
+  s+='<circle cx="100" cy="100" r="4" fill="#402716"/>';
+  return s+'</svg>';
+}
+function htmlRosa(eid){
+  var ins=insigniasDe(eid);
+  var h='<div class="rosa-wrap">'+rosaSVG(eid)+'</div>';
+  h+='<div class="equilibrio"><b>ROSA DE LOS VIENTOS:</b> '+ins.length+' / '+VIENTOS.length+(ins.length===VIENTOS.length?' · ¡completa! 🌹':'')+'</div>';
+  VIENTOS.forEach(function(v){
+    var st=estadoViento(progLeer(eid,v.id));
+    h+='<div class="dim-fila"><div><b style="color:'+v.color+'">'+(st===2?'🏅 ':'')+esc(v.nombre)+'</b><small>'+esc(v.rumbo)+'</small></div><div><small>'+esc(v.lema)+'</small></div><span>'+PROG_EST[st]+'</span></div>';
+  });
+  return h;
+}
+
+function htmlProgresos(r,edus,ms,puede){
+  var totIns=0, rosas=0, enProceso=0;
+  edus.forEach(function(e){
+    var n=insigniasDe(e.id).length; totIns+=n; if(n===VIENTOS.length) rosas++;
+    VIENTOS.forEach(function(v){ if(estadoViento(progLeer(e.id,v.id))===1) enProceso++; });
+  });
+  var h='<div class="ew-stats">'
+    +'<div class="ew-stat"><b>'+edus.length+'</b><span>Educandos</span></div>'
+    +'<div class="ew-stat"><b>'+totIns+'</b><span>Insignias</span></div>'
+    +'<div class="ew-stat"><b>'+enProceso+'</b><span>Vientos en proceso</span></div>'
+    +'<div class="ew-stat"><b>'+rosas+'</b><span>Rosas completas</span></div></div>';
+  h+='<div class="card"><div class="card-header"><h2 class="card-title">🧭 Progresos de '+esc(r.nombre)+'</h2></div>';
+  h+='<p class="msg-vacio" style="padding:0 0 10px;">Pulsa un viento para marcar sus objetivos. Con los 3 objetivos conseguidos, el educando gana la insignia del viento; con los 6, completa su rosa de los vientos.</p>';
+  if(!edus.length){ return h+'<p class="msg-vacio" style="padding:0;">Aún no hay educandos en esta rama.</p></div>'; }
+  h+='<div class="prog-scroll"><table class="prog-tabla"><thead><tr><th>Nombre y apellidos</th>'
+    +VIENTOS.map(function(v){ return '<th style="--vc:'+v.color+'" title="'+esc(v.area+' · '+v.lema)+'"><span class="prog-rumbo">'+v.abrev+'</span>'+esc(v.nombre)+'</th>'; }).join('')
+    +'<th>🏅</th><th>Encargado</th></tr></thead><tbody>';
+  edus.forEach(function(e){
+    h+='<tr><td><button class="link-nombre" data-act="perfil" data-id="e:'+esc(e.id)+'">'+esc(e.nombre)+'</button></td>';
+    VIENTOS.forEach(function(v){
+      var p=progLeer(e.id,v.id), st=estadoViento(p);
+      var hechos=(p.o||[]).filter(function(x){return x>=2;}).length;
+      h+='<td><button class="prog-pill est-'+st+'" data-act="prog-celda" data-eid="'+esc(e.id)+'" data-vid="'+v.id+'">'+PROG_EST[st]+(st===1?' '+hechos+'/3':'')+'</button></td>';
+    });
+    var n=insigniasDe(e.id).length;
+    h+='<td class="prog-ins">'+n+'/'+VIENTOS.length+(n===VIENTOS.length?' 🌹':'')+'</td>';
+    h+='<td><select class="prog-sel sel-enc" data-id="'+esc(e.id)+'"'+(puede?'':' disabled')+'><option value="">— Sin asignar —</option>'
+      +ms.map(function(n2){ return '<option value="'+esc(n2)+'"'+(n2===e.responsable?' selected':'')+'>'+esc(n2)+'</option>'; }).join('')+'</select></td></tr>';
+  });
+  return h+'</tbody></table></div><p class="msg-vacio" style="padding:8px 0 0;">Encargado: la persona responsable del seguimiento de cada educando (es quien le puede poner misiones personales).</p></div>';
+}
+function camposProgreso(e,v){
+  var p=progLeer(e.id,v.id);
+  var h='<p style="margin:0 0 12px; font-size:13px; color:var(--gris-700);"><b>'+esc(e.nombre)+'</b> · '+esc(v.area)+' · <i>'+esc(v.lema)+'</i></p>';
+  v.obj.forEach(function(o,i){
+    h+='<div class="field prog-obj"><label>'+esc(o.tag)+'</label><small>'+esc(o.txt)+'</small><select name="o'+i+'">'
+      +PROG_EST.map(function(t,k){ return '<option value="'+k+'"'+((p.o[i]||0)===k?' selected':'')+'>'+t+'</option>'; }).join('')+'</select></div>';
+  });
+  h+='<div class="field"><label>¿Cómo me encuentro al respecto?</label><textarea name="como" rows="2">'+esc(p.como||'')+'</textarea></div>';
+  h+='<div class="field"><label>¿Cómo podría mejorarlo?</label><textarea name="mejorar" rows="2">'+esc(p.mejorar||'')+'</textarea></div>';
+  return h;
+}
+
+document.addEventListener('click',function(ev){
+  var el=ev.target.closest('[data-act="prog-celda"]'); if(!el) return;
+  ev.stopImmediatePropagation();
+  var e=S.educandos.find(function(x){return x.id===el.getAttribute('data-eid');});
+  var v=VIENTOS.find(function(x){return x.id===el.getAttribute('data-vid');});
+  if(!e || !v) return;
+  if(!puedeProgresar(e)){ toast('Solo lectura: cambia «Publicar como» en el Corcho',true); return; }
+  progSel={eid:e.id, vid:v.id};
+  abrirModal(esc(v.nombre)+' · Rumbo '+esc(v.rumbo), camposProgreso(e,v), 'progreso');
+});
+document.addEventListener('submit',function(ev){
+  var f=ev.target;
+  if(!f.matches || !f.matches('form[data-tipo="progreso"]')) return;
+  ev.preventDefault(); ev.stopImmediatePropagation();
+  if(!progSel) return;
+  var d=new FormData(f), p=progDe(progSel.eid,progSel.vid);
+  var v=VIENTOS.find(function(x){return x.id===progSel.vid;});
+  var rosaAntes=insigniasDe(progSel.eid).length===VIENTOS.length, antes=estadoViento(p);
+  p.o=[0,1,2].map(function(i){ return Math.min(2,Math.max(0,parseInt(d.get('o'+i),10)||0)); });
+  p.como=(d.get('como')||'').trim(); p.mejorar=(d.get('mejorar')||'').trim();
+  sincronizarInsignias(progSel.eid);
+  var rosaAhora=insigniasDe(progSel.eid).length===VIENTOS.length;
+  var msg='Progreso guardado';
+  if(estadoViento(p)===2 && antes!==2){ msg='🏅 Insignia de '+v.nombre+' conseguida'; }
+  if(rosaAhora && !rosaAntes){ msg='🌹 ¡Rosa de los vientos completa!'; }
+  progSel=null;
+  guardar(); cerrarModal(); render(); toast(msg);
+});
+document.addEventListener('change',function(ev){
+  if(!ev.target.classList || !ev.target.classList.contains('sel-enc')) return;
+  var e=S.educandos.find(function(x){return x.id===ev.target.getAttribute('data-id');});
+  if(e){ e.responsable=ev.target.value; guardar(); toast('Encargado actualizado'); }
+});
+/* ===== MÓDULO v7: PROGRESOS (rosa de los vientos) ===== */
+var VIENTOS=[
+  {id:'siroco',nombre:'Siroco',rumbo:'Sureste',abrev:'SE',area:'Uno mismo',lema:'Descubro quién soy',color:'#16A34A',obj:[
+    {tag:'Salud',txt:'Conozco y acepto mi cuerpo, y me esfuerzo por cuidarlo.'},
+    {tag:'Autonomía',txt:'Soy consciente de lo que me motiva y me interesa, y me planteo en qué quiero profundizar.'},
+    {tag:'Carácter',txt:'Identifico, controlo y expreso mis emociones con naturalidad.'}]},
+  {id:'garbino',nombre:'Garbino',rumbo:'Suroeste',abrev:'SO',area:'Uno mismo',lema:'Demuestro lo que valgo',color:'#2563EB',obj:[
+    {tag:'Destreza',txt:'Aporto soluciones creativas y mi opinión a los problemas del día a día.'},
+    {tag:'Habilidades sociales',txt:'Soy parte activa de los grupos a los que pertenezco.'},
+    {tag:'Interiorización',txt:'Descubro que Dios está a mi lado en las cosas que hago cada día y actúo en consecuencia.'}]},
+  {id:'poniente',nombre:'Poniente',rumbo:'Oeste',abrev:'O',area:'Los demás',lema:'Conozco mi entorno',color:'#EA580C',obj:[
+    {tag:'Ciudadanía',txt:'Conozco las razones por las que estoy de acuerdo con los grupos a los que pertenezco y tengo criterio para decidir qué está bien y qué está mal.'},
+    {tag:'Servicio',txt:'Participo aportando mi punto de vista de manera crítica y respetando las opiniones de los demás.'},
+    {tag:'Comunión',txt:'Conozco las semejanzas y diferencias de mi fe con otras religiones y creencias, y las respeto.'}]},
+  {id:'levante',nombre:'Levante',rumbo:'Este',abrev:'E',area:'Los demás',lema:'Respeto a los demás',color:'#DB2777',obj:[
+    {tag:'Diversidad',txt:'Respeto las diferencias de los demás.'},
+    {tag:'Compromiso',txt:'Soy capaz de ver qué cosas se pueden mejorar en mi entorno y hago lo que esté en mis manos para conseguirlo.'},
+    {tag:'Comunidad',txt:'Soy respetuoso, leal y sincero en mis relaciones con los demás.'}]},
+  {id:'mistral',nombre:'Mistral',rumbo:'Noroeste',abrev:'NO',area:'Dios',lema:'Mejoro el mundo con la ayuda de Dios',color:'#7C3AED',obj:[
+    {tag:'Naturaleza',txt:'Utilizo de manera responsable los recursos naturales.'},
+    {tag:'Vocación',txt:'Descubro la Misión que Dios tiene preparada para mí en la vida y me dispongo a cumplirla.'},
+    {tag:'Moral cristiana',txt:'Asumo el Ideal cristiano de vida y los valores del Evangelio para con ellos construir un mundo mejor.'}]},
+  {id:'gregal',nombre:'Gregal',rumbo:'Noreste',abrev:'NE',area:'Dios',lema:'Tengo a Jesús presente',color:'#B45309',obj:[
+    {tag:'Sabiduría',txt:'Encuentro la conexión de mi fe en Cristo y la Iglesia y profundizo en el sentido y valor de la Palabra de Dios.'},
+    {tag:'Fraternidad',txt:'Quiero a los demás como hermanos, como hijos de Dios, y estoy dispuesto a ayudarles en cualquier situación.'},
+    {tag:'Oración',txt:'Me encuentro personalmente con Jesús a través de la oración.'}]}
+];
+// Los 8 puntos de la rosa: el Sur es por defecto, el Norte llega con el paso de rama
+var ROSA_DIRS=[
+  {abrev:'N', ang:0,   card:true, clave:'norte'},
+  {abrev:'NE',ang:45,  viento:'gregal'},
+  {abrev:'E', ang:90,  card:true, viento:'levante'},
+  {abrev:'SE',ang:135, viento:'siroco'},
+  {abrev:'S', ang:180, card:true, clave:'sur'},
+  {abrev:'SO',ang:225, viento:'garbino'},
+  {abrev:'O', ang:270, card:true, viento:'poniente'},
+  {abrev:'NO',ang:315, viento:'mistral'}
+];
+var PROG_EST=['Sin trabajar','En proceso','Conseguido'];
+var progSel=null;
+S.progresos=S.progresos||{};
+
+function progLeer(eid,vid){ var a=S.progresos[eid]; return (a&&a[vid])||{o:[0,0,0],como:'',mejorar:''}; }
+function progDe(eid,vid){
+  var a=S.progresos[eid]=S.progresos[eid]||{};
+  return a[vid]=a[vid]||{o:[0,0,0],como:'',mejorar:''};
+}
+function estadoViento(p){
+  var o=p.o||[0,0,0];
+  if(o.every(function(x){return x>=2;})) return 2;
+  return o.some(function(x){return x>0;})?1:0;
+}
+function insigniasDe(eid){
+  return VIENTOS.filter(function(v){ return estadoViento(progLeer(eid,v.id))===2; });
+}
+function pasoRama(eid){ var a=S.progresos[eid]; return !!(a && a._paso); }
+// Las insignias se guardan en la carta personal (columna "insignias", que ya se sincroniza con la nube)
+function sincronizarInsignias(eid){
+  var pf=getPerfil('e:'+eid), ins=insigniasDe(eid);
+  if(ins.length<VIENTOS.length && S.progresos[eid]){ S.progresos[eid]._paso=false; }
+  var nuevas=ins.map(function(v){return 'viento:'+v.id;});
+  if(pasoRama(eid)) nuevas.push('rosa');
+  pf.insignias=(pf.insignias||[]).filter(function(x){ return String(x).indexOf('viento:')!==0 && x!=='rosa'; }).concat(nuevas);
+}
+function puedeProgresar(e){
+  return publicarComo==='jefatura' || publicarComo==='coord_'+e.rama || soyResponsableDe(e);
+}
+
+function estadoDir(eid,d){
+  if(d.clave==='sur') return 2;
+  if(d.clave==='norte') return pasoRama(eid)?2:0;
+  return estadoViento(progLeer(eid,d.viento));
+}
+function rosaSVG(eid,mini){
+  var cx=100, cy=100, completa=pasoRama(eid);
+  function pt(b,r){ var a=b*Math.PI/180; return [cx+r*Math.sin(a), cy-r*Math.cos(a)]; }
+  function str(arr){ return arr.map(function(q){return q[0].toFixed(1)+','+q[1].toFixed(1);}).join(' '); }
+  var AZ='#1E9BD7';
+  var s='<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Rosa de los vientos">';
+  s+='<circle cx="100" cy="100" r="96" fill="'+AZ+'" stroke="'+(completa?'#B8860B':'#0E6EA0')+'" stroke-width="'+(completa?7:3)+'"/>';
+  ROSA_DIRS.forEach(function(d){
+    var st=estadoDir(eid,d);
+    var L=mini?(d.card?88:72):(d.card?60:48), rin=mini?26:19;
+    var poly=[[cx,cy],pt(d.ang-22.5,rin),pt(d.ang,L),pt(d.ang+22.5,rin)];
+    s+='<polygon points="'+str(poly)+'" fill="#fff" fill-opacity="'+(st===2?'1':st===1?'.5':'0')+'" stroke="#fff" stroke-opacity="'+(st?'.95':'.4')+'" stroke-width="'+(mini?2.5:1.3)+'" stroke-linejoin="round"'+(st===0?' stroke-dasharray="3 3"':'')+'/>';
+    if(!mini){
+      var l=pt(d.ang,78), rr=d.card?11:9, fs=d.card?14:9;
+      s+='<circle cx="'+l[0].toFixed(1)+'" cy="'+l[1].toFixed(1)+'" r="'+rr+'" fill="'+(st?'#fff':'none')+'" stroke="#fff" stroke-opacity="'+(st?'1':'.45')+'" stroke-width="1.5"/>';
+      s+='<text x="'+l[0].toFixed(1)+'" y="'+(l[1]+fs*0.36).toFixed(1)+'" text-anchor="middle" font-size="'+fs+'" font-weight="800" fill="'+(st?AZ:'#fff')+'" fill-opacity="'+(st?'1':'.55')+'">'+d.abrev+'</text>';
+    }
+  });
+  s+='<circle cx="100" cy="100" r="'+(mini?11:17)+'" fill="'+AZ+'" stroke="#fff" stroke-width="'+(mini?3:2.5)+'"/>';
+  s+='<text x="100" y="'+(mini?106:108)+'" text-anchor="middle" font-size="'+(mini?15:22)+'" fill="#fff">⚜</text>';
+  return s+'</svg>';
+}
+function htmlRosa(eid){
+  var ins=insigniasDe(eid), paso=pasoRama(eid);
+  var h='<div class="rosa-wrap">'+rosaSVG(eid)+'</div>';
+  h+='<div class="equilibrio"><b>ROSA DE LOS VIENTOS:</b> '+ins.length+' / '+VIENTOS.length+' vientos'
+    +(paso?' · 🌟 ¡Norte alcanzado, paso de rama dado!':(ins.length===VIENTOS.length?' · listo para el paso de rama':' · el Norte llega con el paso de rama'))+'</div>';
+  VIENTOS.forEach(function(v){
+    var st=estadoViento(progLeer(eid,v.id));
+    h+='<div class="dim-fila"><div><b style="color:'+v.color+'">'+(st===2?'🏅 ':'')+esc(v.nombre)+'</b><small>'+esc(v.rumbo)+'</small></div><div><small>'+esc(v.lema)+'</small></div><span>'+PROG_EST[st]+'</span></div>';
+  });
+  return h;
+}
+
+function pillViento(e,v){
+  var p=progLeer(e.id,v.id), st=estadoViento(p);
+  var hechos=(p.o||[]).filter(function(x){return x>=2;}).length;
+  var txt = st===2 ? '🏅 '+v.nombre+' · '+v.abrev : PROG_EST[st]+(st===1?' '+hechos+'/3':'');
+  return '<button class="prog-pill est-'+st+'" data-act="prog-celda" data-eid="'+esc(e.id)+'" data-vid="'+v.id+'">'+txt+'</button>';
+}
+function btnRosa(e){
+  var n=insigniasDe(e.id).length;
+  return '<button class="prog-rosa-btn" data-act="perfil" data-id="e:'+esc(e.id)+'" title="Rosa de los vientos: '+n+'/'+VIENTOS.length+' vientos">'+rosaSVG(e.id,true)+'</button>';
+}
+function htmlPaso(e){
+  var listo=pasoRama(e.id), n=insigniasDe(e.id).length;
+  if(listo) return '<button class="prog-paso on" data-act="prog-paso" data-eid="'+esc(e.id)+'">🌟 Paso de rama</button>';
+  if(n===VIENTOS.length && puedeProgresar(e)) return '<button class="prog-paso" data-act="prog-paso" data-eid="'+esc(e.id)+'">➡️ Dar el paso de rama</button>';
+  return '';
+}
+function selEncargado(e,ms,puede){
+  return '<select class="prog-sel sel-enc" data-id="'+esc(e.id)+'"'+(puede?'':' disabled')+'><option value="">— Sin asignar —</option>'
+    +ms.map(function(n2){ return '<option value="'+esc(n2)+'"'+(n2===e.responsable?' selected':'')+'>'+esc(n2)+'</option>'; }).join('')+'</select>';
+}
+
+function htmlProgresos(r,edus,ms,puede){
+  var totIns=0, pasos=0, enProceso=0;
+  edus.forEach(function(e){
+    totIns+=insigniasDe(e.id).length; if(pasoRama(e.id)) pasos++;
+    VIENTOS.forEach(function(v){ if(estadoViento(progLeer(e.id,v.id))===1) enProceso++; });
+  });
+  var h='<div class="ew-stats">'
+    +'<div class="ew-stat"><b>'+edus.length+'</b><span>Educandos</span></div>'
+    +'<div class="ew-stat"><b>'+totIns+'</b><span>Insignias</span></div>'
+    +'<div class="ew-stat"><b>'+enProceso+'</b><span>Vientos en proceso</span></div>'
+    +'<div class="ew-stat"><b>'+pasos+'</b><span>Pasos de rama</span></div></div>';
+  h+='<div class="card"><div class="card-header"><h2 class="card-title">🧭 Progresos de '+esc(r.nombre)+'</h2></div>';
+  h+='<p class="msg-vacio" style="padding:0 0 10px;">Pulsa un viento para marcar sus objetivos. Con los 3 objetivos conseguidos, el educando gana la insignia y se enciende su rumbo en la rosa. El Sur está encendido desde el principio y el Norte se enciende con el paso de rama.</p>';
+  if(!edus.length){ return h+'<p class="msg-vacio" style="padding:0;">Aún no hay educandos en esta rama.</p></div>'; }
+
+  // Escritorio: tabla
+  h+='<div class="prog-desktop"><div class="prog-scroll"><table class="prog-tabla"><thead><tr><th>Nombre y apellidos</th>'
+    +VIENTOS.map(function(v){ return '<th style="--vc:'+v.color+'" title="'+esc(v.area+' · '+v.lema)+'"><span class="prog-rumbo">'+v.abrev+'</span>'+esc(v.nombre)+'</th>'; }).join('')
+    +'<th title="Rosa de los vientos">🌹</th><th>Encargado</th></tr></thead><tbody>';
+  edus.forEach(function(e){
+    h+='<tr><td><button class="link-nombre" data-act="perfil" data-id="e:'+esc(e.id)+'">'+esc(e.nombre)+'</button></td>'
+      +VIENTOS.map(function(v){ return '<td>'+pillViento(e,v)+'</td>'; }).join('')
+      +'<td>'+btnRosa(e)+htmlPaso(e)+'</td><td>'+selEncargado(e,ms,puede)+'</td></tr>';
+  });
+  h+='</tbody></table></div></div>';
+
+  // Móvil: una tarjeta por educando
+  h+='<div class="prog-movil">';
+  edus.forEach(function(e){
+    var trab=VIENTOS.filter(function(v){ return estadoViento(progLeer(e.id,v.id))===1; });
+    h+='<div class="prog-card"><div class="prog-card-cab"><button class="link-nombre" data-act="perfil" data-id="e:'+esc(e.id)+'">'+esc(e.nombre)+'</button><div>'+btnRosa(e)+htmlPaso(e)+'</div></div>';
+    h+='<div class="prog-trab">🧭 Trabajando: '+(trab.length
+      ? trab.map(function(v){ return '<span class="prog-chip" style="--vc:'+v.color+'">'+esc(v.nombre)+' · '+esc(v.area)+'</span>'; }).join('')
+      : '<span style="font-weight:500;color:var(--gris-500);">nada en proceso</span>')+'</div>';
+    h+='<div class="prog-grid">'+VIENTOS.map(function(v){
+      return '<div class="prog-mcell" style="--vc:'+v.color+'"><span class="prog-mnom">'+v.abrev+' · '+esc(v.nombre)+'</span>'+pillViento(e,v)+'</div>';
+    }).join('')+'</div>';
+    h+=selEncargado(e,ms,puede)+'</div>';
+  });
+  h+='</div>';
+
+  return h+'<p class="msg-vacio" style="padding:8px 0 0;">Encargado: la persona responsable del seguimiento de cada educando (es quien le puede poner misiones personales).</p></div>';
+}
+function camposProgreso(e,v){
+  var p=progLeer(e.id,v.id);
+  var h='<p style="margin:0 0 12px; font-size:13px; color:var(--gris-700);"><b>'+esc(e.nombre)+'</b> · '+esc(v.area)+' · <i>'+esc(v.lema)+'</i></p>';
+  v.obj.forEach(function(o,i){
+    h+='<div class="field prog-obj"><label>'+esc(o.tag)+'</label><small>'+esc(o.txt)+'</small><select name="o'+i+'">'
+      +PROG_EST.map(function(t,k){ return '<option value="'+k+'"'+((p.o[i]||0)===k?' selected':'')+'>'+t+'</option>'; }).join('')+'</select></div>';
+  });
+  h+='<div class="field"><label>¿Cómo me encuentro al respecto?</label><textarea name="como" rows="2">'+esc(p.como||'')+'</textarea></div>';
+  h+='<div class="field"><label>¿Cómo podría mejorarlo?</label><textarea name="mejorar" rows="2">'+esc(p.mejorar||'')+'</textarea></div>';
+  return h;
+}
+
+document.addEventListener('click',function(ev){
+  var el=ev.target.closest('[data-act="prog-celda"],[data-act="prog-paso"]'); if(!el) return;
+  ev.stopImmediatePropagation();
+  var e=S.educandos.find(function(x){return x.id===el.getAttribute('data-eid');});
+  if(!e) return;
+  if(!puedeProgresar(e)){ toast('Solo lectura: cambia «Publicar como» en el Corcho',true); return; }
+  if(el.getAttribute('data-act')==='prog-paso'){
+    var a=S.progresos[e.id]=S.progresos[e.id]||{};
+    if(a._paso){
+      if(!confirm('¿Quitar el paso de rama de '+e.nombre+'?')) return;
+      a._paso=false; toast('Paso de rama quitado');
+    } else {
+      if(insigniasDe(e.id).length<VIENTOS.length){ toast('Primero hay que conseguir los 6 vientos',true); return; }
+      a._paso=true; toast('🌟 '+e.nombre+' da el paso de rama: ¡Norte alcanzado!');
+    }
+    sincronizarInsignias(e.id); guardar(); render(); return;
+  }
+  var v=VIENTOS.find(function(x){return x.id===el.getAttribute('data-vid');});
+  if(!v) return;
+  progSel={eid:e.id, vid:v.id};
+  abrirModal(esc(v.nombre)+' · Rumbo '+esc(v.rumbo), camposProgreso(e,v), 'progreso');
+});
+document.addEventListener('submit',function(ev){
+  var f=ev.target;
+  if(!f.matches || !f.matches('form[data-tipo="progreso"]')) return;
+  ev.preventDefault(); ev.stopImmediatePropagation();
+  if(!progSel) return;
+  var d=new FormData(f), p=progDe(progSel.eid,progSel.vid);
+  var v=VIENTOS.find(function(x){return x.id===progSel.vid;});
+  var antes=estadoViento(p), insAntes=insigniasDe(progSel.eid).length;
+  p.o=[0,1,2].map(function(i){ return Math.min(2,Math.max(0,parseInt(d.get('o'+i),10)||0)); });
+  p.como=(d.get('como')||'').trim(); p.mejorar=(d.get('mejorar')||'').trim();
+  sincronizarInsignias(progSel.eid);
+  var insAhora=insigniasDe(progSel.eid).length;
+  var msg='Progreso guardado';
+  if(estadoViento(p)===2 && antes!==2){ msg='🏅 Insignia de '+v.nombre+' · se enciende el rumbo '+v.abrev; }
+  if(insAhora===VIENTOS.length && insAntes<VIENTOS.length){ msg='🧭 ¡Seis vientos! Ya se puede dar el paso de rama'; }
+  progSel=null;
+  guardar(); cerrarModal(); render(); toast(msg);
+});
+document.addEventListener('change',function(ev){
+  if(!ev.target.classList || !ev.target.classList.contains('sel-enc')) return;
+  var e=S.educandos.find(function(x){return x.id===ev.target.getAttribute('data-id');});
+  if(e){ e.responsable=ev.target.value; guardar(); toast('Encargado actualizado'); }
+});
 function vZona(){
   var z=zonaInfo(zona);
   return z.tipo==='reserva' ? vEspacioReserva(z)
@@ -2666,7 +3088,7 @@ function vZona(){
     return m.alcance_tipo==='cargo' && m.alcance_id===zid && veMision(m);
   });
   var pendientes=misiones.filter(function(m){return pendientesDe(m)>0;});
-  var TABS_Z=[{id:'resumen',txt:'🏠 Resumen'},{id:'equipo',txt:'👥 Equipo'},{id:'misiones',txt:'🎯 Misiones'},{id:'chat',txt:'💬 Chat'}];
+  var TABS_Z=[{id:'resumen',txt:'🏠 Resumen'},{id:'equipo',txt:'👥 Equipo'},{id:'Progresos',txt:'🎯 Misiones'},{id:'chat',txt:'💬 Chat'}];
   if(TABS_Z.every(function(t){return t.id!==tabRama;})){ tabRama='resumen'; }
 
   var h='<div style="margin-bottom:12px;">'+(com
@@ -2701,7 +3123,10 @@ function vZona(){
     h+=htmlFlujo(z, puedeEditarFlujo(z));
     if(com){ h+=htmlEquipoEvento(z); }
   }
-    else if(tabRama==='misiones'){
+    else if(tabRama==='progresos'){
+  h+=htmlProgresos(r,edus,ms,puede);
+}
+else if(false){
    h+='<div class="card"><div class="card-header"><h2 class="card-title">🎯 Misiones de '+esc(z.nombre)+'</h2><button class="btn-primary" data-act="nueva-mision">Nueva misión</button></div>';
     h+=htmlListaMisiones(misiones,'No hay misiones para este espacio.')+'</div>';
   }
@@ -2957,10 +3382,12 @@ document.addEventListener('click',function(ev){
         h+='<div class="equilibrio">'+equilibrioTxt(st.vals)+'</div>';
         h+=filas;
         h+='<p style="font-size:11px;color:var(--gris-500);margin:10px 0 0;">Los botones +25 son de prueba.</p>';
-     } else if(tabPerfil==='camino'){
+           } else if(tabPerfil==='camino'){
         h+=htmlTareasDe(perfilKey);
       } else {
-        h+='<p style="text-align:center;color:var(--gris-500);padding:30px 0;">En construcción (Parte B).</p>';
+        h+= perfilKey.indexOf('e:')===0
+          ? htmlRosa(perfilKey.slice(2))
+          : '<p style="text-align:center;color:var(--gris-500);padding:30px 0;">En construcción (Parte B).</p>';
       }
       h+='</div></div></div>';
       modalRoot.innerHTML=h;
