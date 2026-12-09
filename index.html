@@ -114,15 +114,15 @@ input,select,textarea{font-family:inherit;}
 }
 .carta-scout:hover{transform:translateY(-5px) scale(1.05); z-index:10;}
 
-.carta-scout[data-rama="castores"]   {--c1:#FFEDD5; --c2:#FB923C; --b1:#FDBA74; --b2:#C2410C;}
-.carta-scout[data-rama="lobatos"]    {--c1:#FEF9C3; --c2:#FACC15; --b1:#FDE047; --b2:#A16207;}
-.carta-scout[data-rama="scouts"]     {--c1:#E0F2FE; --c2:#38BDF8; --b1:#7DD3FC; --b2:#0369A1;}
-.carta-scout[data-rama="pioneros"]   {--c1:#FEE2E2; --c2:#F87171; --b1:#FCA5A5; --b2:#991B1B;}
-.carta-scout[data-rama="rutas"]      {--c1:#BBF7D0; --c2:#3F9D63; --b1:#4ADE80; --b2:#14532D;}
+/* Colores actualizados según la infografía */
+.carta-scout[data-rama="castores"]   {--c1:#FDE8D0; --c2:#F09A22; --b1:#F5B96C; --b2:#B86A0B;}
+.carta-scout[data-rama="lobatos"]    {--c1:#FEF8D0; --c2:#F2C20E; --b1:#F7D64C; --b2:#B38A05;}
+.carta-scout[data-rama="scouts"]     {--c1:#D6EEF9; --c2:#2098D0; --b1:#5CBDE6; --b2:#13658C;}
+.carta-scout[data-rama="pioneros"]   {--c1:#FAD6D9; --c2:#D80820; --b1:#E85969; --b2:#910516;}
+.carta-scout[data-rama="rutas"]      {--c1:#D1EBDD; --c2:#089030; --b1:#3DBA62; --b2:#045A1E;}
 .carta-scout[data-rama="kraal"]      {--c1:#E0E7FF; --c2:#818CF8; --b1:#A5B4FC; --b2:#312E81;}
 .carta-scout[data-rama="padres"]     {--c1:#F5F5DC; --c2:#C9A77C; --b1:#D2B48C; --b2:#6F4518;}
 .carta-scout[data-rama="viejoslobos"]{--c1:#F3F4F6; --c2:#9CA3AF; --b1:#D1D5DB; --b2:#374151;}
-
 .carta-icono{font-size:32px; margin-bottom:4px; filter:drop-shadow(0 2px 2px rgba(0,0,0,.3));}
 .carta-nombre{width:100%; font-size:10px; font-weight:800; text-transform:uppercase; line-height:1.1;}
 .carta-rama-txt{font-size:8px; font-weight:700; text-transform:uppercase; opacity:0.8;}
@@ -161,12 +161,11 @@ input,select,textarea{font-family:inherit;}
 .postit:nth-child(even){transform:rotate(.7deg);}
 .postit[data-c="grupo"]{background:#FAF3E3;}
 .postit[data-c="comision"]{background:#EDE9FE;}
-.postit[data-c="castores"]{background:#FFEDD5;}
-.postit[data-c="lobatos"]{background:#FEF9C3;}
-.postit[data-c="scouts"]{background:#E0F2FE;}
-.postit[data-c="pioneros"]{background:#FEE2E2;}
-.postit[data-c="rutas"]{background:#BBF7D0;}
-.postit.abierta{z-index:20;}
+.postit[data-c="castores"]{background:#FCEDD7;}
+.postit[data-c="lobatos"]{background:#FDF4D4;}
+.postit[data-c="scouts"]{background:#D7ECF7;}
+.postit[data-c="pioneros"]{background:#F8D3D7;}
+.postit[data-c="rutas"]{background:#D3EBDA;}.postit.abierta{z-index:20;}
 .postit-menu{position:absolute; top:6px; right:6px; z-index:5;}
 .postit-del{border:none; background:rgba(0,0,0,.08); border-radius:50%; width:24px; height:24px; font-size:16px; font-weight:900; line-height:1; cursor:pointer;}
 .postit-del:hover{background:rgba(0,0,0,.18);}
@@ -241,12 +240,11 @@ input,select,textarea{font-family:inherit;}
 .fifa-grid{display:flex; flex-wrap:wrap; gap:14px; margin-top:12px;}
 .fifa{position:relative; width:132px; height:210px; border-radius:14px 14px 28px 28px; padding:8px; display:flex; flex-direction:column; align-items:center; cursor:pointer; color:#1F2937; box-shadow:0 8px 14px rgba(0,0,0,.35); border:3px solid transparent; background:linear-gradient(160deg,var(--c1,#FDFBFB),var(--c2,#E5E7EB)) padding-box, linear-gradient(160deg,var(--b1,var(--oro-1)),var(--b2,var(--oro-2))) border-box; transition:transform .2s;}
 .fifa:hover{transform:translateY(-5px) scale(1.04);}
-.fifa[data-rama="castores"]{--c1:#FFEDD5; --c2:#FB923C; --b1:#FDBA74; --b2:#C2410C;}
-.fifa[data-rama="lobatos"]{--c1:#FEF9C3; --c2:#FACC15; --b1:#FDE047; --b2:#A16207;}
-.fifa[data-rama="scouts"]{--c1:#E0F2FE; --c2:#38BDF8; --b1:#7DD3FC; --b2:#0369A1;}
-.fifa[data-rama="pioneros"]{--c1:#FEE2E2; --c2:#F87171; --b1:#FCA5A5; --b2:#991B1B;}
-.fifa[data-rama="rutas"]{--c1:#BBF7D0; --c2:#3F9D63; --b1:#4ADE80; --b2:#14532D;}
-.fifa[data-rama="kraal"]{--c1:#E0E7FF; --c2:#818CF8; --b1:#A5B4FC; --b2:#312E81;}
+.fifa[data-rama="castores"]{--c1:#FDF3E4; --c2:#F3AE4E; --b1:#F5BD6F; --b2:#845513;}
+.fifa[data-rama="lobatos"]{--c1:#FDF8E2; --c2:#F5CE3E; --b1:#F7D762; --b2:#856B08;}
+.fifa[data-rama="scouts"]{--c1:#E4F3F9; --c2:#4DADD9; --b1:#6EBCE0; --b2:#125472;}
+.fifa[data-rama="pioneros"]{--c1:#FAE1E4; --c2:#E0394D; --b1:#E65E6E; --b2:#770412;}
+.fifa[data-rama="rutas"]{--c1:#E1F2E6; --c2:#39A659; --b1:#5EB778; --b2:#044F1A;}.fifa[data-rama="kraal"]{--c1:#E0E7FF; --c2:#818CF8; --b1:#A5B4FC; --b2:#312E81;}
 .fifa-ovr{position:absolute; top:8px; left:10px; line-height:1; text-align:center;}
 .fifa-ovr b{display:block; font-family:var(--font-display); font-size:28px; font-weight:800;}
 .fifa-ovr small{font-size:10px; font-weight:800; opacity:.8;}
@@ -403,13 +401,11 @@ input,select,textarea{font-family:inherit;}
 
 }
 /* ===== PORTADA (Grupo XXIII): MISMO ESTILO QUE EL KRAAL ===== */
-.kz-card[data-rama="castores"]{background:#FFEDD5; border-color:#FB923C; color:#7C2D12;}
-.kz-card[data-rama="lobatos"]{background:#FEF9C3; border-color:#FACC15; color:#713F12;}
-.kz-card[data-rama="scouts"]{background:#E0F2FE; border-color:#38BDF8; color:#0C4A6E;}
-.kz-card[data-rama="pioneros"]{background:#FEE2E2; border-color:#F87171; color:#7F1D1D;}
-.kz-card[data-rama="rutas"]{background:#BBF7D0; border-color:#4ADE80; color:#14532D;}
-.kz-card[data-rama="padres"]{background:#F5F5DC; border-color:#C9A77C; color:#422006;}
-
+.kz-card[data-rama="castores"]{background:#FCEDD7; border-color:#F09A22; color:#5B3B0D;}
+.kz-card[data-rama="lobatos"]{background:#FDF4D4; border-color:#F2C20E; color:#5C4A05;}
+.kz-card[data-rama="scouts"]{background:#D7ECF7; border-color:#2098D0; color:#0C3A4F;}
+.kz-card[data-rama="pioneros"]{background:#F8D3D7; border-color:#D80820; color:#52030C;}
+.kz-card[data-rama="rutas"]{background:#D3EBDA; border-color:#089030; color:#033712;}
 /* ===== HOME: 3 PANELES (Cargos | Comisiones | Ramas) ===== */
 .home-mapa{
   display:grid;
@@ -491,12 +487,11 @@ input,select,textarea{font-family:inherit;}
 /* ===== RAMAS: VISTA GENERAL ===== */
 .rm-campo{display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:var(--space-4); align-items:start; padding:var(--space-4);}
 .rm-col{--rc:#94A3B8; --rt:#fff; background:var(--rc); border-radius:14px; padding:12px; box-shadow:0 6px 14px rgba(0,0,0,.35), inset 0 0 0 2px rgba(0,0,0,.15);}
-.rm-col[data-rama="castores"]{--rc:#FB923C; --rt:#7C2D12;}
-.rm-col[data-rama="lobatos"]{--rc:#FACC15; --rt:#713F12;}
-.rm-col[data-rama="scouts"]{--rc:#38BDF8; --rt:#0C4A6E;}
-.rm-col[data-rama="pioneros"]{--rc:#EF4444; --rt:#fff;}
-.rm-col[data-rama="rutas"]{--rc:#4ADE80; --rt:#14532D;}
-.rm-titulo{font-family:var(--font-display); font-weight:800; font-size:20px; text-transform:uppercase; text-align:center; color:var(--rt); margin-bottom:8px;}
+.rm-col[data-rama="castores"]{--rc:#F09A22; --rt:#352207;}
+.rm-col[data-rama="lobatos"]{--rc:#F2C20E; --rt:#352B03;}
+.rm-col[data-rama="scouts"]{--rc:#2098D0; --rt:#07212E;}
+.rm-col[data-rama="pioneros"]{--rc:#D80820; --rt:#FFFFFF;}
+.rm-col[data-rama="rutas"]{--rc:#089030; --rt:#FFFFFF;}.rm-titulo{font-family:var(--font-display); font-weight:800; font-size:20px; text-transform:uppercase; text-align:center; color:var(--rt); margin-bottom:8px;}
 .rm-principal{display:grid; grid-template-columns:auto 1fr; gap:6px 10px; align-items:center; width:100%; text-align:left; padding:10px; border:2px solid rgba(0,0,0,.15); border-radius:12px; background:rgba(255,255,255,.88); color:#1F2937; box-shadow:0 4px 0 rgba(0,0,0,.2); transition:transform .1s, box-shadow .1s;}
 .rm-principal:hover{transform:translateY(2px); box-shadow:0 2px 0 rgba(0,0,0,.2);}
 .rm-principal:focus-visible{outline:3px solid #fff; outline-offset:2px;}
@@ -517,12 +512,11 @@ input,select,textarea{font-family:inherit;}
 .rm-sub .slot-nombre{font-size:10px;}
 /* ===== ESPACIO DE TRABAJO DE RAMA ===== */
 .ew{--rc:#94A3B8; --rt:#fff;}
-.ew[data-rama="castores"]{--rc:#FB923C; --rt:#7C2D12;}
-.ew[data-rama="lobatos"]{--rc:#FACC15; --rt:#713F12;}
-.ew[data-rama="scouts"]{--rc:#38BDF8; --rt:#0C4A6E;}
-.ew[data-rama="pioneros"]{--rc:#EF4444; --rt:#fff;}
-.ew[data-rama="rutas"]{--rc:#4ADE80; --rt:#14532D;}
-.ew-banner{display:flex; align-items:center; gap:16px; padding:18px 20px; border-radius:var(--radius-lg); background:var(--rc); color:var(--rt); box-shadow:var(--shadow-md);}
+.ew[data-rama="castores"]{--rc:#F09A22; --rt:#352207;}
+.ew[data-rama="lobatos"]{--rc:#F2C20E; --rt:#352B03;}
+.ew[data-rama="scouts"]{--rc:#2098D0; --rt:#07212E;}
+.ew[data-rama="pioneros"]{--rc:#D80820; --rt:#FFFFFF;}
+.ew[data-rama="rutas"]{--rc:#089030; --rt:#FFFFFF;}.ew-banner{display:flex; align-items:center; gap:16px; padding:18px 20px; border-radius:var(--radius-lg); background:var(--rc); color:var(--rt); box-shadow:var(--shadow-md);}
 .ew-ico{font-size:48px; line-height:1;}
 .ew-titulo{font-family:var(--font-display); font-weight:800; font-size:26px; margin:0; color:var(--rt);}
 .ew-sub{font-size:13px; font-weight:700; opacity:.85;}
@@ -793,6 +787,31 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
   .prog-desktop{display:none;}
   .prog-movil{display:block;}
 }
+/* ===== BOTÓN DE AÑADIR PERSONA (casilla) ===== */
+.slot-mas{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; width:100%; height:42px; padding:2px; border:2px dashed rgba(0,0,0,.28); border-radius:8px; background:rgba(255,255,255,.35); color:#374151; cursor:pointer; transition:transform .12s, background .12s, border-color .12s;}
+.slot-mas-ico{display:flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:50%; background:rgba(0,0,0,.14); font-size:15px; font-weight:800; line-height:1; transition:transform .25s, background .2s, color .2s;}
+.slot-mas-txt{font-size:8.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; opacity:.7;}
+.slot-mas:hover{background:rgba(255,255,255,.8); border-color:rgba(0,0,0,.5); transform:translateY(2px);}
+.slot-mas:hover .slot-mas-ico{background:var(--verde-600); color:#fff; transform:rotate(90deg);}
+.slot-mas:focus-visible{outline:3px solid #fff; outline-offset:2px;}
+/* vista antigua de la rama (casillas de 92×64) */
+.patrulla-slots .slot-mas{width:92px; height:64px; color:#fff; border-color:rgba(255,255,255,.5); background:rgba(255,255,255,.08);}
+.patrulla-slots .slot-mas-ico{background:rgba(255,255,255,.25);}
+/* ===== MÓVIL: patrullas completas en formación ===== */
+@media(max-width:768px){
+  .rm-campo{grid-template-columns:1fr; gap:var(--space-4); padding:var(--space-3);}
+  .rm-grupos{display:block; padding:8px;}
+  .rm-grid{grid-template-columns:1fr; gap:10px;}
+  .rm-sub:last-child:nth-child(odd){grid-column:auto; justify-self:stretch; width:auto;}
+  .rm-sub{padding:8px;}
+  .rm-sub-nombre{font-size:13px;}
+  .rm-slots{grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px;}
+  .rm-sub .slot{height:46px;}
+  .rm-sub .slot.guia{height:52px;}
+  .rm-sub .slot-nombre{font-size:11px;}
+  .rm-sub .slot-mas{height:46px;}
+}
+</style>
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -1035,11 +1054,11 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
   function iniciarApp(){
     var CURSOS=['2025-2026','2026-2027'];
     var RAMAS=[
-      {id:'castores',nombre:'Castores',icon:'🦫',edad:'6-8 años',color:'#F97316'},
-      {id:'lobatos',nombre:'Lobatos',icon:'🐺',edad:'8-11 años',color:'#EAB308'},
-      {id:'scouts',nombre:'Rangers',icon:'🧭',edad:'11-14 años',color:'#0EA5E9'},
-      {id:'pioneros',nombre:'Pioneros',icon:'🏕️',edad:'14-17 años',color:'#EF4444'},
-      {id:'rutas',nombre:'Rutas',icon:'🥾',edad:'17-21 años',color:'#166534'}
+      {id:'castores',nombre:'Castores',icon:'🦫',edad:'6-8 años',color:'#F09A22'},
+      {id:'lobatos',nombre:'Lobatos',icon:'🐺',edad:'8-11 años',color:'#F2C20E'},
+      {id:'scouts',nombre:'Rangers',icon:'🧭',edad:'11-14 años',color:'#2098D0'},
+      {id:'pioneros',nombre:'Pioneros',icon:'🏕️',edad:'14-17 años',color:'#D80820'},
+      {id:'rutas',nombre:'Rutas',icon:'🥾',edad:'17-21 años',color:'#089030'}
 
     ];
     var VISTAS=[
@@ -1116,7 +1135,7 @@ var GRUPOS_RAMA={
   lobatos:{etq:'Pequeños grupos', prefijo:'Seisena', icono:'🐺', n:3},
   scouts:{etq:'Patrullas Rangers', prefijo:'Patrulla', icono:'🧭', n:4},
   pioneros:{etq:'Equipos Pioneros', prefijo:'Equipo', icono:'🏕️', n:4},
-  rutas:{etq:'Equipos Rutas', prefijo:'Equipo', icono:'🥾', n:2}
+  rutas:{etq:'Equipos Rutas', prefijo:'Equipo', icono:'🥾', n:1}
 };
 function patrullasDe(rid){
   var g=GRUPOS_RAMA[rid]||{prefijo:'Patrulla',icono:'🧭',n:4};
@@ -3066,6 +3085,28 @@ document.addEventListener('change',function(ev){
   var e=S.educandos.find(function(x){return x.id===ev.target.getAttribute('data-id');});
   if(e){ e.responsable=ev.target.value; guardar(); toast('Encargado actualizado'); }
 });
+/* ===== MÓDULO v8: espacios de patrulla que se añaden con botón ===== */
+// Se ve el primer espacio tras el guía, más los que se hayan añadido y los que ya tengan a alguien
+function cargosVisibles(p){
+  var extra=CARGOS_PATRULLA.slice(1), n=Math.max(1,p.nslots||1);
+  extra.forEach(function(c,i){ if(p.cargos[c.id]){ n=Math.max(n,i+1); } });
+  return extra.slice(0,n);
+}
+function btnMasSlot(rid,p,puede){
+  var vis=cargosVisibles(p).length;
+  if(!puede || vis>=CARGOS_PATRULLA.length-1) return '';
+  var sig=CARGOS_PATRULLA[vis+1];
+  return '<button class="slot-mas" data-act="slot-mas" data-rama="'+esc(rid)+'" data-pat="'+esc(p.id)+'" title="Añadir '+esc(sig.nombre)+'" aria-label="Añadir '+esc(sig.nombre)+'"><span class="slot-mas-ico">+</span><span class="slot-mas-txt">'+esc(sig.abrev)+'</span></button>';
+}document.addEventListener('click',function(ev){
+  var el=ev.target.closest('[data-act="slot-mas"]'); if(!el) return;
+  ev.stopImmediatePropagation();
+  var rid=el.getAttribute('data-rama');
+  if(!puedeGestionar({tipo:'rama',rama:rid})){ toast('Solo lectura: cambia «Publicar como» en el Corcho',true); return; }
+  var pt=patrullasDe(rid).find(function(x){return x.id===el.getAttribute('data-pat');});
+  if(!pt) return;
+  pt.nslots=cargosVisibles(pt).length+1;
+  guardarLocal(); render();
+});
 function vZona(){
   var z=zonaInfo(zona);
   return z.tipo==='reserva' ? vEspacioReserva(z)
@@ -3411,7 +3452,7 @@ function btnRenombrar(rid,p,puede){
 function htmlPatrulla(r,p,puede){
       var h='<div class="patrulla-col"><div class="patrulla-nombre">'+p.icono+' '+esc(p.nombre)+btnEspacioPatrulla(r.id,p)+btnRenombrar(r.id,p,puede)+'</div>';
   h+=htmlSlot(r.id,p,CARGOS_PATRULLA[0],puede);
-  h+='<div class="patrulla-slots">'+CARGOS_PATRULLA.slice(1).map(function(c){ return htmlSlot(r.id,p,c,puede); }).join('')+'</div></div>';
+    h+='<div class="patrulla-slots">'+cargosVisibles(p).map(function(c){ return htmlSlot(r.id,p,c,puede); }).join('')+btnMasSlot(r.id,p,puede)+'</div></div>';
   return h;
 }
 
@@ -3437,7 +3478,7 @@ function vRamas(){
 function htmlSubgrupo(r,p,puede){
       var h='<div class="rm-sub"><div class="rm-sub-nombre">'+esc(p.nombre)+btnEspacioPatrulla(r.id,p)+btnRenombrar(r.id,p,puede)+'</div>';
   h+=htmlSlot(r.id,p,CARGOS_PATRULLA[0],puede);
-  h+='<div class="rm-slots">'+CARGOS_PATRULLA.slice(1).map(function(c){ return htmlSlot(r.id,p,c,puede); }).join('')+'</div></div>';
+   h+='<div class="rm-slots">'+cargosVisibles(p).map(function(c){ return htmlSlot(r.id,p,c,puede); }).join('')+btnMasSlot(r.id,p,puede)+'</div></div>';
   return h;
 }
 function vRamasResumen(){
