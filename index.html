@@ -1038,8 +1038,12 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     } else if (event === 'SIGNED_OUT') {
       document.getElementById('pendiente-screen').style.display = 'none';
       loginScreen.style.display = 'flex';
-      window.appIniciada = false;
       document.getElementById('root').innerHTML = '';
+      if (window.appIniciada) {
+        window.appIniciada = false;
+        if (limpiarAlSalir) { limpiarAlSalir(); }
+        location.reload(); // vacía la memoria: la siguiente cuenta empieza de cero
+      }
     }
   });
 
@@ -1051,6 +1055,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     document.getElementById('root').innerHTML = '<div style="padding:20px;color:red;">Error: ' + err.message + '</div>';
   });
 
+  var limpiarAlSalir=null; // la define iniciarApp()
   function iniciarApp(){
     var CURSOS=['2025-2026','2026-2027'];
     var RAMAS=[
@@ -1065,29 +1070,30 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       {id:'corcho',icon:'🏠',txt:'Grupo XXIII'},{id:'kraal',icon:'🧑‍🤝‍🧑',txt:'Kraal'}, {id:'ramas',icon:'🌿',txt:'Ramas'}, {id:'educandos',icon:'👥',txt:'Educandos'},{id:'viejoslobos',icon:'🐺',txt:'Viejos Lobos'}
       , {id:'padres',icon:'👨‍👩‍👧',txt:'Padres'}, 
           ];
+    // Sin nombres en el código: los miembros llegan de Supabase (espacio_miembros)
     var CARGOS=[
-      {id:'jefatura',nombre:'Jefatura',tipo:'Equipo de grupo',principal:true,icono:'⚜️',miembros:['María','Marina','Ale']},
-      {id:'secretaria',nombre:'Secretaría',tipo:'Gestión',principal:true,icono:'🪶',miembros:['Óscar','Tosqui']},
-      {id:'tesoreria',nombre:'Tesorería',tipo:'Gestión',principal:true,icono:'🪙',miembros:['Claudia','Nikolai']},
-      {id:'ap',nombre:'AP',tipo:'Comisiones',principal:false,icono:'📚',miembros:['Claudia','Nico','Santi']},
-      {id:'af',nombre:'AF',tipo:'Comisiones',principal:false,icono:'🙏',miembros:['María','Mavy','Marina']},
-      {id:'imagen',nombre:'Imagen',tipo:'Comisiones',principal:false,icono:'📸',miembros:['Mavy','Laura']},
-      {id:'intendencia',nombre:'Intendencia',tipo:'Comisiones',principal:false,icono:'🏕️',miembros:['Ale','Carlos','Juan']},
-      {id:'relaciones',nombre:'Relaciones',tipo:'Comisiones',principal:false,icono:'🤝',miembros:['María','Mavy','Marina']}
+      {id:'jefatura',nombre:'Jefatura',tipo:'Equipo de grupo',principal:true,icono:'⚜️',miembros:[]},
+      {id:'secretaria',nombre:'Secretaría',tipo:'Gestión',principal:true,icono:'🪶',miembros:[]},
+      {id:'tesoreria',nombre:'Tesorería',tipo:'Gestión',principal:true,icono:'🪙',miembros:[]},
+      {id:'ap',nombre:'AP',tipo:'Comisiones',principal:false,icono:'📚',miembros:[]},
+      {id:'af',nombre:'AF',tipo:'Comisiones',principal:false,icono:'🙏',miembros:[]},
+      {id:'imagen',nombre:'Imagen',tipo:'Comisiones',principal:false,icono:'📸',miembros:[]},
+      {id:'intendencia',nombre:'Intendencia',tipo:'Comisiones',principal:false,icono:'🏕️',miembros:[]},
+      {id:'relaciones',nombre:'Relaciones',tipo:'Comisiones',principal:false,icono:'🤝',miembros:[]}
     ];
        var EVENTOS=[
   {id:'campamento', nombre:'Campamento', sub:'Navidad', icono:'⛺'},
   {id:'verbena', nombre:'Verbena', sub:'', icono:'🎪'}
 ];
 var COMISIONES=[
-  {id:'gcd', evento:'campamento', nombre:'Gestión de campamento', miembros:['Nikolai','Manu','María','Cris']},
-  {id:'cocina', evento:'campamento', nombre:'Cocina', miembros:['Mavi','Carlos','Clau','Ale']},
-  {id:'transporte', evento:'campamento', nombre:'Transporte', miembros:['Juan','Laura']},
-  {id:'intendencia_camp', evento:'campamento', nombre:'Intendencia', miembros:['Tosqui','Nico','Miguel']},
-  {id:'subidas', evento:'campamento', nombre:'Subidas', miembros:['Mavi','Marina','Santi']},
-  {id:'fuego', evento:'campamento', nombre:'Fuego', miembros:['Juan','María','Nikolai','Miguel']},
-  {id:'ac', evento:'campamento', nombre:'Animación de campa', miembros:['Ale','Cris']},
-  {id:'celebracion', evento:'campamento', nombre:'Celebración', miembros:['Rangers']},
+  {id:'gcd', evento:'campamento', nombre:'Gestión de campamento', miembros:[]},
+  {id:'cocina', evento:'campamento', nombre:'Cocina', miembros:[]},
+  {id:'transporte', evento:'campamento', nombre:'Transporte', miembros:[]},
+  {id:'intendencia_camp', evento:'campamento', nombre:'Intendencia', miembros:[]},
+  {id:'subidas', evento:'campamento', nombre:'Subidas', miembros:[]},
+  {id:'fuego', evento:'campamento', nombre:'Fuego', miembros:[]},
+  {id:'ac', evento:'campamento', nombre:'Animación de campa', miembros:[]},
+  {id:'celebracion', evento:'campamento', nombre:'Celebración', miembros:[]},
   {id:'sitio', evento:'verbena', nombre:'Sitio y permisos', miembros:[]},
   {id:'patrocinadores', evento:'verbena', nombre:'Patrocinadores', miembros:[]},
   {id:'merchandising', evento:'verbena', nombre:'Merchandising', miembros:[]},
@@ -1177,7 +1183,7 @@ var chatEv='grupo', flLink=null, drag=null;
 var NODO_W=170, NODO_H=112, AREA_W=1400, AREA_H=900;
 var PRIO={alta:{txt:'Alta',color:'#DC2626'}, media:{txt:'Media',color:'#F59E0B'}, baja:{txt:'Baja',color:'#16A34A'}};
 var TABS_EV=[{id:'resumen',txt:'🗺️ Resumen'},{id:'equipo',txt:'👥 Equipo'},{id:'chat',txt:'💬 Chat'}];
-    var publicarComo='jefatura';
+    var publicarComo=''; // lo fija ajustarActor() según el rol real de la cuenta
     var menuAbierto='';
     var MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
     var ICONOS_TIPO={aviso:'🔔',evento:'📅',actividad:'🧭',reunion:'👥'};
@@ -1258,15 +1264,42 @@ function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contac
       });
     }
 
+    // Copia de lo que hay en la nube, para subir solo las filas que cambian.
+    // Reenviarlo todo pisaba cambios ajenos y haría fallar cada guardado con permisos por rol.
+    var NUBE={notas:{},misiones:{},educandos:{},perfiles:{}};
+    function claveFila(f){ return f.key||f.id; }
+    function anotarNube(tabla,filas){ filas.forEach(function(f){ NUBE[tabla][claveFila(f)]=JSON.stringify(f); }); }
+    function perfilVacio(f){ return !f.foto && !f.insignias.length && !f.recorrido.length && !Object.keys(f.puntos).length; }
+    function filasCambiadas(tabla,filas){
+      return filas.filter(function(f){
+        var antes=NUBE[tabla][claveFila(f)];
+        if(antes===undefined && tabla==='perfiles' && perfilVacio(f)) return false; // ficha solo mirada
+        return antes!==JSON.stringify(f);
+      });
+    }
+    // Al salir se borran de este dispositivo los datos que ya están en la nube
+    limpiarAlSalir=function(){
+      function pendientes(tabla,lista,aFila){ return (lista||[]).filter(function(x){ return filasCambiadas(tabla,[aFila(x)]).length; }); }
+      S.notas=pendientes('notas',S.notas,notaAFila);
+      S.misiones=pendientes('misiones',S.misiones,misionAFila);
+      S.educandos=pendientes('educandos',S.educandos,educandoAFila);
+      var quedan=filasCambiadas('perfiles',perfilesAFilas()).map(claveFila), ps={};
+      quedan.forEach(function(k){ ps[k]=S.perfiles[k]; });
+      S.perfiles=ps;
+      guardarLocal();
+    };
+
     async function guardar(){
       // 1) Caché local (siempre, como seguro)
       try{ localStorage.setItem('scoutpath-v1', JSON.stringify(S)); }catch(e){ console.error('localStorage:',e); }
            // 2) Nube (cada tabla por separado: un fallo no bloquea a las demás)
       async function subir(nombre, tabla, filas, opciones){
+        filas=filasCambiadas(tabla,filas);
         if(!filas.length) return;
         try{
           var r=await db.from(tabla).upsert(filas, opciones);
           if(r.error) throw r.error;
+          anotarNube(tabla,filas);
         }catch(err){
           console.error('Error al guardar «'+nombre+'» en la nube:',err);
           toast('Error al guardar '+nombre+' en la nube', true);
@@ -1316,8 +1349,14 @@ function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contac
           S.perfiles=perf;
         } else if(S.perfiles && Object.keys(S.perfiles).length){ subirLocal=true; }
 
+        anotarNube('notas',rN.data.map(filaANota).map(notaAFila));
+        anotarNube('misiones',rM.data.map(filaAMision).map(misionAFila));
+        anotarNube('educandos',rE.data.map(filaAEducando).map(educandoAFila));
+        if(rP.data.length){ anotarNube('perfiles',perfilesAFilas()); }
+
         try{ localStorage.setItem('scoutpath-v1', JSON.stringify(S)); }catch(e){ console.error('localStorage:',e); }
-        if(subirLocal){ guardar(); }
+        // Solo Jefatura rellena una nube vacía: para otros roles, «vacía» puede ser «sin permiso»
+        if(subirLocal){ await asegurarYo(); if(esJefaturaReal()){ guardar(); } }
       }catch(err){
         console.error('Error al cargar desde la nube:',err);
         toast("Error al cargar de la nube. Se usan los datos locales", true);
@@ -1397,7 +1436,7 @@ function campoHome(){
   return h+'</div>';
 }// ===== MISIONES =====
 function soyResponsableDe(e){
-  return !!(MSG.yo && e.responsable && normNombre(e.responsable)===normNombre(MSG.yo.nombre_pedagogico));
+  return !!(esKraalReal() && e.responsable && normNombre(e.responsable)===normNombre(MSG.yo.nombre_pedagogico));
 }
 function puedeAprobar(m){ return publicarComo==='jefatura' || publicarComo===m.creada_por; }
 
@@ -1497,7 +1536,8 @@ function limpiarVencidas(){
   var viejas=S.misiones.filter(function(m){return !m.fecha_fin || m.fecha_fin<hoy;});
   if(!viejas.length) return;
   S.misiones=S.misiones.filter(function(m){return viejas.indexOf(m)<0;});
-  viejas.forEach(function(m){ borrarEnNube('misiones',m.id); });
+  var mios=actoresPermitidos().map(function(a){return a.id;});
+  viejas.forEach(function(m){ if(mios.indexOf(m.creada_por)>-1 || esJefaturaReal()) borrarEnNube('misiones',m.id); });
   try{ localStorage.setItem('scoutpath-v1', JSON.stringify(S)); }catch(e){}
 }
 
@@ -2091,7 +2131,9 @@ function filasMiembros(){
   RESERVA.miembros.forEach(function(n){ f.push({zona:'reserva',nombre:n,es_coord:false,evento:''}); });
   return f;
 }
+var miembrosCargados=false; // sin haberlos leído, guardar vaciaría los equipos de la nube
 async function guardarMiembrosNube(){
+  if(!miembrosCargados){ toast('No se han podido leer los miembros. Recarga antes de cambiarlos',true); return; }
   try{
     var r=await db.rpc('guardar_miembros',{p_filas:filasMiembros()});
     if(r.error) throw r.error;
@@ -2126,8 +2168,9 @@ async function cargarMiembrosNube(){
     await asegurarYo();
     var r=await db.from('espacio_miembros').select('zona,nombre,es_coord');
     if(r.error) throw r.error;
+    miembrosCargados=true;
     if(r.data.length){ aplicarMiembros(r.data); }
-    else if(MSG.yo.rol==='jefatura'){ guardarMiembrosNube(); }
+    else if(esJefaturaReal() && filasMiembros().length){ guardarMiembrosNube(); }
   }catch(err){ console.error('Error al cargar miembros:',err); }
 }
 
@@ -2161,7 +2204,8 @@ document.addEventListener('click',function(ev){
     }
     if(act==='mi-carta'){
       ev.stopImmediatePropagation();
-      perfilKey='k:'+((MSG.yo&&MSG.yo.nombre_pedagogico)||'María'); tabPerfil='grafico'; pintarPerfil();
+      if(!MSG.yo) return;
+      perfilKey='k:'+MSG.yo.nombre_pedagogico; tabPerfil='grafico'; pintarPerfil();
       return;
     }
   }
@@ -2433,8 +2477,7 @@ function htmlAgendaGrupo(z,puede){
 // El Corcho de un grupo: solo sus notas
 function htmlCorcho(z,puede){
   var h='<div class="corcho-box"><h2>📌 El Corcho · '+esc(z.nombre)+'</h2>';
-  h+='<div class="corcho-actor"><label for="actor">Publicar como</label><select id="actor">'
-    +actores().map(function(a){ return '<option value="'+esc(a.id)+'"'+(a.id===publicarComo?' selected':'')+'>'+esc(a.nombre)+'</option>'; }).join('')+'</select></div>';
+  h+=selectorActor();
   h+='<div class="corcho-tabs">'+TABS.map(function(t){
     return '<button class="corcho-tab'+(t.id===tabCorcho?' active':'')+'" data-act="tab-corcho" data-id="'+t.id+'" title="'+t.txt+'">'+t.icon+'</button>';
   }).join('')+'</div>';
@@ -3266,7 +3309,7 @@ document.addEventListener('click',function(ev){
     }
     function nombreActor(id){
       var x=actores().find(function(a){return a.id===id;});
-      return x?x.nombre:id;
+      return x?x.nombre:(id?(COMISIONES.some(function(c){return c.id===id;})?etiquetaZona(id):id):'Solo lectura');
     }
     function nombreDestino(d){
       if(d==='grupo') return 'Todo el grupo';
@@ -3303,7 +3346,7 @@ document.addEventListener('click',function(ev){
       var ven=['Kraal']; if(n.verPadres) ven.push('Padres'); if(n.verLobos) ven.push('Viejos Lobos');
       h+='<div class="postit-ven">👁️ Lo ven: '+ven.join(' · ')+'</div>';
       if(n.tipo==='evento'){
-        var ap=n.apuntados||[]; var yo=ap.indexOf(publicarComo)>-1;
+        var ap=n.apuntados||[]; var yo=ap.indexOf(claveApuntado())>-1;
         h+='<button class="btn-apuntado'+(yo?' on':'')+'" data-act="apuntar" data-id="'+esc(n.id)+'">'+(yo?'✓ Apuntado':'Apuntarme')+'</button><span class="postit-cuenta">'+ap.length+' apuntado'+(ap.length===1?'':'s')+'</span>';
       }
       return h+'</div>';
@@ -3315,9 +3358,9 @@ document.addEventListener('click',function(ev){
   var rm=rid ? RAMAS.find(function(x){return x.id===rid;}) : null;
   S.notas=S.notas||[];
   var h='<div class="corcho-box"><h2>📌 El Corcho'+(rm?' · '+esc(rm.nombre):'')+'</h2>';
-  h+='<div class="corcho-actor"><label for="actor">Publicar como</label><select id="actor">'+actores().map(function(a){return '<option value="'+esc(a.id)+'"'+(a.id===publicarComo?' selected':'')+'>'+esc(a.nombre)+'</option>';}).join('')+'</select></div>';
+  h+=selectorActor();
   h+='<div class="corcho-tabs">'+TABS.map(function(t){return '<button class="corcho-tab'+(t.id===tabCorcho?' active':'')+'" data-act="tab-corcho" data-id="'+t.id+'" title="'+t.txt+'">'+t.icon+'</button>';}).join('')+'</div>';
-  h+= rid
+  if(publicarComo) h+= rid
     ? '<button class="btn-primary" style="width:100%;margin-bottom:14px;" data-act="nota-rama" data-id="'+esc(rid)+'">+ Nueva nota</button>'
     : '<button class="btn-primary" style="width:100%;margin-bottom:14px;" data-act="nueva-nota">+ Nueva nota</button>';
   var lista=S.notas.filter(function(n){
@@ -3465,7 +3508,7 @@ document.addEventListener('click',function(ev){
       var info=datosPerfil(key), p=getPerfil(key), st=statsPerfil(key);
       return '<div class="fifa" data-rama="'+esc(info.ramaId)+'" data-act="perfil" data-id="'+esc(key)+'">'+
         '<div class="fifa-ovr"><b>'+st.ovr+'</b><small>'+esc(info.abrev)+'</small></div>'+
-        '<div class="fifa-foto">'+(p.foto?'<img src="'+p.foto+'" alt="">':AVATAR_SVG)+'</div>'+
+        '<div class="fifa-foto">'+(p.foto?'<img src="'+esc(p.foto)+'" alt="">':AVATAR_SVG)+'</div>'+
         '<div class="fifa-nombre">'+esc(info.nombre)+'</div>'+
         '<div class="fifa-radar">'+radarSVG(st.vals,st.tope,true)+'</div></div>';
     }
@@ -3476,14 +3519,14 @@ document.addEventListener('click',function(ev){
       DIMS.forEach(function(d){
         var pts=p.puntos[d.id]||0; total+=pts;
         var n=infoNivel(pts);
-        filas+='<div class="dim-fila"><div><b>'+d.icon+' '+d.nombre+'</b><small>Nivel '+n.nivel+(n.max?' · MÁX':'')+'</small></div><div><div class="dim-barra"><i style="width:'+n.pct+'%;background:'+d.color+'"></i></div><small>'+(n.max?'Nivel máximo':Math.floor(n.resto)+' / '+Math.round(n.coste)+' pts')+'</small></div><button class="btn-secondary" data-act="perfil-mas" data-id="'+d.id+'">+25</button></div>';
+        filas+='<div class="dim-fila"><div><b>'+d.icon+' '+d.nombre+'</b><small>Nivel '+n.nivel+(n.max?' · MÁX':'')+'</small></div><div><div class="dim-barra"><i style="width:'+n.pct+'%;background:'+d.color+'"></i></div><small>'+(n.max?'Nivel máximo':Math.floor(n.resto)+' / '+Math.round(n.coste)+' pts')+'</small></div>'+(esJefaturaReal()?'<button class="btn-secondary" data-act="perfil-mas" data-id="'+d.id+'">+25</button>':'')+'</div>';
       });
       var h='<div class="modal-backdrop"><div class="modal carta-modal">';
       h+='<div class="carta-head"><button class="carta-cerrar" data-act="cerrar" title="Cerrar">✕</button>';
       h+='<div class="ovr-badge"><b>'+st.ovr+'</b><small>'+esc(info.abrev)+'</small></div>';
-      h+='<div class="avatar-anillo"><div class="avatar-foto">'+(p.foto?'<img src="'+p.foto+'" alt="">':AVATAR_SVG)+'</div></div>';
+      h+='<div class="avatar-anillo"><div class="avatar-foto">'+(p.foto?'<img src="'+esc(p.foto)+'" alt="">':AVATAR_SVG)+'</div></div>';
       h+='<div class="carta-nombre-grande">'+esc(info.nombre)+'</div><div class="carta-sub">'+esc(info.sub)+' · '+total+' pts</div>';
-      h+='<label class="btn-foto" for="fotoInput">📷 Cambiar foto</label><input type="file" id="fotoInput" accept="image/*" style="display:none"></div>';
+      h+=(puedeFoto(perfilKey)?'<label class="btn-foto" for="fotoInput">📷 Cambiar foto</label><input type="file" id="fotoInput" accept="image/*" style="display:none">':'')+'</div>';
       h+='<div class="carta-tabs">';
       [{id:'camino',txt:'🗺️ Camino'},{id:'insignias',txt:'🏅 Insignias'},{id:'grafico',txt:'📊 Gráfico'}].forEach(function(t){
         h+='<button class="carta-tab'+(t.id===tabPerfil?' active':'')+'" data-act="perfil-tab" data-id="'+t.id+'">'+t.txt+'</button>';
@@ -3493,7 +3536,7 @@ document.addEventListener('click',function(ev){
         h+='<div class="radar-wrap">'+radarSVG(st.vals,st.tope,false)+'</div>';
         h+='<div class="equilibrio">'+equilibrioTxt(st.vals)+'</div>';
         h+=filas;
-        h+='<p style="font-size:11px;color:var(--gris-500);margin:10px 0 0;">Los botones +25 son de prueba.</p>';
+        if(esJefaturaReal()) h+='<p style="font-size:11px;color:var(--gris-500);margin:10px 0 0;">Los botones +25 son de prueba.</p>';
            } else if(tabPerfil==='camino'){
         h+=htmlTareasDe(perfilKey);
       } else {
@@ -3591,12 +3634,12 @@ async function mostrarCodigoFamilia(eid,regenerar){
     function vEducandos(){
       var lista=S.educandos.filter(function(e){return filtroRama===''||e.rama===filtroRama;});
       var h='<h1 class="page-title">Educandos</h1><p class="page-subtitle">Curso '+esc(S.curso)+'.</p>';
-      h+='<div class="card"><div class="card-header"><h2 class="card-title">Listado ('+lista.length+')</h2><button class="btn-primary" data-act="nuevo-educando">Añadir educando</button></div>';
+      h+='<div class="card"><div class="card-header"><h2 class="card-title">Listado ('+lista.length+')</h2>'+(PERMISO_ACCION['nuevo-educando']()?'<button class="btn-primary" data-act="nuevo-educando">Añadir educando</button>':'')+'</div>';
       if(!lista.length){ h+='<div class="empty-state"><div class="icon">👥</div><p>No hay educandos.</p></div>'; }
       else {
         h+='<table class="tabla"><thead><tr><th>Nombre</th><th>Rama</th><th>Contacto</th><th></th></tr></thead><tbody>';
         lista.forEach(function(e){
-          h+='<tr><td><button class="link-nombre" data-act="perfil" data-id="e:'+esc(e.id)+'">'+esc(e.nombre)+'</button></td><td>'+esc(e.rama)+'</td><td>'+esc(e.contacto)+'</td><td><button class="btn-secondary" data-act="codigo-familia" data-id="'+esc(e.id)+'">🔑 Código</button><button class="btn-danger" data-act="borrar-educando" data-id="'+esc(e.id)+'">Borrar</button></td></tr>';
+          h+='<tr><td><button class="link-nombre" data-act="perfil" data-id="e:'+esc(e.id)+'">'+esc(e.nombre)+'</button></td><td>'+esc(e.rama)+'</td><td>'+esc(e.contacto)+'</td><td>'+(puedeRama(e.rama)?'<button class="btn-secondary" data-act="codigo-familia" data-id="'+esc(e.id)+'">🔑 Código</button><button class="btn-danger" data-act="borrar-educando" data-id="'+esc(e.id)+'">Borrar</button>':'')+'</td></tr>';
         });
         h+='</tbody></table>';
         h+='<h3 class="section-title" style="margin-top:20px;">Cartas</h3><div class="fifa-grid">'+lista.map(function(e){return cartaFifa('e:'+e.id);}).join('')+'</div>';
@@ -4009,6 +4052,90 @@ function htmlChatZona(zid){
   else { h+='<div class="zona-chat-box">'+htmlPanelChat(etiquetaZona(zid))+'</div>'; }
   return h+'</div>';
 }
+// ===== PERMISOS EN LA APP =====
+// Solo evitan errores y ocultan botones: quien protege los datos es Supabase (RLS).
+function esKraalReal(){ return !!MSG.yo && ['miembro','monitor','coordinador','jefatura'].indexOf(MSG.yo.rol)>-1; }
+// Identidades con las que esta cuenta puede actuar: Jefatura todas; el resto, solo sus equipos
+function actoresPermitidos(){
+  if(esJefaturaReal()) return actores();
+  if(!esKraalReal()) return [];
+  return actores().filter(function(a){ return a.id!=='jefatura' && esMiembro(zonaInfo(a.id)); })
+    .concat(COMISIONES.filter(function(c){ return esMiembro(zonaInfo(c.id)); }).map(function(c){ return {id:c.id, nombre:etiquetaZona(c.id)}; }));
+}
+function ajustarActor(){
+  var as=actoresPermitidos();
+  if(!as.some(function(a){ return a.id===publicarComo; })){ publicarComo=as.length?as[0].id:''; }
+}
+function selectorActor(){
+  var as=actoresPermitidos();
+  if(!as.length) return '<div class="corcho-actor"><label>Solo lectura: todavía no estás en ningún equipo</label></div>';
+  return '<div class="corcho-actor"><label for="actor">Publicar como</label><select id="actor">'
+    +as.map(function(a){ return '<option value="'+esc(a.id)+'"'+(a.id===publicarComo?' selected':'')+'>'+esc(a.nombre)+'</option>'; }).join('')+'</select></div>';
+}
+function puedeRama(rid){ return puedeGestionar({tipo:'rama',rama:rid}); }
+function puedeEducando(eid){
+  var e=S.educandos.find(function(x){return x.id===eid;});
+  return !!e && puedeRama(e.rama);
+}
+function puedeFoto(key){
+  if(esJefaturaReal()) return true;
+  if(key.indexOf('e:')===0){ var e=S.educandos.find(function(x){return x.id===key.slice(2);}); return !!e && puedeProgresar(e); }
+  return !!MSG.yo && normNombre(key.slice(2))===normNombre(MSG.yo.nombre_pedagogico);
+}
+function claveApuntado(){ return publicarComo || (MSG.yo ? 'k:'+MSG.yo.nombre_pedagogico : ''); }
+
+// Acciones que antes solo limitaba la pantalla (o nada). Las demás ya se comprueban en su propio código.
+var PERMISO_ACCION={
+  'nueva-nota':function(){ return !!publicarComo; },
+  'nota-rama':function(){ return !!publicarComo; },
+  'editar-nota':function(id){ var n=S.notas.find(function(x){return x.id===id;}); return !!n && puedeEditar(n); },
+  'borrar-nota':function(id){ var n=S.notas.find(function(x){return x.id===id;}); return !!n && puedeEditar(n); },
+  'apuntar':function(){ return esKraalReal(); },
+  'nuevo-educando':function(){ return RAMAS.some(function(r){ return puedeRama(r.id); }); },
+  'nuevo-educando-rama':function(id){ return puedeRama(id); },
+  'borrar-educando':puedeEducando,
+  'codigo-familia':puedeEducando,
+  'codigo-familia-nuevo':puedeEducando,
+  'perfil-mas':function(){ return esJefaturaReal(); }
+};
+var PERMISO_FORM={
+  nota:function(d){
+    var id=d.get('editId'), n=id && S.notas.find(function(x){return x.id===id;});
+    return id ? (!!n && puedeEditar(n)) : !!publicarComo;
+  },
+  educando:function(d){ return puedeRama(d.get('rama')||filtroRama||'castores'); },
+  slot:function(){ return !slotSel || puedeRama(slotSel.rid); },
+  patrulla:function(){ return !patSel || puedeRama(patSel.rid); },
+  progreso:function(){
+    var e=progSel && S.educandos.find(function(x){return x.id===progSel.eid;});
+    return !progSel || (!!e && puedeProgresar(e));
+  }
+};
+function denegar(ev){
+  ev.preventDefault(); ev.stopImmediatePropagation();
+  toast('No tienes permiso para hacer esto',true);
+}
+// En fase de captura: se ejecuta antes que cualquier otro listener de la app
+document.addEventListener('click',function(ev){
+  var el=ev.target.closest && ev.target.closest('[data-act]'); if(!el) return;
+  var regla=PERMISO_ACCION[el.getAttribute('data-act')];
+  if(regla && !regla(el.getAttribute('data-id'))) denegar(ev);
+},true);
+document.addEventListener('submit',function(ev){
+  var regla=ev.target.getAttribute && PERMISO_FORM[ev.target.getAttribute('data-tipo')];
+  if(regla && !regla(new FormData(ev.target))) denegar(ev);
+},true);
+document.addEventListener('change',function(ev){
+  var t=ev.target, ok=true;
+  if(t.classList && (t.classList.contains('sel-enc') || t.classList.contains('sel-resp'))) ok=puedeEducando(t.getAttribute('data-id'));
+  else if(t.id==='fotoInput') ok=puedeFoto(perfilKey);
+  else if(t.id==='actor') ok=actoresPermitidos().some(function(a){ return a.id===t.value; });
+  if(!ok){ denegar(ev); render(); }
+},true);
+document.addEventListener('pointerdown',function(ev){
+  if(ev.target.closest && ev.target.closest('[data-drag]') && !puedeEditarFlujo(zonaInfo(zona))) ev.stopImmediatePropagation();
+},true);
+
 // ===== SOLICITUDES DE ACCESO (campanita de Jefatura) =====
 var SOL={lista:[]};
 function esJefaturaReal(){ return !!(MSG.yo && MSG.yo.rol==='jefatura'); }
@@ -4178,6 +4305,7 @@ function pintarVista(){
   return html;
 }
         function render(){
+      ajustarActor();
       var h='<header class="header">';
       h+='  <div class="logo"><div class="logo-icon">🍃</div><span>ScoutPath</span><span class="logo-sub">GRUPO BETA</span></div>';
       h+='  <div class="header-right">';
@@ -4252,7 +4380,8 @@ if(act==='msg-persona'){
         return;
       }
       if(act==='mi-carta'){
-        perfilKey='k:María'; // De momento abre el perfil de María como prueba
+        if(!MSG.yo) return;
+        perfilKey='k:'+MSG.yo.nombre_pedagogico;
         tabPerfil='grafico';
         pintarPerfil();
         return;
@@ -4392,7 +4521,7 @@ if(act==='fl-link'){
       if(act==='nuevo-educando' || act==='nuevo-educando-rama'){
         var campoRama=act==='nuevo-educando-rama'
           ? '<input type="hidden" name="rama" value="'+esc(id)+'">'
-          : '<div class="field"><label>Rama</label><select name="rama">'+RAMAS.map(function(r){return '<option value="'+r.id+'"'+(r.id===filtroRama?' selected':'')+'>'+esc(r.nombre)+'</option>';}).join('')+'</select></div>';
+          : '<div class="field"><label>Rama</label><select name="rama">'+RAMAS.filter(function(r){return puedeRama(r.id);}).map(function(r){return '<option value="'+r.id+'"'+(r.id===filtroRama?' selected':'')+'>'+esc(r.nombre)+'</option>';}).join('')+'</select></div>';
         abrirModal('Nuevo educando', '<div class="field"><label>Nombre</label><input name="nombre" required></div>'+campoRama+'<div class="field"><label>Contacto</label><input name="contacto"></div>', 'educando');
         return;
       }
@@ -4477,8 +4606,8 @@ if(act==='tarea-borrar'){
         var nota=S.notas.find(function(x){return x.id===id;});
         if(nota){
           nota.apuntados=nota.apuntados||[];
-          var i=nota.apuntados.indexOf(publicarComo);
-          if(i>-1){ nota.apuntados.splice(i,1); } else { nota.apuntados.push(publicarComo); }
+          var i=nota.apuntados.indexOf(claveApuntado());
+          if(i>-1){ nota.apuntados.splice(i,1); } else { nota.apuntados.push(claveApuntado()); }
           guardar(); render();
         }
         return;
