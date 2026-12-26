@@ -850,7 +850,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       <div class="field"><label id="reg-codigo-txt" for="reg-codigo">Código del grupo</label><input type="password" id="reg-codigo" required autocomplete="off" placeholder="Te lo da la Jefatura en persona"></div>
 
       <div id="reg-info-familia" style="display:none; background:var(--gris-50); border:1px solid var(--gris-300); border-radius:10px; padding:12px; margin-bottom:15px; font-size:12px; color:var(--gris-700);">
-        Verás solo lo de tu hijo o hija. Si tienes más de uno en el grupo, podrás añadirlos después con su código.
+        Jefatura tiene que confirmar tu cuenta. Después verás solo lo de tu hijo o hija y, si tienes más en el grupo, podrás añadirlos con su código.
       </div>
       <div id="reg-info-grupo" style="background:var(--gris-50); border:1px solid var(--gris-300); border-radius:10px; padding:12px; margin-bottom:15px; font-size:12px; color:var(--gris-700);">
         Te registras como <b>Miembro</b>. Si tu cargo es Coordinador/a o Jefatura, pide a la Jefatura del grupo que te asigne el rol desde el panel.
@@ -956,7 +956,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     document.getElementById('reg-codigo-txt').textContent = fam ? 'Código de familia' : 'Código del grupo';
     const cod = document.getElementById('reg-codigo');
     cod.type = fam ? 'text' : 'password';
-    cod.placeholder = fam ? '8 letras y números' : 'Te lo da la Jefatura en persona';
+    cod.placeholder = fam ? 'XXXX-XXXX' : 'Te lo da la Jefatura en persona';
     document.getElementById('reg-info-familia').style.display = fam ? 'block' : 'none';
     document.getElementById('reg-info-grupo').style.display = fam ? 'none' : 'block';
   }
@@ -992,7 +992,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       loginScreen.style.display = 'none';
       pend.style.display = 'none';
       window.appIniciada = true;
-      if (r.data.rol === 'padre' || r.data.rol === 'padres') {
+      if (r.data.rol === 'padre') {
         // Si antes entró alguien del Kraal en esta pestaña, se recarga para no dejar nada suyo en memoria
         if (window.kraalIniciado) { location.reload(); return; }
         iniciarFamilia(r.data.nombre_pedagogico);
@@ -1026,7 +1026,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     const esFam = regTipo.value === 'familia';
     if (!nombre || !codigo) { mostrarMsg('Rellena tu nombre y el código', true); return; }
     btn.disabled = true;
-    mostrarMsg(esFam ? 'Creando tu cuenta...' : 'Enviando solicitud...', false);
+    mostrarMsg('Enviando solicitud...', false);
     window.registrando = true; // evita arrancar la app a mitad del registro
     try {
       // 1. Crear la cuenta (si quedó una sesión de un intento anterior, se reutiliza)
@@ -1037,7 +1037,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
         if (!authData.session) throw new Error('Desactiva "Confirm email" en Supabase (Authentication → Sign In / Providers → Email).');
       }
       // 2. Pedir entrar al grupo: el código se comprueba en el servidor
-      const r = await db.rpc(esFam ? 'unirse_con_codigo_familia' : 'unirse_con_codigo', { p_codigo: codigo, p_nombre: nombre });
+      const r = await db.rpc(esFam ? 'unirse_como_familia' : 'unirse_con_codigo', { p_codigo: codigo, p_nombre: nombre });
       if (r.error) throw r.error;
       const TEXTOS = {
         codigo_incorrecto: 'Código de grupo incorrecto',
@@ -1061,14 +1061,13 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
 
   // ==========================================
   // FAMILIAS: pantalla propia, separada de la app del Kraal.
-  // No lee ni escribe las tablas ni los datos locales del Kraal: solo pinta lo que
-  // devuelve mi_familia(), que filtra en el servidor por los hijos vinculados.
+  // No usa los datos locales del Kraal. El servidor filtra por los hijos vinculados:
+  // mis_hijos(), fichas_hijos() y la regla «padres_ven_notas» de la tabla notas.
   // ==========================================
   const TEXTOS_FAMILIA = {
     codigo_incorrecto: 'Código de familia incorrecto. Comprueba que es el último que os han dado',
     bloqueado: 'Demasiados intentos. Espera 15 minutos',
-    nombre_invalido: 'Escribe un nombre válido (entre 2 y 40 letras)',
-    cuenta_no_familia: 'Esta cuenta ya es de un miembro del grupo. Usa otro email para la de familia'
+    nombre_invalido: 'Escribe un nombre válido (entre 2 y 40 letras)'
   };
   function iniciarFamilia(nombre) {
     const RAMA = { castores:'🦫 Castores', lobatos:'🐺 Lobatos', scouts:'🧭 Rangers', pioneros:'🏕️ Pioneros', rutas:'🥾 Rutas' };
@@ -1085,7 +1084,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       + '<p class="page-subtitle">Aquí ves solo lo de tu familia.</p>'
       + '<div id="fam-contenido">' + vacio('Cargando…') + '</div>'
       + '<form id="fam-form" class="card"><h2 class="card-title" style="margin-bottom:10px;">Añadir otro hijo o hija</h2>'
-      + '<div class="field"><label for="fam-codigo">Código de familia</label><input id="fam-codigo" required autocomplete="off" placeholder="8 letras y números"></div>'
+      + '<div class="field"><label for="fam-codigo">Código de familia</label><input id="fam-codigo" required autocomplete="off" placeholder="XXXX-XXXX"></div>'
       + '<button type="submit" class="btn-primary">Añadir</button><p id="fam-msg" role="status" style="font-size:13px; font-weight:700; margin:10px 0 0;"></p></form></main>';
 
     function htmlHijo(h) {
@@ -1093,7 +1092,9 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       const vientos = Object.keys(VIENTO).filter(v => ins.includes('viento:' + v));
       const puntos = h.puntos || {}, misiones = h.misiones || [];
       const foto = /^data:image\//.test(h.foto || '') ? '<img src="' + e(h.foto) + '" alt="" style="width:56px; height:56px; border-radius:50%; object-fit:cover; margin-right:12px;">' : '';
-      return '<section class="card"><div class="card-header"><div style="display:flex; align-items:center;">' + foto + '<h2 class="card-title">' + e(h.nombre) + '</h2></div><span class="tag">' + e(RAMA[h.rama] || h.rama) + '</span></div>'
+      const cab = '<section class="card"><div class="card-header"><div style="display:flex; align-items:center;">' + foto + '<h2 class="card-title">' + e(h.nombre) + '</h2></div><span class="tag">' + e(RAMA[h.rama] || h.rama) + '</span></div>';
+      if (!h.insignias) return cab + vacio('Su ficha no está disponible ahora mismo.') + '</section>';
+      return cab
         + '<p style="font-size:14px; margin:0 0 6px;"><b>Responsable de seguimiento:</b> ' + e(h.responsable || 'sin asignar todavía') + '</p>'
         + '<p style="font-size:14px; margin:0;"><b>Rosa de los vientos:</b> ' + vientos.length + ' de 6'
         + (vientos.length ? ' · ' + vientos.map(v => '🏅 ' + VIENTO[v]).join(' · ') : '')
@@ -1117,13 +1118,19 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     async function cargar() {
       const caja = document.getElementById('fam-contenido');
       if (!caja) return;
-      const r = await db.rpc('mi_familia');
-      if (r.error) {
-        console.error('Error al cargar la familia:', r.error);
+      const [rH, rF, rN] = await Promise.all([
+        db.rpc('mis_hijos'),
+        db.rpc('fichas_hijos'),
+        db.from('notas').select('id,tipo,titulo,mensaje,destino,rama,lugar,fecha,hora,creada,fecha_limite_confirmacion').order('creada', { ascending: false })
+      ]);
+      if (rH.error || rN.error) {
+        console.error('Error al cargar la familia:', rH.error || rN.error);
         caja.innerHTML = '<div class="card">' + vacio('No se han podido cargar los datos. Comprueba la conexión y vuelve a abrir la página.') + '</div>';
         return;
       }
-      const hijos = r.data.hijos || [], notas = r.data.notas || [];
+      if (rF.error) console.error('Error al cargar las fichas:', rF.error); // se muestra lo básico
+      const hijos = (rH.data || []).map(h => Object.assign({}, h, (rF.data || []).find(x => x.educando_id === h.educando_id)));
+      const notas = (rN.data || []).filter(n => !n.rama || hijos.some(h => h.rama === n.rama));
       if (!hijos.length) {
         caja.innerHTML = '<div class="card">' + vacio('Tu cuenta aún no está vinculada a ningún educando. Escribe abajo el código de familia que te haya dado la Jefatura.') + '</div>';
         return;
@@ -1146,7 +1153,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       ev.preventDefault();
       const btn = ev.target.querySelector('button'), campo = document.getElementById('fam-codigo'), msg = document.getElementById('fam-msg');
       btn.disabled = true;
-      const r = await db.rpc('unirse_con_codigo_familia', { p_codigo: campo.value.trim(), p_nombre: nombre });
+      const r = await db.rpc('vincular_hijo', { p_codigo: campo.value.trim() });
       const ok = !r.error && r.data === 'ok';
       if (r.error) console.error('Error al añadir con código:', r.error);
       msg.style.color = ok ? 'var(--verde-700)' : 'var(--rojo)';
@@ -3723,7 +3730,7 @@ async function mostrarCodigoFamilia(eid,regenerar){
       else {
         h+='<table class="tabla"><thead><tr><th>Nombre</th><th>Rama</th><th>Contacto</th><th></th></tr></thead><tbody>';
         lista.forEach(function(e){
-          h+='<tr><td><button class="link-nombre" data-act="perfil" data-id="e:'+esc(e.id)+'">'+esc(e.nombre)+'</button></td><td>'+esc(e.rama)+'</td><td>'+esc(e.contacto)+'</td><td>'+(esJefaturaReal()?'<button class="btn-secondary" data-act="codigo-familia" data-id="'+esc(e.id)+'">🔑 Código</button> ':'')+'<button class="btn-danger" data-act="borrar-educando" data-id="'+esc(e.id)+'">Borrar</button></td></tr>';
+          h+='<tr><td><button class="link-nombre" data-act="perfil" data-id="e:'+esc(e.id)+'">'+esc(e.nombre)+'</button></td><td>'+esc(e.rama)+'</td><td>'+esc(e.contacto)+'</td><td>'+(puedeCodigoFamilia(e)?'<button class="btn-secondary" data-act="codigo-familia" data-id="'+esc(e.id)+'">🔑 Código</button> ':'')+'<button class="btn-danger" data-act="borrar-educando" data-id="'+esc(e.id)+'">Borrar</button></td></tr>';
         });
         h+='</tbody></table>';
         h+='<h3 class="section-title" style="margin-top:20px;">Cartas</h3><div class="fifa-grid">'+lista.map(function(e){return cartaFifa('e:'+e.id);}).join('')+'</div>';
@@ -3811,31 +3818,46 @@ function vKraal(){
 
   return h+'</div>';
 }
-// ===== PADRES (Jefatura): qué familias están vinculadas a cada educando =====
+// ===== PADRES: qué familias están vinculadas a cada educando =====
 var FAM={estado:'', lista:[]};
+// Igual que codigo_familia() en el servidor: Jefatura, o el Kraal de la rama del educando
+function puedeCodigoFamilia(e){
+  if(!MSG.yo) return false;
+  return esJefaturaReal() || (['coordinador','monitor','miembro'].indexOf(MSG.yo.rol)>-1 && MSG.yo.rama_id===e.rama);
+}
 async function cargarFamilias(){
   FAM.estado='cargando';
-  var r=await db.rpc('familias_vinculadas');
-  if(r.error){ console.error('Error al cargar las familias:',r.error); FAM.estado='error'; }
-  else { FAM.lista=r.data||[]; FAM.estado='ok'; }
+  try{
+    var r=await db.from('familias_educandos').select('usuario_id,educando_id');
+    if(r.error) throw r.error;
+    var ids=r.data.map(function(f){ return f.usuario_id; }), nombres={};
+    if(ids.length){
+      var rn=await db.from('usuarios_perfiles').select('id,nombre_pedagogico').in('id',ids);
+      if(rn.error) throw rn.error;
+      rn.data.forEach(function(u){ nombres[u.id]=u.nombre_pedagogico; });
+    }
+    // Las cuentas pendientes no se ven en usuarios_perfiles hasta que Jefatura las acepta
+    FAM.lista=r.data.map(function(f){ return {usuario_id:f.usuario_id, educando_id:f.educando_id, nombre:nombres[f.usuario_id]||'Cuenta pendiente de aceptar'}; });
+    FAM.estado='ok';
+  }catch(err){ console.error('Error al cargar las familias:',err); FAM.estado='error'; }
   if(vista==='padres'){ render(); }
 }
 function vPadres(){
   var h='<h1 class="page-title">Padres</h1><p class="page-subtitle">Familias vinculadas a cada educando.</p>';
-  if(!esJefaturaReal()){ return h+'<div class="card empty-state"><div class="icon">👨‍👩‍👧</div><p>Solo Jefatura puede ver y gestionar las familias.</p></div>'; }
+  var visibles=S.educandos.filter(puedeCodigoFamilia);
   if(!FAM.estado){ cargarFamilias(); }
   if(FAM.estado==='cargando'){ return h+'<div class="card empty-state"><p>Cargando…</p></div>'; }
   if(FAM.estado==='error'){ return h+'<div class="card empty-state"><div class="icon">⚠️</div><p>No se han podido cargar las familias.</p><button class="btn-primary" data-act="vista" data-id="padres">Reintentar</button></div>'; }
-  if(!S.educandos.length){ return h+'<div class="card empty-state"><div class="icon">👨‍👩‍👧</div><p>Añade primero a los educandos.</p></div>'; }
-  h+='<p style="font-size:13px;color:var(--gris-700);">Entrega a cada familia su código en persona. Al registrarse con él, solo ven los datos de su hijo o hija y las notas marcadas para Padres.</p>';
+  if(!visibles.length){ return h+'<div class="card empty-state"><div class="icon">👨‍👩‍👧</div><p>No hay educandos de tu rama.</p></div>'; }
+  h+='<p style="font-size:13px;color:var(--gris-700);">Entrega a cada familia su código en persona. Se registran con él, Jefatura acepta la cuenta en la 🔔 y solo ven los datos de su hijo o hija y las notas marcadas para Padres.</p>';
   RAMAS.forEach(function(r){
-    var edus=S.educandos.filter(function(e){ return e.rama===r.id; });
+    var edus=visibles.filter(function(e){ return e.rama===r.id; });
     if(!edus.length) return;
     h+='<div class="card"><h2 class="card-title" style="margin-bottom:10px;">'+r.icon+' '+esc(r.nombre)+'</h2><table class="tabla"><thead><tr><th>Educando</th><th>Familia</th><th></th></tr></thead><tbody>';
     edus.forEach(function(e){
       var fs=FAM.lista.filter(function(f){ return f.educando_id===e.id; });
       h+='<tr><td>'+esc(e.nombre)+'</td><td>'
-        +(fs.length?fs.map(function(f){ return '<div style="margin:2px 0;">'+esc(f.nombre)+' <button class="btn-danger" data-act="familia-quitar" data-id="'+esc(e.id)+'" data-usuario="'+esc(f.usuario_id)+'">Desvincular</button></div>'; }).join(''):'<span style="color:var(--gris-500);">Sin familia vinculada</span>')
+        +(fs.length?fs.map(function(f){ return '<div style="margin:2px 0;">'+esc(f.nombre)+(esJefaturaReal()?' <button class="btn-danger" data-act="familia-quitar" data-id="'+esc(e.id)+'" data-usuario="'+esc(f.usuario_id)+'">Desvincular</button>':'')+'</div>'; }).join(''):'<span style="color:var(--gris-500);">Sin familia vinculada</span>')
         +'</td><td><button class="btn-secondary" data-act="codigo-familia" data-id="'+esc(e.id)+'">🔑 Código</button></td></tr>';
     });
     h+='</tbody></table></div>';
@@ -4182,7 +4204,14 @@ async function cargarSolicitudes(){
     if(!esJefaturaReal()){ SOL.lista=[]; actualizarCampana(); return; }
     var r=await db.rpc('solicitudes_pendientes');
     if(r.error) throw r.error;
-    SOL.lista=r.data||[];
+    var lista=r.data||[];
+    if(lista.length){
+      // Quien se registró con un código de familia ya trae su educando vinculado
+      var rf=await db.from('familias_educandos').select('usuario_id,educando_id').in('usuario_id',lista.map(function(s){return s.id;}));
+      if(rf.error) throw rf.error;
+      lista.forEach(function(s){ s.hijos=rf.data.filter(function(f){return f.usuario_id===s.id;}).map(function(f){return f.educando_id;}); });
+    }
+    SOL.lista=lista;
   }catch(err){ console.error('Error al cargar solicitudes:',err); }
   actualizarCampana();
 }
@@ -4204,13 +4233,14 @@ function abrirSolicitudes(){
   if(!SOL.lista.length){ h+='<p class="msg-vacio">No hay solicitudes pendientes.</p>'; }
   SOL.lista.forEach(function(s){
     var id=esc(s.id);
+    var hijos=S.educandos.filter(function(e){ return (s.hijos||[]).indexOf(e.id)>-1; }), esFam=!!(s.hijos||[]).length;
     h+='<div class="card sol-card" data-sid="'+id+'" style="background:var(--gris-50);">'
       +'<div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start;">'
-        +'<div><b>'+esc(s.nombre_pedagogico)+'</b><small style="display:block; color:var(--gris-500);">'+esc(s.email||'')+'</small></div>'
+        +'<div><b>'+esc(s.nombre_pedagogico)+'</b><small style="display:block; color:var(--gris-500);">'+esc(s.email||'')+'</small>'+(esFam?'<small style="display:block;">👨‍👩‍👧 Se registró con el código de '+esc(hijos.map(function(e){return e.nombre;}).join(', ')||'un educando')+'</small>':'')+'</div>'
         +'<button class="btn-danger" data-act="sol-rechazar" data-id="'+id+'">Rechazar</button></div>'
       +'<div class="field" style="margin-top:10px;"><label>Tipo de perfil</label>'
-        +'<select class="sol-tipo"><option value="kraal">Kraal (responsable)</option><option value="padres">Padre / madre</option><option value="viejos">Viejo Lobo</option></select></div>'
-      +'<div class="sol-k">'
+        +'<select class="sol-tipo"><option value="kraal">Kraal (responsable)</option><option value="padres"'+(esFam?' selected':'')+'>Padre / madre</option><option value="viejos">Viejo Lobo</option></select></div>'
+      +'<div class="sol-k"'+(esFam?' style="display:none;"':'')+'>'
         +'<div class="field"><label>Rol</label><select class="sol-rol"><option value="miembro">Miembro</option><option value="jefatura">Jefatura</option></select></div>'
         +'<div class="field"><label>Destinos (puede estar en varios)</label>'
           +'<label class="check"><input type="checkbox" class="sol-dest" value="reserva" checked> 📦 Reserva</label>'
@@ -4220,8 +4250,8 @@ function abrirSolicitudes(){
           +fichas.map(function(n){ return '<option value="'+esc(n)+'">Vincular a «'+esc(n)+'»</option>'; }).join('')
         +'</select></div>'
       +'</div>'
-      +'<div class="sol-p" style="display:none;"><div class="field"><label>Rama de su hijo/a</label><select class="sol-padres-rama">'
-        +RAMAS.map(function(r){ return '<option value="'+esc(r.id)+'">'+esc(r.nombre)+'</option>'; }).join('')
+      +'<div class="sol-p"'+(esFam?'':' style="display:none;"')+'><div class="field"><label>Rama de su hijo/a</label><select class="sol-padres-rama">'
+        +RAMAS.map(function(r){ return '<option value="'+esc(r.id)+'"'+(hijos[0]&&hijos[0].rama===r.id?' selected':'')+'>'+esc(r.nombre)+'</option>'; }).join('')
       +'</select></div></div>'
       +'<button class="btn-primary" style="width:100%;" data-act="sol-aceptar" data-id="'+id+'">Aceptar</button></div>';
   });
