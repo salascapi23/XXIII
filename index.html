@@ -862,10 +862,10 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
 
     <!-- Formulario de Registro -->
        <form id="form-register" style="display:none; text-align:left;">
-      <div class="field"><label for="reg-tipo">¿Quién eres?</label><select id="reg-tipo"><option value="grupo">Miembro del grupo</option><option value="familia">Familia de un educando</option></select></div>
+      <div class="field"><label for="reg-tipo">¿Quién eres?</label><select id="reg-tipo"><option value="grupo">Miembro del grupo</option><option value="educando">Educando</option><option value="familia">Familia de un educando</option></select></div>
       <div class="field"><label>Email</label><input type="email" id="reg-email" required autocomplete="email" placeholder="tucorreo@ejemplo.com"></div>
       <div class="field"><label>Contraseña</label><input type="password" id="reg-pass" required minlength="12" autocomplete="new-password" placeholder="Mínimo 12 caracteres"></div>
-      <div class="field"><label id="reg-nombre-txt" for="reg-nombre">Nombre Pedagógico</label><input type="text" id="reg-nombre" required placeholder="Ej: Ibero"></div>
+      <div class="field" id="reg-nombre-campo"><label id="reg-nombre-txt" for="reg-nombre">Nombre Pedagógico</label><input type="text" id="reg-nombre" required placeholder="Ej: Ibero"></div>
 
       
       <div class="field"><label id="reg-codigo-txt" for="reg-codigo">Código del grupo</label><input type="password" id="reg-codigo" required autocomplete="off" placeholder="Te lo da la Jefatura en persona"></div>
@@ -873,6 +873,9 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
 
       <div id="reg-info-familia" style="display:none; background:var(--gris-50); border:1px solid var(--gris-300); border-radius:10px; padding:12px; margin-bottom:15px; font-size:12px; color:var(--gris-700);">
         Jefatura tiene que confirmar tu cuenta. Después verás solo lo de tu hijo o hija y, si tienes más en el grupo, podrás añadirlos con su código.
+      </div>
+      <div id="reg-info-educando" style="display:none; background:var(--gris-50); border:1px solid var(--gris-300); border-radius:10px; padding:12px; margin-bottom:15px; font-size:12px; color:var(--gris-700);">
+        Tu código es solo tuyo: no lo compartas. Tu nombre ya está en tu ficha. Jefatura tiene que confirmar tu cuenta, con el permiso de tu familia.
       </div>
       <div id="reg-info-grupo" style="background:var(--gris-50); border:1px solid var(--gris-300); border-radius:10px; padding:12px; margin-bottom:15px; font-size:12px; color:var(--gris-700);">
         Si estás con Jefatura, pide que te enseñe el QR de alta y escanéalo con la cámara del móvil. Si no, deja vacío el código del QR.
@@ -938,6 +941,23 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
   .msg-lista{max-height:260px;}
   .msg-chat{height:60vh;}
 }
+/* Educando: su patrulla en grande y su rama en pequeño */
+.edu-banner{margin-bottom:var(--space-4);}
+.edu-campo{flex-direction:row; flex-wrap:wrap; justify-content:center; gap:var(--space-4); overflow:hidden; margin-bottom:var(--space-4);}
+.edu-campo .fifa-wrap{animation:edu-entrar .45s ease-out both; animation-delay:calc(var(--i) * 80ms);}
+.edu-campo .fifa-wrap.guia{flex:0 0 100%; display:flex; flex-direction:column; align-items:center;}
+.edu-campo .fifa-rol{color:#fff;}
+.edu-carta{height:auto; min-height:146px; padding-bottom:14px; cursor:default;}
+.edu-carta .fifa-foto{width:82px; height:82px; margin:4px auto 0;}
+.edu-carta small{font-size:10px; font-weight:800; text-transform:uppercase;}
+.edu-carta.yo{outline:3px solid var(--oro-1);}
+.edu-rama{padding:var(--space-3);}
+.edu-rama .rm-principal,.edu-rama .slot{cursor:default; transform:none;}
+.edu-rama .rm-nombres small{font-size:11px; color:var(--gris-700);}
+.edu-rama .rm-sub.mia{outline:3px solid var(--oro-1);}
+@media(max-width:768px){.edu-rama .rm-grupos{display:block;}}
+@keyframes edu-entrar{from{opacity:0; transform:translateY(24px) scale(.92);}}
+@media(prefers-reduced-motion:reduce){.edu-campo .fifa-wrap{animation:none;}}
 /* Chat: separadores de día, hora y panel dentro de espacios */
 .msg-dia{align-self:center; margin:var(--space-2) 0;}
 .msg-dia span{background:var(--gris-100); color:var(--gris-700); font-size:11px; font-weight:700; padding:3px 10px; border-radius:var(--radius-pill);}
@@ -983,19 +1003,22 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     authMsg.style.display = 'none';
   });
 
-  // Registro: miembro del grupo (código del grupo y, en persona, el QR de Jefatura) o familia (código de su hijo/a)
+  // Registro: miembro del grupo (código del grupo y, en persona, el QR de Jefatura), educando (su código) o familia (código de su hijo/a)
   const regTipo = document.getElementById('reg-tipo');
   function pintarTipoRegistro() {
-    const fam = regTipo.value === 'familia';
+    const fam = regTipo.value === 'familia', edu = regTipo.value === 'educando';
+    document.getElementById('reg-nombre-campo').style.display = edu ? 'none' : '';
+    document.getElementById('reg-nombre').required = !edu; // el nombre de un educando sale de su ficha
     document.getElementById('reg-nombre-txt').textContent = fam ? 'Tu nombre y apellidos' : 'Nombre Pedagógico';
     document.getElementById('reg-nombre').placeholder = fam ? 'Ej: Ana García' : 'Ej: Ibero';
-    document.getElementById('reg-codigo-txt').textContent = fam ? 'Código de familia' : 'Código del grupo';
+    document.getElementById('reg-codigo-txt').textContent = fam ? 'Código de familia' : edu ? 'Tu código' : 'Código del grupo';
     const cod = document.getElementById('reg-codigo');
-    cod.type = fam ? 'text' : 'password';
-    cod.placeholder = fam ? 'XXXX-XXXX' : 'Te lo da la Jefatura en persona';
-    document.getElementById('reg-invita-campo').style.display = fam ? 'none' : 'block';
+    cod.type = fam || edu ? 'text' : 'password';
+    cod.placeholder = fam || edu ? 'XXXX-XXXX' : 'Te lo da la Jefatura en persona';
+    document.getElementById('reg-invita-campo').style.display = fam || edu ? 'none' : 'block';
     document.getElementById('reg-info-familia').style.display = fam ? 'block' : 'none';
-    document.getElementById('reg-info-grupo').style.display = fam ? 'none' : 'block';
+    document.getElementById('reg-info-educando').style.display = edu ? 'block' : 'none';
+    document.getElementById('reg-info-grupo').style.display = fam || edu ? 'none' : 'block';
   }
   regTipo.addEventListener('change', pintarTipoRegistro);
   pintarTipoRegistro(); // el navegador puede recordar la opción al recargar
@@ -1199,6 +1222,11 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
         iniciarFamilia(r.data.nombre_pedagogico);
         return;
       }
+      if (r.data.rol === 'educando') {
+        if (window.kraalIniciado) { location.reload(); return; }
+        iniciarEducando(session.user.id, r.data.nombre_pedagogico);
+        return;
+      }
       window.kraalIniciado = true;
       iniciarApp(session.user.id);
     }
@@ -1224,9 +1252,9 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     const pass = document.getElementById('reg-pass').value;
     const nombre = document.getElementById('reg-nombre').value.trim();
     const codigo = document.getElementById('reg-codigo').value.trim();
-    const esFam = regTipo.value === 'familia';
-    const invita = esFam ? '' : document.getElementById('reg-invita').value.trim();
-    if (!nombre || !codigo) { mostrarMsg('Rellena tu nombre y el código', true); return; }
+    const esFam = regTipo.value === 'familia', esEdu = regTipo.value === 'educando';
+    const invita = esFam || esEdu ? '' : document.getElementById('reg-invita').value.trim();
+    if ((!nombre && !esEdu) || !codigo) { mostrarMsg(esEdu ? 'Escribe tu código' : 'Rellena tu nombre y el código', true); return; }
     btn.disabled = true;
     mostrarMsg('Enviando solicitud...', false);
     window.registrando = true; // evita arrancar la app a mitad del registro
@@ -1243,8 +1271,8 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
         }
       }
       // 2. Pedir entrar al grupo: el código se comprueba en el servidor
-      const r = invita
-        ? await db.rpc('unirse_con_invitacion', { p_codigo: invita, p_clave: codigo, p_nombre: nombre })
+      const r = esEdu ? await db.rpc('unirse_como_educando', { p_codigo: codigo })
+        : invita ? await db.rpc('unirse_con_invitacion', { p_codigo: invita, p_clave: codigo, p_nombre: nombre })
         : await db.rpc(esFam ? 'unirse_como_familia' : 'unirse_con_codigo', { p_codigo: codigo, p_nombre: nombre });
       if (r.error) throw r.error;
       const TEXTOS = {
@@ -1255,7 +1283,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
         nombre_invalido: 'Escribe un nombre válido (entre 2 y 40 letras)'
       };
       if (r.data !== 'ok' && r.data !== 'ya_registrado') {
-        mostrarMsg((esFam ? TEXTOS_FAMILIA : TEXTOS)[r.data] || 'No se pudo completar el registro', true);
+        mostrarMsg((esEdu ? TEXTOS_EDUCANDO : esFam ? TEXTOS_FAMILIA : TEXTOS)[r.data] || 'No se pudo completar el registro', true);
         return;
       }
       // 3. Muestra «pendiente de aprobación» o entra, según el estado del perfil
@@ -1273,27 +1301,94 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
   // No usa los datos locales del Kraal. El servidor filtra por los hijos vinculados:
   // mis_hijos(), fichas_hijos() y la regla «padres_ven_notas» de la tabla notas.
   // ==========================================
+  const TEXTOS_EDUCANDO = {
+    codigo_incorrecto: 'Código incorrecto o ya usado. Pide uno nuevo a tu responsable',
+    bloqueado: 'Demasiados intentos. Espera 15 minutos'
+  };
   const TEXTOS_FAMILIA = {
     codigo_incorrecto: 'Código de familia incorrecto. Comprueba que es el último que os han dado',
     bloqueado: 'Demasiados intentos. Espera 15 minutos',
     nombre_invalido: 'Escribe un nombre válido (entre 2 y 40 letras)'
   };
-  function iniciarFamilia(nombre) {
-    const RAMA = { castores:'🦫 Castores', lobatos:'🐺 Lobatos', scouts:'🧭 Rangers', pioneros:'🏕️ Pioneros', rutas:'🥾 Rutas' };
-    const VIENTO = { siroco:'Siroco', garbino:'Garbino', poniente:'Poniente', levante:'Levante', mistral:'Mistral', gregal:'Gregal' };
-    // Los tres objetivos de cada viento, en el mismo orden en que se guardan
-    const OBJETIVOS = {
-      siroco:['Salud', 'Autonomía', 'Carácter'], garbino:['Destreza', 'Habilidades sociales', 'Interiorización'],
-      poniente:['Ciudadanía', 'Servicio', 'Comunión'], levante:['Diversidad', 'Compromiso', 'Comunidad'],
-      mistral:['Naturaleza', 'Vocación', 'Moral cristiana'], gregal:['Sabiduría', 'Fraternidad', 'Oración']
-    };
-    const ESTADO = ['Sin trabajar', 'En proceso', 'Conseguido'];
-    const PUNTOS = { fisico:'💪 Físico', intelectual:'🧠 Intelectual', emocional:'❤️ Emocional', social:'🤝 Social', espiritual:'🙏 Espiritual', personalidad:'🧭 Personalidad' };
-    const TIPO = { aviso:'Aviso', evento:'Evento', actividad:'Actividad', reunion:'Reunión' };
-    const e = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
-    const fecha = f => String(f).slice(0, 10).split('-').reverse().join('/');
-    const vacio = t => '<p class="msg-vacio" style="padding:0;">' + t + '</p>';
+  // Lo que comparten las pantallas de familias y de educandos
+  const RAMA_FAM = { castores:'🦫 Castores', lobatos:'🐺 Lobatos', scouts:'🧭 Rangers', pioneros:'🏕️ Pioneros', rutas:'🥾 Rutas' };
+  // Las ramas, las patrullas y sus cargos los usa también la app del Kraal
+  var RAMAS=[
+    {id:'castores',nombre:'Castores',icon:'🦫',edad:'6-8 años',color:'#F09A22'},
+    {id:'lobatos',nombre:'Lobatos',icon:'🐺',edad:'8-11 años',color:'#F2C20E'},
+    {id:'scouts',nombre:'Rangers',icon:'🧭',edad:'11-14 años',color:'#2098D0'},
+    {id:'pioneros',nombre:'Pioneros',icon:'🏕️',edad:'14-17 años',color:'#D80820'},
+    {id:'rutas',nombre:'Rutas',icon:'🥾',edad:'17-21 años',color:'#089030'}
+  ];
+  var CARGOS_PATRULLA=[
+    {id:'guia',nombre:'Guía',abrev:'GUÍA'},
+    {id:'secretario',nombre:'Secretario',abrev:'SEC'},
+    {id:'subguia',nombre:'Subguía',abrev:'S.G'},
+    {id:'tesorero',nombre:'Tesorero',abrev:'TES'},
+    {id:'intendente',nombre:'Intendente',abrev:'INT'},
+    {id:'cocinero',nombre:'Cocinero',abrev:'COC'},
+    {id:'reportero',nombre:'Reportero',abrev:'REP'},
+    {id:'sanitario',nombre:'Sanitario',abrev:'SAN'}
+  ];
+  var GRUPOS_RAMA={
+    castores:{etq:'Pequeños grupos', prefijo:'Madriguera', icono:'🦫', n:3},
+    lobatos:{etq:'Pequeños grupos', prefijo:'Seisena', icono:'🐺', n:3},
+    scouts:{etq:'Patrullas Rangers', prefijo:'Patrulla', icono:'🧭', n:4},
+    pioneros:{etq:'Equipos Pioneros', prefijo:'Equipo', icono:'🏕️', n:4},
+    rutas:{etq:'Equipos Rutas', prefijo:'Equipo', icono:'🥾', n:1}
+  };
+  var AVATAR_SVG='<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" fill="#D9CDB4"/><circle cx="50" cy="38" r="18" fill="#8B7355"/><path d="M14 100C14 72 32 62 50 62C68 62 86 72 86 100Z" fill="#8B7355"/><path d="M38 63L50 82L62 63Z" fill="#1E40AF"/><path d="M44 63L50 72L56 63Z" fill="#F5C518"/></svg>';
+  const VIENTO_FAM = { siroco:'Siroco', garbino:'Garbino', poniente:'Poniente', levante:'Levante', mistral:'Mistral', gregal:'Gregal' };
+  // Los tres objetivos de cada viento, en el mismo orden en que se guardan
+  const OBJETIVOS_FAM = {
+    siroco:['Salud', 'Autonomía', 'Carácter'], garbino:['Destreza', 'Habilidades sociales', 'Interiorización'],
+    poniente:['Ciudadanía', 'Servicio', 'Comunión'], levante:['Diversidad', 'Compromiso', 'Comunidad'],
+    mistral:['Naturaleza', 'Vocación', 'Moral cristiana'], gregal:['Sabiduría', 'Fraternidad', 'Oración']
+  };
+  const ESTADO_FAM = ['Sin trabajar', 'En proceso', 'Conseguido'];
+  const PUNTOS_FAM = { fisico:'💪 Físico', intelectual:'🧠 Intelectual', emocional:'❤️ Emocional', social:'🤝 Social', espiritual:'🙏 Espiritual', personalidad:'🧭 Personalidad' };
+  const TIPO_FAM = { aviso:'Aviso', evento:'Evento', actividad:'Actividad', reunion:'Reunión' };
+  const escFam = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+  const fechaFam = f => String(f).slice(0, 10).split('-').reverse().join('/');
+  const vacioFam = t => '<p class="msg-vacio" style="padding:0;">' + t + '</p>';
+  const GRUPO_FAM = { castores:'Madriguera', lobatos:'Seisena', scouts:'Patrulla', pioneros:'Equipo', rutas:'Equipo' };
+  function htmlNotaFam(n) {
+    const d = String(n.destino || '');
+    const rama = n.rama || (d.startsWith('rama:') ? d.slice(5) : '');
+    return '<article style="border-top:1px solid var(--gris-100); padding:12px 0;"><div><span class="tag">' + escFam(TIPO_FAM[n.tipo] || n.tipo) + '</span> <span class="tag">' + escFam(rama ? (RAMA_FAM[rama] || rama) : 'Todo el grupo') + '</span></div>'
+      + '<h3 style="font-size:15px; margin:6px 0 2px;">' + escFam(n.titulo) + '</h3>'
+      + (n.fecha ? '<p style="font-size:13px; margin:0;">📅 ' + escFam(fechaFam(n.fecha)) + (n.hora ? ' · 🕐 ' + escFam(String(n.hora).slice(0, 5)) : '') + '</p>' : '')
+      + (n.lugar ? '<p style="font-size:13px; margin:0;">📍 ' + escFam(n.lugar) + '</p>' : '')
+      + (n.fecha_limite_confirmacion ? '<p style="font-size:13px; margin:0;">⏳ Confirmar antes del ' + escFam(fechaFam(n.fecha_limite_confirmacion)) + '</p>' : '')
+      + (n.mensaje ? '<p style="font-size:14px; margin:6px 0 0; white-space:pre-wrap;">' + escFam(n.mensaje) + '</p>' : '') + '</article>';
+  }
 
+  // Única: al aprobarla cobran todos los destinatarios. Con frecuencia: cobra quien la haga, una vez por periodo.
+  // «aprobadas» guarda 'persona' o 'persona|periodo', igual que aprobar_mision en Supabase
+  function esRepetible(m){ return !!m.frecuencia && m.frecuencia!=='unica'; }
+  function etiquetaFrecuencia(m){
+    if(m.frecuencia==='diaria') return '🔁 Cada día';
+    if(m.frecuencia==='semanal') return '🔁 Cada semana';
+    if(m.frecuencia==='cada_n_dias') return '🔁 Cada '+m.cada_dias+' día'+(m.cada_dias===1?'':'s');
+    return '';
+  }
+  function marcaPeriodo(m){
+    if(!esRepetible(m)) return '';
+    var hoy=fechaMadrid(new Date()), DIA=864e5;
+    if(m.frecuencia==='diaria') return '|'+hoy;
+    var h=Date.parse(hoy+'T00:00:00Z');
+    if(m.frecuencia==='semanal'){ // semana ISO: la del jueves
+      var j=new Date(h); j.setUTCDate(j.getUTCDate()+3-(j.getUTCDay()+6)%7);
+      var sem=1+Math.floor((j-Date.UTC(j.getUTCFullYear(),0,1))/(7*DIA));
+      return '|'+j.getUTCFullYear()+'-S'+String(sem).padStart(2,'0');
+    }
+    var ini=Date.parse(fechaMadrid(m.creada?new Date(m.creada):new Date())+'T00:00:00Z');
+    return '|P'+Math.floor((h-ini)/DIA/m.cada_dias);
+  }
+  function fechaMadrid(d){ return d.toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}); }
+
+  function iniciarFamilia(nombre) {
+    const e = escFam, fecha = fechaFam, vacio = vacioFam;
     root.innerHTML = '<header class="header"><div class="logo"><div class="logo-icon">🍃</div><span>ScoutPath</span><span class="logo-sub">FAMILIAS</span></div>'
       + '<div class="header-right"><button type="button" class="btn-secondary" id="fam-salir">Cerrar sesión</button></div></header>'
       + '<main class="main-panel" style="max-width:860px; margin:0 auto;"><h1 class="page-title">Hola, ' + e(nombre) + '</h1>'
@@ -1306,32 +1401,31 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       + '<div class="field"><label for="fam-codigo">Código de familia</label><input id="fam-codigo" required autocomplete="off" placeholder="XXXX-XXXX"></div>'
       + '<button type="submit" class="btn-primary">Añadir</button><p id="fam-msg" role="status" style="font-size:13px; font-weight:700; margin:10px 0 0;"></p></form></main>';
 
-    const GRUPO = { castores:'Madriguera', lobatos:'Seisena', scouts:'Patrulla', pioneros:'Equipo', rutas:'Equipo' };
     function htmlProgresosFam(progresos) {
-      return Object.keys(VIENTO).map(v => {
+      return Object.keys(VIENTO_FAM).map(v => {
         const p = (progresos || {})[v];
         if (!p || !((p.o || []).some(x => x > 0) || p.como || p.mejorar)) return '';
-        return '<div style="border-top:1px solid var(--gris-100); padding:8px 0; font-size:14px;"><b>' + VIENTO[v] + '</b>'
-          + OBJETIVOS[v].map((o, i) => ' · ' + o + ': ' + (ESTADO[(p.o || [])[i]] || ESTADO[0])).join('')
+        return '<div style="border-top:1px solid var(--gris-100); padding:8px 0; font-size:14px;"><b>' + VIENTO_FAM[v] + '</b>'
+          + OBJETIVOS_FAM[v].map((o, i) => ' · ' + o + ': ' + (ESTADO_FAM[(p.o || [])[i]] || ESTADO_FAM[0])).join('')
           + (p.como ? '<br><b>Cómo se encuentra:</b> ' + e(p.como) : '') + (p.mejorar ? '<br><b>Cómo podría mejorarlo:</b> ' + e(p.mejorar) : '') + '</div>';
       }).join('') || vacio('Aún no hay progresos anotados.');
     }
     function htmlHijo(h) {
       const ins = Array.isArray(h.insignias) ? h.insignias : [];
-      const vientos = Object.keys(VIENTO).filter(v => ins.includes('viento:' + v));
+      const vientos = Object.keys(VIENTO_FAM).filter(v => ins.includes('viento:' + v));
       const puntos = h.puntos || {}, misiones = h.misiones || [];
       const foto = /^data:image\//.test(h.foto || '') ? '<img src="' + e(h.foto) + '" alt="" style="width:56px; height:56px; border-radius:50%; object-fit:cover; margin-right:12px;">' : '';
-      const cab = '<section class="card"><div class="card-header"><div style="display:flex; align-items:center;">' + foto + '<h2 class="card-title">' + e(h.nombre) + '</h2></div><span class="tag">' + e(RAMA[h.rama] || h.rama) + '</span></div>';
+      const cab = '<section class="card"><div class="card-header"><div style="display:flex; align-items:center;">' + foto + '<h2 class="card-title">' + e(h.nombre) + '</h2></div><span class="tag">' + e(RAMA_FAM[h.rama] || h.rama) + '</span></div>';
       if (!h.insignias) return cab + vacio('Su ficha no está disponible ahora mismo.') + '</section>';
-      const grupo = String(h.patrulla || '').replace(/^p(\d+)$/, (GRUPO[h.rama] || 'Patrulla') + ' $1');
+      const grupo = String(h.patrulla || '').replace(/^p(\d+)$/, (GRUPO_FAM[h.rama] || 'Patrulla') + ' $1');
       return cab
         + '<p style="font-size:14px; margin:0 0 6px;"><b>Contacto guardado:</b> ' + e(h.contacto || 'sin rellenar') + '</p>'
-        + (grupo ? '<p style="font-size:14px; margin:0 0 6px;"><b>' + (GRUPO[h.rama] || 'Patrulla') + ':</b> ' + e(grupo) + '</p>' : '')
+        + (grupo ? '<p style="font-size:14px; margin:0 0 6px;"><b>' + (GRUPO_FAM[h.rama] || 'Patrulla') + ':</b> ' + e(grupo) + '</p>' : '')
         + '<p style="font-size:14px; margin:0 0 6px;"><b>Responsable de seguimiento:</b> ' + e(h.responsable || 'sin asignar todavía') + '</p>'
         + '<p style="font-size:14px; margin:0;"><b>Rosa de los vientos:</b> ' + vientos.length + ' de 6'
-        + (vientos.length ? ' · ' + vientos.map(v => '🏅 ' + VIENTO[v]).join(' · ') : '')
+        + (vientos.length ? ' · ' + vientos.map(v => '🏅 ' + VIENTO_FAM[v]).join(' · ') : '')
         + (ins.includes('rosa') ? ' · 🌟 Paso de rama' : '') + '</p>'
-        + '<p style="font-size:14px; margin:6px 0 0;"><b>Puntos:</b> ' + Object.keys(PUNTOS).map(k => PUNTOS[k] + ' ' + (Number(puntos[k]) || 0)).join(' · ') + '</p>'
+        + '<p style="font-size:14px; margin:6px 0 0;"><b>Puntos:</b> ' + Object.keys(PUNTOS_FAM).map(k => PUNTOS_FAM[k] + ' ' + (Number(puntos[k]) || 0)).join(' · ') + '</p>'
         + '<h3 style="font-size:15px; margin:14px 0 4px;">🧭 Progresos</h3>' + htmlProgresosFam(h.progresos)
         + '<h3 style="font-size:15px; margin:14px 0 4px;">🎯 Misiones</h3>'
         + (misiones.map(m => '<div style="border-top:1px solid var(--gris-100); padding:8px 0; font-size:14px;"><b>' + e(m.titulo) + '</b> · ' + (m.veces > 1 ? '✅ Conseguida ' + Number(m.veces) + ' veces' : m.veces ? '✅ Conseguida' : 'En marcha')
@@ -1342,17 +1436,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       if (!grupos.length) return '';
       return '<section class="card"><h2 class="card-title">💬 Grupos de familias</h2><div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">'
         + grupos.map(g => '<button type="button" class="btn-primary" data-fam-chat="' + e(g.id) + '" data-rama="' + e(g.rama_id || '') + '">'
-          + e(g.rama_id ? (RAMA[g.rama_id] || g.rama_id) : '👨‍👩‍👧 Todo el grupo') + '</button>').join('') + '</div></section>';
-    }
-    function htmlNota(n) {
-      const d = String(n.destino || '');
-      const rama = n.rama || (d.startsWith('rama:') ? d.slice(5) : '');
-      return '<article style="border-top:1px solid var(--gris-100); padding:12px 0;"><div><span class="tag">' + e(TIPO[n.tipo] || n.tipo) + '</span> <span class="tag">' + e(rama ? (RAMA[rama] || rama) : 'Todo el grupo') + '</span></div>'
-        + '<h3 style="font-size:15px; margin:6px 0 2px;">' + e(n.titulo) + '</h3>'
-        + (n.fecha ? '<p style="font-size:13px; margin:0;">📅 ' + e(fecha(n.fecha)) + (n.hora ? ' · 🕐 ' + e(String(n.hora).slice(0, 5)) : '') + '</p>' : '')
-        + (n.lugar ? '<p style="font-size:13px; margin:0;">📍 ' + e(n.lugar) + '</p>' : '')
-        + (n.fecha_limite_confirmacion ? '<p style="font-size:13px; margin:0;">⏳ Confirmar antes del ' + e(fecha(n.fecha_limite_confirmacion)) + '</p>' : '')
-        + (n.mensaje ? '<p style="font-size:14px; margin:6px 0 0; white-space:pre-wrap;">' + e(n.mensaje) + '</p>' : '') + '</article>';
+          + e(g.rama_id ? (RAMA_FAM[g.rama_id] || g.rama_id) : '👨‍👩‍👧 Todo el grupo') + '</button>').join('') + '</div></section>';
     }
     async function cargar() {
       const caja = document.getElementById('fam-contenido');
@@ -1384,8 +1468,8 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       const citas = notas.filter(n => n.fecha && n.fecha >= hoy).sort((a, b) => cita(a).localeCompare(cita(b)));
       const avisos = notas.filter(n => !n.fecha).slice(0, 20);
       caja.innerHTML = hijos.map(htmlHijo).join('') + htmlGrupos(grupos)
-        + '<section class="card"><h2 class="card-title">📅 Próximas fechas</h2>' + (citas.map(htmlNota).join('') || vacio('No hay fechas próximas.')) + '</section>'
-        + '<section class="card"><h2 class="card-title">🔔 Avisos</h2>' + (avisos.map(htmlNota).join('') || vacio('No hay avisos.')) + '</section>';
+        + '<section class="card"><h2 class="card-title">📅 Próximas fechas</h2>' + (citas.map(htmlNotaFam).join('') || vacio('No hay fechas próximas.')) + '</section>'
+        + '<section class="card"><h2 class="card-title">🔔 Avisos</h2>' + (avisos.map(htmlNotaFam).join('') || vacio('No hay avisos.')) + '</section>';
     }
 
     // Chat del grupo de familias elegido
@@ -1433,7 +1517,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       chat.canal = db.channel('familia-' + id)
         .on('postgres_changes', { event:'INSERT', schema:'public', table:'mensajes', filter:'chat_id=eq.' + id }, cargarMensajesFam)
         .subscribe();
-      document.getElementById('fam-chat-t').textContent = '💬 ' + (rama ? 'Familias de ' + (RAMA[rama] || rama) : 'Familias de todo el grupo');
+      document.getElementById('fam-chat-t').textContent = '💬 ' + (rama ? 'Familias de ' + (RAMA_FAM[rama] || rama) : 'Familias de todo el grupo');
       document.getElementById('fam-chat-quien').textContent = rama
         ? 'Lo leen las familias de la rama, sus responsables y Jefatura.'
         : 'Lo leen todas las familias, Relaciones externas y Jefatura.';
@@ -1491,6 +1575,222 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     cargar();
   }
 
+  // ==========================================
+  // EDUCANDOS: pantalla propia, separada de la app del Kraal.
+  // El servidor filtra: su ficha, su carta, sus misiones, los avisos marcados para
+  // educandos, sus compañeros (nombre, foto, patrulla y cargo), los nombres de sus
+  // responsables y el chat de su rama.
+  // ==========================================
+  function iniciarEducando(miId, nombre) {
+    const TABS = [['patrulla', '⛺ Mi patrulla'], ['misiones', '🎯 Misiones'], ['progresos', '🧭 Progresos'], ['avisos', '🔔 Avisos'], ['chat', '💬 Chat']];
+    const COLOR = { siroco:'#16A34A', garbino:'#2563EB', poniente:'#EA580C', levante:'#DB2777', mistral:'#7C3AED', gregal:'#B45309' };
+    const e = escFam, fecha = fechaFam, vacio = vacioFam;
+    const $ = id => document.getElementById(id);
+    let tab = 'patrulla', datos = null;
+    let chat = null; // {id, mensajes, nombres, canal}
+
+    root.innerHTML = '<header class="header"><div class="logo"><div class="logo-icon">🍃</div><span>ScoutPath</span></div>'
+      + '<div class="header-right"><button type="button" class="btn-secondary" id="edu-salir">Cerrar sesión</button></div></header>'
+      + '<main class="main-panel ew" id="edu-main" style="max-width:760px; margin:0 auto;"><div id="edu-cab"><h1 class="page-title">Hola, ' + e(nombre) + '</h1></div>'
+      + '<nav class="ew-tabs" id="edu-tabs" aria-label="Secciones">' + TABS.map(t => '<button type="button" class="ew-tab" data-edu-tab="' + t[0] + '">' + t[1] + '</button>').join('') + '</nav>'
+      + '<div id="edu-panel"><div class="card">' + vacio('Cargando…') + '</div></div>'
+      + '<section id="edu-chat" class="card" style="display:none;"><p class="msg-vacio" style="padding:0 0 10px;">Lo leen tus compañeros de rama, sus responsables y Jefatura.</p>'
+      + '<div class="zona-chat-box"><div class="msg-hist" id="edu-hist"></div><form id="edu-chat-form" class="msg-form"><input id="edu-texto" style="min-width:0;" aria-label="Mensaje" placeholder="Escribe un mensaje…" maxlength="2000" autocomplete="off" required><button type="submit" class="btn-primary">Enviar</button></form></div>'
+      + '<p id="edu-chat-error" role="alert" style="font-size:13px; font-weight:700; color:var(--rojo); margin:8px 0 0;"></p></section></main>';
+
+    const avatar = (f, px) => /^data:image\//.test(f || '')
+      ? '<img src="' + e(f) + '" alt="" style="width:' + px + 'px; height:' + px + 'px; border-radius:50%; object-fit:cover; flex:none;">'
+      : '<span aria-hidden="true" style="width:' + px + 'px; height:' + px + 'px; border-radius:50%; background:var(--azul-100); display:inline-flex; align-items:center; justify-content:center; flex:none; font-size:' + Math.round(px / 2) + 'px;">🙂</span>';
+    const nombrePatrulla = p => String(p || '').replace(/^p(\d+)$/, (GRUPO_FAM[datos.ficha.rama] || 'Patrulla') + ' $1');
+
+    function htmlCabecera() {
+      const f = datos.ficha, yo = datos.companeros.find(c => c.id === f.id) || {}, pat = nombrePatrulla(yo.patrulla);
+      if (tab === 'patrulla') {
+        const r = RAMAS.find(x => x.id === f.rama) || {}, n = datos.companeros.filter(c => !yo.grupo || c.grupo === yo.grupo).length;
+        return '<div class="ew-banner edu-banner"><span class="ew-ico" aria-hidden="true">' + (r.icon || '⛺') + '</span><div><h1 class="ew-titulo">' + e(pat || r.nombre) + '</h1><div class="ew-sub">' + (pat ? e(r.nombre) + ' · ' : '') + n + ' integrante' + (n === 1 ? '' : 's') + '</div></div></div>';
+      }
+      return '<section class="card" style="display:flex; align-items:center; gap:14px;">' + avatar(f.foto, 64)
+        + '<div><h1 class="page-title" style="margin:0;">Hola, ' + e(f.nombre) + '</h1><span class="tag">' + e(RAMA_FAM[f.rama] || f.rama) + '</span>' + (pat ? ' <span class="tag">' + e(pat) + '</span>' : '') + '</div></section>';
+    }
+    // «aprobadas» guarda «e:<id>» o, si la misión se repite, «e:<id>|<periodo>»
+    function htmlMisiones(soloPatrulla) {
+      const clave = 'e:' + datos.ficha.id, hoy = fechaMadrid(new Date());
+      const lista = datos.misiones.filter(m => !soloPatrulla || m.alcance_tipo === 'patrulla').map(m => {
+        const mias = (m.aprobadas || []).filter(x => x === clave || x.startsWith(clave + '|'));
+        return { m: m, veces: mias.length, hecha: mias.includes(clave + marcaPeriodo(m)), pasada: !!m.fecha_fin && m.fecha_fin < hoy };
+      });
+      const fila = x => {
+        const premio = Object.keys(PUNTOS_FAM).filter(k => x.m['puntos_' + k] > 0).map(k => '+' + Number(x.m['puntos_' + k]) + ' ' + PUNTOS_FAM[k]).join(' · ');
+        return '<article style="border-top:1px solid var(--gris-100); padding:12px 0;"><h3 style="font-size:16px; margin:0;">' + (x.hecha ? '✅ ' : '') + e(x.m.titulo) + '</h3>'
+          + (x.m.descripcion ? '<p style="font-size:14px; margin:4px 0; white-space:pre-wrap;">' + e(x.m.descripcion) + '</p>' : '')
+          + '<p style="font-size:13px; margin:4px 0 0; color:var(--gris-700);">' + [etiquetaFrecuencia(x.m), x.m.fecha_fin && '📅 Hasta el ' + e(fecha(x.m.fecha_fin)), premio, x.veces > 1 && 'Conseguida ' + x.veces + ' veces'].filter(Boolean).join(' · ') + '</p></article>';
+      };
+      const activas = lista.filter(x => !x.hecha && !x.pasada), hechas = lista.filter(x => x.hecha || (x.pasada && x.veces));
+      if (soloPatrulla) return '<section class="card"><h2 class="card-title" style="margin-bottom:10px;">🎯 Misiones de la patrulla</h2>' + (activas.map(fila).join('') || vacio('No hay misiones pendientes para la patrulla.')) + '</section>';
+      return '<section class="card"><h2 class="card-title">🎯 Por hacer</h2><p class="msg-vacio" style="padding:4px 0 10px;">Cuando termines una, díselo a tu responsable: es quien la da por conseguida.</p>'
+        + (activas.map(fila).join('') || vacio('No tienes misiones pendientes.')) + '</section>'
+        + (hechas.length ? '<section class="card"><h2 class="card-title" style="margin-bottom:10px;">✅ Conseguidas</h2>' + hechas.map(fila).join('') + '</section>' : '');
+    }
+    function htmlProgresos() {
+      const ins = datos.carta.insignias || [], puntos = datos.carta.puntos || {};
+      return '<section class="card"><h2 class="card-title">🧭 Rosa de los vientos</h2><p class="msg-vacio" style="padding:4px 0 10px;">Con los tres objetivos de un viento consigues su insignia. Llevas '
+        + Object.keys(VIENTO_FAM).filter(v => ins.includes('viento:' + v)).length + ' de 6.' + (ins.includes('rosa') ? ' 🌟 ¡Has dado el paso de rama!' : '') + '</p>'
+        + Object.keys(VIENTO_FAM).map(v => {
+          const p = datos.progresos[v] || {}, o = p.o || [];
+          return '<article style="border-left:5px solid ' + COLOR[v] + '; padding:4px 0 4px 12px; margin:0 0 14px;"><h3 style="font-size:16px; margin:0; color:' + COLOR[v] + ';">' + (ins.includes('viento:' + v) ? '🏅 ' : '') + VIENTO_FAM[v] + '</h3>'
+            + OBJETIVOS_FAM[v].map((t, i) => '<div style="display:flex; justify-content:space-between; gap:10px; font-size:14px; padding:3px 0;"><span>' + t + '</span><b style="color:' + (o[i] ? COLOR[v] : 'var(--gris-500)') + ';">' + (o[i] === 2 ? '✓ ' : '') + (ESTADO_FAM[o[i]] || ESTADO_FAM[0]) + '</b></div>').join('')
+            + (p.como ? '<p style="font-size:14px; margin:4px 0 0;"><b>Cómo me encuentro:</b> ' + e(p.como) + '</p>' : '') + (p.mejorar ? '<p style="font-size:14px; margin:4px 0 0;"><b>Cómo podría mejorarlo:</b> ' + e(p.mejorar) + '</p>' : '') + '</article>';
+        }).join('') + '</section>'
+        + '<section class="card"><h2 class="card-title" style="margin-bottom:10px;">⭐ Mis puntos</h2><div style="display:flex; flex-wrap:wrap; gap:8px;">'
+        + Object.keys(PUNTOS_FAM).map(k => '<span class="tag">' + PUNTOS_FAM[k] + ': ' + (Number(puntos[k]) || 0) + '</span>').join('') + '</div></section>';
+    }
+    function htmlAvisos() {
+      const hoy = fechaMadrid(new Date()), cita = n => n.fecha + ' ' + (n.hora || '');
+      const citas = datos.notas.filter(n => n.fecha && n.fecha >= hoy).sort((a, b) => cita(a).localeCompare(cita(b)));
+      return '<section class="card"><h2 class="card-title">📅 Próximas fechas</h2>' + (citas.map(htmlNotaFam).join('') || vacio('No hay fechas próximas.')) + '</section>'
+        + '<section class="card"><h2 class="card-title">🔔 Avisos</h2>' + (datos.notas.filter(n => !n.fecha).slice(0, 20).map(htmlNotaFam).join('') || vacio('No hay avisos.')) + '</section>';
+    }
+    // Su patrulla en grande, con las mismas cartas del Kraal pero sin puntos, y debajo la rama en pequeño
+    function htmlPatrulla() {
+      const f = datos.ficha, orden = CARGOS_PATRULLA.map(c => c.id), grupoRama = GRUPOS_RAMA[f.rama] || { etq: 'Patrullas' };
+      const cargosDe = c => CARGOS_PATRULLA.filter(x => (c.cargos || []).includes(x.id));
+      const puesto = c => { const x = cargosDe(c)[0]; return x ? orden.indexOf(x.id) : orden.length; };
+      const ordenar = gente => gente.sort((a, b) => puesto(a) - puesto(b) || a.nombre.localeCompare(b.nombre, 'es'));
+      const carta = (c, i) => '<div class="fifa-wrap' + (puesto(c) === 0 ? ' guia' : '') + '" style="--i:' + i + ';"><div class="fifa edu-carta' + (c.id === f.id ? ' yo' : '') + '" data-rama="' + e(f.rama) + '">'
+        + '<div class="fifa-foto">' + (/^data:image\//.test(c.foto || '') ? '<img src="' + e(c.foto) + '" alt="">' : AVATAR_SVG) + '</div><div class="fifa-nombre">' + e(c.nombre) + '</div>' + (c.id === f.id ? '<small>Tú</small>' : '') + '</div>'
+        + '<div class="fifa-rol">' + e(cargosDe(c).map(x => x.nombre).join(' · ')) + '</div></div>';
+      const slot = c => '<div class="slot lleno' + (puesto(c) === 0 ? ' guia' : '') + '"><span class="slot-cargo">' + e(cargosDe(c).map(x => x.abrev).join(' · ')) + '</span><span class="slot-nombre">' + e(c.nombre) + '</span></div>';
+      const subgrupo = (titulo, gente, mia) => '<div class="rm-sub' + (mia ? ' mia' : '') + '"><div class="rm-sub-nombre">' + e(titulo) + '</div>'
+        + ordenar(gente).filter(c => puesto(c) === 0).map(slot).join('') + '<div class="rm-slots">' + gente.filter(c => puesto(c) !== 0).map(slot).join('') + '</div></div>';
+
+      const mia = (datos.companeros.find(c => c.id === f.id) || {}).grupo;
+      const grupos = [...new Set(datos.companeros.map(c => c.grupo).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
+      const sueltos = datos.companeros.filter(c => !c.grupo), rama = RAMAS.find(x => x.id === f.rama) || {};
+      return (mia ? '<div class="campo-scout edu-campo">' + ordenar(datos.companeros.filter(c => c.grupo === mia)).map(carta).join('') + '</div>' + htmlMisiones(true)
+          : '<div class="card">' + vacio('Todavía no tienes ' + (GRUPO_FAM[f.rama] || 'patrulla').toLowerCase() + '. Mientras tanto, esta es tu rama.') + '</div>')
+        + '<div class="campo-scout edu-rama"><section class="rm-col" data-rama="' + e(f.rama) + '"><div class="rm-titulo">' + e(rama.nombre) + '</div>'
+        + '<div class="rm-principal"><span class="rm-ico" aria-hidden="true">' + rama.icon + '</span><span class="rm-nombres"><small>Responsables</small>' + (datos.responsables.map(r => '<span>' + e(r.nombre) + (r.es_coord ? ' · coordina' : '') + '</span>').join('') || '<span>Sin asignar</span>') + '</span></div>'
+        + '<div class="rm-grupos"><div class="rm-etq">' + e(grupoRama.etq) + '</div><div class="rm-grid">'
+        + grupos.map(g => { const gente = datos.companeros.filter(c => c.grupo === g); return subgrupo(nombrePatrulla(gente[0].patrulla), gente, g === mia); }).join('')
+        + (sueltos.length ? subgrupo('Sin grupo', sueltos, false) : '') + '</div></div></section></div>';
+    }
+
+    function pintar() {
+      document.querySelectorAll('[data-edu-tab]').forEach(b => {
+        const activa = b.dataset.eduTab === tab;
+        b.classList.toggle('active', activa);
+        if (activa) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+      });
+      $('edu-chat').style.display = datos && tab === 'chat' ? 'block' : 'none';
+      if (!datos) return;
+      $('edu-main').dataset.rama = datos.ficha.rama; // los colores de su rama
+      $('edu-cab').innerHTML = htmlCabecera();
+      $('edu-panel').innerHTML = { patrulla: htmlPatrulla, misiones: () => htmlMisiones(false), progresos: htmlProgresos, avisos: htmlAvisos, chat: () => '' }[tab]();
+    }
+    async function cargar() {
+      const r = await Promise.all([
+        db.from('educandos').select('id,nombre,rama,foto').eq('usuario_id', miId).maybeSingle(),
+        db.from('educandos_privado').select('progresos').maybeSingle(),
+        db.from('perfiles').select('puntos,insignias').maybeSingle(),
+        db.from('misiones').select('*').order('fecha_fin'),
+        db.from('notas').select('id,tipo,titulo,mensaje,destino,rama,lugar,fecha,hora,creada').order('creada', { ascending: false }),
+        db.rpc('mis_companeros'),
+        db.rpc('mis_responsables')
+      ]);
+      if (!$('edu-panel')) return; // ha cerrado sesión mientras cargaba
+      const fallo = r.find(x => x.error);
+      if (fallo || !r[0].data) {
+        if (fallo) console.error('Error al cargar la pantalla del educando:', fallo.error);
+        if (fallo && datos) return; // se queda lo que ya se veía
+        datos = null; cerrarChat(); pintar();
+        $('edu-panel').innerHTML = '<div class="card">' + vacio(fallo ? 'No se han podido cargar tus datos. Comprueba la conexión y vuelve a abrir la página.'
+          : 'Tu cuenta no está unida a ninguna ficha. Habla con tu responsable.') + '</div>';
+        return;
+      }
+      datos = { ficha: r[0].data, progresos: (r[1].data || {}).progresos || {}, carta: r[2].data || {}, misiones: r[3].data, notas: r[4].data, companeros: r[5].data || [], responsables: r[6].data || [] };
+      pintar();
+    }
+
+    // Chat de la rama: el mismo «Resp. + educandos» que abren los responsables en su espacio
+    function pintarChat() {
+      const caja = $('edu-hist');
+      caja.innerHTML = chat.mensajes.map(m => {
+        const mio = m.emisor_id === miId, quien = chat.nombres[m.emisor_id];
+        return '<div class="msg-burbuja' + (mio ? ' mio' : '') + '">' + (mio ? '' : '<div class="msg-meta"><b>' + e(quien ? quien.nombre_pedagogico : 'Alguien') + '</b>' + (quien && quien.rol !== 'educando' ? ' · responsable' : '') + '</div>')
+          + '<div class="msg-texto">' + e(m.texto) + '</div><div class="msg-hora">' + e(new Date(m.creado_en).toLocaleString('es-ES', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })) + '</div></div>';
+      }).join('') || vacio('Aún no hay mensajes. ¡Escribe el primero!');
+      caja.scrollTop = caja.scrollHeight;
+    }
+    async function cargarMensajes() {
+      const este = chat;
+      if (!este) return;
+      const [rM, rN] = await Promise.all([
+        db.from('mensajes').select('id,emisor_id,texto,creado_en').eq('chat_id', este.id).order('creado_en', { ascending: false }).limit(200),
+        db.from('usuarios_perfiles').select('id,nombre_pedagogico,rol')
+      ]);
+      if (chat !== este) return;
+      if (rM.error) {
+        console.error('Error al cargar los mensajes:', rM.error);
+        $('edu-hist').innerHTML = vacio('No se han podido cargar los mensajes.');
+        return;
+      }
+      (rN.data || []).forEach(u => { este.nombres[u.id] = u; });
+      este.mensajes = rM.data.reverse();
+      pintarChat();
+    }
+    function cerrarChat() {
+      if (chat) db.removeChannel(chat.canal);
+      chat = null;
+    }
+    let abriendo = false;
+    async function abrirChat() {
+      if (chat || abriendo || !datos) return;
+      abriendo = true;
+      $('edu-hist').innerHTML = vacio('Cargando…');
+      const rama = datos.ficha.rama;
+      const r = await db.rpc('abrir_chat_zona', { p_zona: 'coord_' + rama + ':educandos', p_nombre: (RAMA_FAM[rama] || rama) + ' · Educandos' });
+      abriendo = false;
+      if (r.error) {
+        console.error('Error al abrir el chat:', r.error);
+        $('edu-hist').innerHTML = vacio('No se ha podido abrir el chat. Vuelve a pulsar «Chat».');
+        return;
+      }
+      const id = r.data;
+      chat = { id: id, mensajes: [], nombres: {}, canal: null };
+      chat.canal = db.channel('educando-' + id)
+        .on('postgres_changes', { event:'INSERT', schema:'public', table:'mensajes', filter:'chat_id=eq.' + id }, cargarMensajes)
+        .subscribe();
+      cargarMensajes();
+    }
+
+    $('edu-tabs').addEventListener('click', ev => {
+      const b = ev.target.closest('[data-edu-tab]');
+      if (!b) return;
+      tab = b.dataset.eduTab;
+      pintar();
+      if (tab === 'chat') { if (chat) pintarChat(); else abrirChat(); }
+    });
+    $('edu-chat-form').addEventListener('submit', async ev => {
+      ev.preventDefault();
+      const campo = $('edu-texto'), btn = ev.target.querySelector('button'), texto = campo.value.trim();
+      if (!texto || !chat || btn.disabled) return;
+      btn.disabled = true;
+      const r = await db.from('mensajes').insert({ chat_id: chat.id, emisor_id: miId, texto: texto });
+      btn.disabled = false;
+      $('edu-chat-error').textContent = r.error ? 'No se pudo enviar. Inténtalo de nuevo.' : '';
+      if (r.error) { console.error('Error al enviar el mensaje:', r.error); return; }
+      campo.value = '';
+      cargarMensajes();
+    });
+    $('edu-salir').addEventListener('click', async () => {
+      await db.auth.signOut();
+      location.reload();
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { cargar(); cargarMensajes(); } });
+    pintar();
+    cargar();
+  }
+
            db.auth.onAuthStateChange((event, session) => {
     if (event === 'SIGNED_IN') {
       if (window.registrando || window.appIniciada) return;
@@ -1539,14 +1839,6 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       return vieja;
     }
     var CURSOS=['2025-2026','2026-2027'];
-    var RAMAS=[
-      {id:'castores',nombre:'Castores',icon:'🦫',edad:'6-8 años',color:'#F09A22'},
-      {id:'lobatos',nombre:'Lobatos',icon:'🐺',edad:'8-11 años',color:'#F2C20E'},
-      {id:'scouts',nombre:'Rangers',icon:'🧭',edad:'11-14 años',color:'#2098D0'},
-      {id:'pioneros',nombre:'Pioneros',icon:'🏕️',edad:'14-17 años',color:'#D80820'},
-      {id:'rutas',nombre:'Rutas',icon:'🥾',edad:'17-21 años',color:'#089030'}
-
-    ];
     var VISTAS=[
       {id:'corcho',icon:'🏠',txt:'Grupo XXIII'},{id:'kraal',icon:'🧑‍🤝‍🧑',txt:'Kraal'}, {id:'ramas',icon:'🌿',txt:'Ramas'}, {id:'biblioteca',icon:'📚',txt:'Biblioteca'}, {id:'educandos',icon:'👥',txt:'Educandos'},{id:'viejoslobos',icon:'🐺',txt:'Viejos Lobos'}
       , {id:'padres',icon:'👨‍👩‍👧',txt:'Padres'}, 
@@ -1612,23 +1904,6 @@ S.eventos=S.eventos||EVENTOS; S.comisiones=S.comisiones||COMISIONES; S.tareas=S.
 EVENTOS=S.eventos; COMISIONES=S.comisiones;
 var slotSel=null;
 var patSel=null;
-var CARGOS_PATRULLA=[
-  {id:'guia',nombre:'Guía',abrev:'GUÍA'},
-  {id:'secretario',nombre:'Secretario',abrev:'SEC'},
-  {id:'subguia',nombre:'Subguía',abrev:'S.G'},
-  {id:'tesorero',nombre:'Tesorero',abrev:'TES'},
-  {id:'intendente',nombre:'Intendente',abrev:'INT'},
-  {id:'cocinero',nombre:'Cocinero',abrev:'COC'},
-  {id:'reportero',nombre:'Reportero',abrev:'REP'},
-  {id:'sanitario',nombre:'Sanitario',abrev:'SAN'}
-];
-var GRUPOS_RAMA={
-  castores:{etq:'Pequeños grupos', prefijo:'Madriguera', icono:'🦫', n:3},
-  lobatos:{etq:'Pequeños grupos', prefijo:'Seisena', icono:'🐺', n:3},
-  scouts:{etq:'Patrullas Rangers', prefijo:'Patrulla', icono:'🧭', n:4},
-  pioneros:{etq:'Equipos Pioneros', prefijo:'Equipo', icono:'🏕️', n:4},
-  rutas:{etq:'Equipos Rutas', prefijo:'Equipo', icono:'🥾', n:1}
-};
 function patrullasDe(rid){
   var g=GRUPOS_RAMA[rid]||{prefijo:'Patrulla',icono:'🧭',n:4};
   var lista=S.patrullas[rid]=S.patrullas[rid]||[];
@@ -1688,7 +1963,6 @@ var TABS_EV=[{id:'resumen',txt:'🗺️ Resumen'},{id:'equipo',txt:'👥 Equipo'
     var ABREV_RAMA={castores:'CAS',lobatos:'LOB',scouts:'RNG',pioneros:'PIO',rutas:'RUT'};
     var ABREV_CARGO={jefatura:'JEF',secretaria:'SEC',tesoreria:'TES',ap:'AP',af:'AF',imagen:'IMG',intendencia:'INT',relaciones:'REL'};
     var perfilKey='', tabPerfil='grafico';
-    var AVATAR_SVG='<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" fill="#D9CDB4"/><circle cx="50" cy="38" r="18" fill="#8B7355"/><path d="M14 100C14 72 32 62 50 62C68 62 86 72 86 100Z" fill="#8B7355"/><path d="M38 63L50 82L62 63Z" fill="#1E40AF"/><path d="M44 63L50 72L56 63Z" fill="#F5C518"/></svg>';
 
     var modalRoot=document.createElement('div');
     var toastRoot=document.createElement('div');
@@ -1704,7 +1978,7 @@ var TABS_EV=[{id:'resumen',txt:'🗺️ Resumen'},{id:'equipo',txt:'👥 Equipo'
         id:n.id, tipo:n.tipo, titulo:n.titulo, mensaje:n.mensaje||'', destino:n.destino,
         lugar:n.lugar||'', fecha:n.fecha||null, hora:n.hora||null,
         autor:n.autor, apuntados:n.apuntados||[], creada:n.creada||null,
-        ver_padres:!!n.verPadres, ver_lobos:!!n.verLobos,
+        ver_padres:!!n.verPadres, ver_lobos:!!n.verLobos, ver_educandos:!!n.verEducandos,
         fecha_limite_confirmacion: n.fecha_limite_confirmacion || null, // <--- NUEVO
         rama: n.rama || null // <--- NUEVO
       };
@@ -1714,7 +1988,7 @@ var TABS_EV=[{id:'resumen',txt:'🗺️ Resumen'},{id:'equipo',txt:'👥 Equipo'
         id:r.id, tipo:r.tipo, titulo:r.titulo, mensaje:r.mensaje||'', destino:r.destino,
         lugar:r.lugar||'', fecha:r.fecha||'', hora:r.hora?String(r.hora).slice(0,5):'',
         autor:r.autor, apuntados:r.apuntados||[], creada:r.creada||'',
-        verPadres:!!r.ver_padres, verLobos:!!r.ver_lobos,
+        verPadres:!!r.ver_padres, verLobos:!!r.ver_lobos, verEducandos:!!r.ver_educandos,
         fecha_limite_confirmacion: r.fecha_limite_confirmacion || '', // <--- NUEVO
         rama: r.rama || '' // <--- NUEVO
       };
@@ -1747,7 +2021,7 @@ function educandosPrivadoAFilas(){
   return S.educandos.filter(function(e){ return veCompleto(e) && (e.contacto || S.progresos[e.id] || NUBE.educandos_privado[e.id]); })
     .map(function(e){ return {educando_id:e.id, contacto:e.contacto||'', progresos:S.progresos[e.id]||{}}; });
 }
-function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contacto:'', responsable:r.responsable||'', foto:r.foto||''}; }
+function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contacto:'', responsable:r.responsable||'', foto:r.foto||'', conCuenta:!!r.usuario_id}; }
     function perfilesAFilas(){
       var ps=S.perfiles||{};
       return Object.keys(ps).map(function(k){
@@ -2216,29 +2490,6 @@ function ramaDeMision(m){
   if(t==='personal'){ var e=S.educandos.find(function(x){return x.id===id.slice(2);}); return e?e.rama:''; }
   return '';
 }
-// Única: al aprobarla cobran todos los destinatarios. Con frecuencia: cobra quien la haga, una vez por periodo.
-// «aprobadas» guarda 'persona' o 'persona|periodo', igual que aprobar_mision en Supabase
-function esRepetible(m){ return !!m.frecuencia && m.frecuencia!=='unica'; }
-function etiquetaFrecuencia(m){
-  if(m.frecuencia==='diaria') return '🔁 Cada día';
-  if(m.frecuencia==='semanal') return '🔁 Cada semana';
-  if(m.frecuencia==='cada_n_dias') return '🔁 Cada '+m.cada_dias+' día'+(m.cada_dias===1?'':'s');
-  return '';
-}
-function marcaPeriodo(m){
-  if(!esRepetible(m)) return '';
-  var hoy=fechaMadrid(new Date()), DIA=864e5;
-  if(m.frecuencia==='diaria') return '|'+hoy;
-  var h=Date.parse(hoy+'T00:00:00Z');
-  if(m.frecuencia==='semanal'){ // semana ISO: la del jueves
-    var j=new Date(h); j.setUTCDate(j.getUTCDate()+3-(j.getUTCDay()+6)%7);
-    var sem=1+Math.floor((j-Date.UTC(j.getUTCFullYear(),0,1))/(7*DIA));
-    return '|'+j.getUTCFullYear()+'-S'+String(sem).padStart(2,'0');
-  }
-  var ini=Date.parse(fechaMadrid(m.creada?new Date(m.creada):new Date())+'T00:00:00Z');
-  return '|P'+Math.floor((h-ini)/DIA/m.cada_dias);
-}
-function fechaMadrid(d){ return d.toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}); }
 function misionHecha(m,k){ return (m.aprobadas||[]).indexOf(k+marcaPeriodo(m))>-1; }
 function pendientesDe(m){
   var marca=marcaPeriodo(m), apr=(m.aprobadas||[]).filter(function(x){ return !marca || x.slice(-marca.length)===marca; });
@@ -2543,6 +2794,8 @@ if(evG){ return {tipo:'evento', nombre:'General · '+evG.nombre, icono:evG.icono
       var c=CARGOS.find(function(x){return x.id===id;});
       if(c){ return {tipo:'cargo', nombre:c.nombre, icono:c.icono, miembros:c.miembros, rama:null}; }
       var m=/^coord_(.+)$/.exec(id||'');
+      var me=/^coord_(.+):educandos$/.exec(id||''), re=me && RAMAS.find(function(x){return x.id===me[1];});
+      if(re){ return {tipo:'chat', nombre:re.nombre+' · '+SUB_NOMBRE.educandos, icono:'🎒', miembros:S.ramaResp[re.id]||[], rama:re.id}; }
       var r=m && RAMAS.find(function(x){return x.id===m[1];});
       if(r){ S.ramaResp[r.id]=S.ramaResp[r.id]||[]; return {tipo:'rama', nombre:'Equipo responsable · '+r.nombre, icono:'📷', miembros:S.ramaResp[r.id], rama:r.id}; }
       return {tipo:'?', nombre:'?', icono:'📷', miembros:[], rama:null};
@@ -4703,7 +4956,7 @@ document.addEventListener('click',function(ev){
       if(n.fecha) h+='<div class="postit-dato">📅 <b>Fecha:</b> '+esc(fechaES(n.fecha))+'</div>';
       if(n.hora) h+='<div class="postit-dato">🕐 <b>Hora:</b> '+esc(n.hora)+'</div>';
       if(n.tipo==='reunion' && n.fecha_limite_confirmacion) h+='<div class="postit-dato">⏳ <b>Confirmar antes del:</b> '+esc(fechaES(n.fecha_limite_confirmacion))+'</div>';
-      var ven=['Kraal']; if(n.verPadres) ven.push('Padres'); if(n.verLobos) ven.push('Viejos Lobos');
+      var ven=['Kraal']; if(n.verPadres) ven.push('Padres'); if(n.verLobos) ven.push('Viejos Lobos'); if(n.verEducandos) ven.push('Educandos');
       h+='<div class="postit-ven">👁️ Lo ven: '+ven.join(' · ')+'</div>';
       if(n.tipo==='evento'){
         var ap=n.apuntados||[]; var yo=ap.indexOf(claveApuntado())>-1;
@@ -4748,7 +5001,7 @@ document.addEventListener('click',function(ev){
       h+='<div class="field"><label>Destino (¿de quién trata?)</label><select name="destino">'+(destFuera?opD(esc(dest),esc(nombreDestino(dest))):'')+opD('grupo','Todo el grupo')+'<optgroup label="Ramas">'+RAMAS.map(function(r){return opD('rama:'+r.id,r.nombre);}).join('')+'</optgroup><optgroup label="Comisiones">'+CARGOS.filter(function(c){return !c.principal;}).map(function(c){return opD('comision:'+c.id,c.nombre);}).join('')+'</optgroup></select></div>';
       
       // ¿Quién la ve?
-      h+='<div class="field"><label>¿Quién la ve?</label><label class="check"><input type="checkbox" checked disabled> 🧑‍🤝‍🧑 Kraal (siempre)</label><label class="check"><input type="checkbox" name="verPadres"'+(n.verPadres?' checked':'')+'> 👨‍👩‍👧 Padres</label><label class="check"><input type="checkbox" name="verLobos"'+(n.verLobos?' checked':'')+'> 🐺 Viejos Lobos</label></div>';
+      h+='<div class="field"><label>¿Quién la ve?</label><label class="check"><input type="checkbox" checked disabled> 🧑‍🤝‍🧑 Kraal (siempre)</label><label class="check"><input type="checkbox" name="verPadres"'+(n.verPadres?' checked':'')+'> 👨‍👩‍👧 Padres</label><label class="check"><input type="checkbox" name="verLobos"'+(n.verLobos?' checked':'')+'> 🐺 Viejos Lobos</label><label class="check"><input type="checkbox" name="verEducandos"'+(n.verEducandos?' checked':'')+'> 🎒 Educandos (los de la rama elegida o todos; nunca reuniones ni comisiones)</label></div>';
       
       // Título y mensaje
       h+='<div class="field"><label>Título corto (máx. 40)</label><input name="titulo" maxlength="40" required value="'+esc(n.titulo||'')+'"></div>';
@@ -4989,6 +5242,26 @@ function vRamasResumen(){
   });
   return h+'</div>';
 }
+// Cuenta propia del educando, desde Rangers. La base comprueba lo mismo en codigo_educando()
+var RAMAS_CON_CUENTA=['scouts','pioneros','rutas'];
+function btnCuentaEducando(e){
+  if(!puedeRama(e.rama)) return '';
+  if(e.conCuenta) return esJefaturaReal()?'<button class="btn-danger" data-act="educando-quitar" data-id="'+esc(e.id)+'">Quitar su cuenta</button>':'<span class="tag">🎒 Con cuenta</span>';
+  return RAMAS_CON_CUENTA.indexOf(e.rama)>-1?'<button class="btn-secondary" data-act="codigo-educando" data-id="'+esc(e.id)+'">🎒 Su cuenta</button>':'';
+}
+async function mostrarCodigoEducando(eid,regenerar){
+  var e=S.educandos.find(function(x){return x.id===eid;});
+  if(!e) return;
+  var r=await db.rpc('codigo_educando',{p_educando:eid, p_regenerar:!!regenerar});
+  if(r.error){ console.error('Error al obtener el código del educando:',r.error); toast(r.error.message||'No se pudo obtener el código',true); return; }
+  modalRoot.innerHTML='<div class="modal-backdrop"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="ce-t">'
+    +'<h2 class="modal-title" id="ce-t">🎒 Código de '+esc(e.nombre)+'</h2>'
+    +'<p style="font-size:13px;color:var(--gris-700);margin:0 0 12px;">Es para el propio educando, no para su familia. Entrégaselo en persona: elige «Educando» al crear su cuenta y Jefatura la acepta en la 🔔. Solo sirve una vez.</p>'
+    +'<div style="font-family:ui-monospace,Consolas,monospace; font-size:28px; font-weight:800; letter-spacing:.12em; text-align:center; padding:14px; background:var(--gris-100); border-radius:12px;">'+esc(r.data)+'</div>'
+    +'<div class="modal-actions"><button type="button" class="btn-secondary" data-act="codigo-copiar" data-id="'+esc(r.data)+'">Copiar</button>'
+    +'<button type="button" class="btn-secondary" data-act="codigo-educando-nuevo" data-id="'+esc(eid)+'">Generar otro</button>'
+    +'<button type="button" class="btn-primary" data-act="cerrar">Cerrar</button></div></div></div>';
+}
 async function mostrarCodigoFamilia(eid,regenerar){
   var e=S.educandos.find(function(x){return x.id===eid;});
   if(!e) return;
@@ -5015,7 +5288,7 @@ async function mostrarCodigoFamilia(eid,regenerar){
       else {
         h+='<table class="tabla"><thead><tr><th>Nombre</th><th>Rama</th><th>Contacto</th><th></th></tr></thead><tbody>';
         lista.forEach(function(e){
-          h+='<tr><td><button class="link-nombre" data-act="perfil" data-id="e:'+esc(e.id)+'">'+esc(e.nombre)+'</button></td><td>'+esc(e.rama)+'</td><td>'+(veCompleto(e)?esc(e.contacto):'—')+'</td><td>'+(veCompleto(e)?'<button class="btn-secondary" data-act="editar-educando" data-id="'+esc(e.id)+'">✎ Editar</button>':'')+(puedeRama(e.rama)?'<button class="btn-secondary" data-act="codigo-familia" data-id="'+esc(e.id)+'">🔑 Código</button><button class="btn-danger" data-act="borrar-educando" data-id="'+esc(e.id)+'">Borrar</button>':'')+'</td></tr>';
+          h+='<tr><td><button class="link-nombre" data-act="perfil" data-id="e:'+esc(e.id)+'">'+esc(e.nombre)+'</button></td><td>'+esc(e.rama)+'</td><td>'+(veCompleto(e)?esc(e.contacto):'—')+'</td><td>'+(veCompleto(e)?'<button class="btn-secondary" data-act="editar-educando" data-id="'+esc(e.id)+'">✎ Editar</button>':'')+(puedeRama(e.rama)?'<button class="btn-secondary" data-act="codigo-familia" data-id="'+esc(e.id)+'">🔑 Familia</button>'+btnCuentaEducando(e)+'<button class="btn-danger" data-act="borrar-educando" data-id="'+esc(e.id)+'">Borrar</button>':'')+'</td></tr>';
         });
         h+='</tbody></table>';
         h+='<h3 class="section-title" style="margin-top:20px;">Cartas</h3><div class="fifa-grid">'+lista.filter(veCompleto).map(function(e){return cartaFifa('e:'+e.id);}).join('')+'</div>';
@@ -5152,8 +5425,7 @@ function vPadres(){
 
     function subtiposPermitidos(p){
       var rol=p.rol||'';
-      if(['monitor','miembro','coordinador','jefatura'].indexOf(rol)>-1){ return ['monitores','educandos']; }
-      if(rol==='educando'){ return ['educandos']; }
+      if(['monitor','miembro','coordinador','jefatura'].indexOf(rol)>-1){ return ['monitores']; } // el de educandos es la zona «coord_<rama>:educandos»
       return [];
     }
     function fmtHoraMsg(iso){
@@ -5345,6 +5617,7 @@ function misZonas(){
     .concat(CARGOS.map(function(c){return c.id;}))
     .concat(COMISIONES.map(function(c){return c.id;}))
     .concat(RAMAS.map(function(r){return 'coord_'+r.id;}))
+    .concat(RAMAS.map(function(r){return 'coord_'+r.id+':educandos';}))
     .concat(EVENTOS.map(function(e){return 'ev_'+e.id;}));
   return ids.filter(function(id){ return puedeChatear(zonaInfo(id)); })
     .map(function(id){ var z=zonaInfo(id); return {id:id, nombre:etiquetaZona(id), icono:z.icono}; });
@@ -5554,6 +5827,10 @@ var PERMISO_ACCION={
   'borrar-educando':puedeEducando,
   'codigo-familia':puedeEducando,
   'codigo-familia-nuevo':puedeEducando,
+  'codigo-educando':puedeEducando,
+  'codigo-educando-nuevo':puedeEducando,
+  'educando-quitar':function(){ return esJefaturaReal(); },
+  'educando-aceptar':function(){ return esJefaturaReal(); },
   'perfil-mas':function(){ return esJefaturaReal(); }
 };
 var PERMISO_FORM={
@@ -5614,6 +5891,10 @@ async function cargarSolicitudes(){
       // Quien se registró con un código de familia ya trae su educando vinculado
       var rf=await db.from('familias_educandos').select('usuario_id,educando_id').in('usuario_id',lista.map(function(s){return s.id;}));
       if(rf.error) throw rf.error;
+      // Quien usó el código de un educando solo puede entrar como ese educando
+      var re=await db.from('codigos_educando').select('usuario_id,educando_id').in('usuario_id',lista.map(function(s){return s.id;}));
+      if(re.error) throw re.error;
+      re.data.forEach(function(c){ lista.forEach(function(s){ if(s.id===c.usuario_id) s.educando=c.educando_id; }); });
       lista.forEach(function(s){ s.hijos=rf.data.filter(function(f){return f.usuario_id===s.id;}).map(function(f){return f.educando_id;}); });
     }
     SOL.lista=lista;
@@ -5632,12 +5913,33 @@ var MOTIVOS_SOL={
   nombre_en_uso:'Ya hay una persona activa con ese nombre'
 };
 
+function htmlSolEducando(s){
+  var id=esc(s.id), e=S.educandos.find(function(x){return x.id===s.educando;}), r=e && RAMAS.find(function(x){return x.id===e.rama;});
+  return '<div class="card sol-card" data-sid="'+id+'" style="background:var(--gris-50);">'
+    +'<div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start;"><div><b>'+esc(s.nombre_pedagogico)+'</b><small style="display:block; color:var(--gris-500);">'+esc(s.email||'')+'</small>'
+    +'<small style="display:block;">🎒 Educando · usó el código de '+esc(e?e.nombre:'una ficha')+(r?' · '+r.icon+' '+esc(r.nombre):'')+'</small></div>'
+    +'<button class="btn-danger" data-act="sol-rechazar" data-id="'+id+'">Rechazar</button></div>'
+    +(e && e.rama==='rutas'?'':'<label class="check" style="margin:10px 0;"><input type="checkbox" class="sol-autoriza"> Tengo la autorización firmada de su familia</label>')
+    +'<button class="btn-primary" style="width:100%;" data-act="educando-aceptar" data-id="'+id+'">Aceptar</button></div>';
+}
+async function aceptarEducando(id){
+  var casilla=modalRoot.querySelector('.sol-card[data-sid="'+id+'"] .sol-autoriza');
+  if(casilla && !casilla.checked){ toast('Marca antes que tienes la autorización de su familia',true); return; }
+  var r=await db.rpc('aceptar_educando',{p_usuario:id, p_autorizado:!!casilla});
+  if(r.error){ console.error('aceptar_educando:',r.error); toast(r.error.message||'No se pudo aceptar',true); return; }
+  var s=SOL.lista.find(function(x){return x.id===id;}), e=s && S.educandos.find(function(x){return x.id===s.educando;});
+  if(e) e.conCuenta=true;
+  toast('Solicitud aceptada');
+  await cargarSolicitudes();
+  render(); abrirSolicitudes();
+}
 function abrirSolicitudes(){
   var fichas=personasKraal();
   var h='<div class="modal-backdrop"><div class="modal" style="max-width:620px;"><h2 class="modal-title">🔔 Solicitudes de acceso</h2>';
   if(!SOL.lista.length){ h+='<p class="msg-vacio">No hay solicitudes pendientes.</p>'; }
   SOL.lista.forEach(function(s){
     var id=esc(s.id);
+    if(s.educando){ h+=htmlSolEducando(s); return; }
     var hijos=S.educandos.filter(function(e){ return (s.hijos||[]).indexOf(e.id)>-1; }), esFam=!!(s.hijos||[]).length;
     h+='<div class="card sol-card" data-sid="'+id+'" style="background:var(--gris-50);">'
       +'<div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start;">'
@@ -6159,6 +6461,19 @@ if(act==='codigo-familia-nuevo'){
   if(!confirm('Las familias ya vinculadas no se ven afectadas, pero el código anterior dejará de servir para nuevas familias. ¿Generar uno nuevo?')) return;
   mostrarCodigoFamilia(id,true); return;
 }
+if(act==='educando-aceptar'){ aceptarEducando(id); return; }
+if(act==='codigo-educando'){ mostrarCodigoEducando(id,false); return; }
+if(act==='codigo-educando-nuevo'){ mostrarCodigoEducando(id,true); return; }
+if(act==='educando-quitar'){
+  if(!confirm('Dejará de poder entrar y necesitará un código nuevo para volver. Su ficha y sus mensajes se conservan. ¿Quitar su cuenta?')) return;
+  db.rpc('quitar_acceso_educando',{p_educando:id}).then(function(r){
+    if(r.error){ console.error('quitar_acceso_educando:',r.error); toast('No se pudo quitar la cuenta',true); return; }
+    var eQ=S.educandos.find(function(x){return x.id===id;});
+    if(eQ) eQ.conCuenta=false;
+    toast('Cuenta quitada'); render();
+  });
+  return;
+}
 if(act==='familia-quitar'){
   if(!confirm('Esta familia dejará de ver los datos del educando y su código actual dejará de servir. ¿Desvincular?')) return;
   db.rpc('desvincular_familia',{p_usuario:el.getAttribute('data-usuario'), p_educando:id}).then(function(r){
@@ -6332,6 +6647,7 @@ if(tipoForm==='tarea'){
           hora:d.get('hora'), 
           verPadres:d.get('verPadres')==='on', 
           verLobos:d.get('verLobos')==='on',
+          verEducandos:d.get('verEducandos')==='on' && d.get('tipo')!=='reunion' && !/^comision:/.test(d.get('destino')),
           fecha_limite_confirmacion: d.get('fecha_limite_confirmacion') || null, // <--- NUEVO
           rama: d.get('rama') || null // <--- NUEVO
         };
