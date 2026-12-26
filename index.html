@@ -841,14 +841,18 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
 
     <!-- Formulario de Registro -->
        <form id="form-register" style="display:none; text-align:left;">
+      <div class="field"><label for="reg-tipo">¿Quién eres?</label><select id="reg-tipo"><option value="grupo">Miembro del grupo</option><option value="familia">Familia de un educando</option></select></div>
       <div class="field"><label>Email</label><input type="email" id="reg-email" required placeholder="tucorreo@ejemplo.com"></div>
       <div class="field"><label>Contraseña</label><input type="password" id="reg-pass" required placeholder="Mínimo 6 caracteres"></div>
-      <div class="field"><label>Nombre Pedagógico</label><input type="text" id="reg-nombre" required placeholder="Ej: Ibero"></div>
+      <div class="field"><label id="reg-nombre-txt" for="reg-nombre">Nombre Pedagógico</label><input type="text" id="reg-nombre" required placeholder="Ej: Ibero"></div>
 
       
-      <div class="field"><label>Código del grupo</label><input type="password" id="reg-codigo" required autocomplete="off" placeholder="Te lo da la Jefatura en persona"></div>
+      <div class="field"><label id="reg-codigo-txt" for="reg-codigo">Código del grupo</label><input type="password" id="reg-codigo" required autocomplete="off" placeholder="Te lo da la Jefatura en persona"></div>
 
-      <div style="background:var(--gris-50); border:1px solid var(--gris-300); border-radius:10px; padding:12px; margin-bottom:15px; font-size:12px; color:var(--gris-700);">
+      <div id="reg-info-familia" style="display:none; background:var(--gris-50); border:1px solid var(--gris-300); border-radius:10px; padding:12px; margin-bottom:15px; font-size:12px; color:var(--gris-700);">
+        Jefatura tiene que confirmar tu cuenta. Después verás solo lo de tu hijo o hija y, si tienes más en el grupo, podrás añadirlos con su código.
+      </div>
+      <div id="reg-info-grupo" style="background:var(--gris-50); border:1px solid var(--gris-300); border-radius:10px; padding:12px; margin-bottom:15px; font-size:12px; color:var(--gris-700);">
         Te registras como <b>Miembro</b>. Si tu cargo es Coordinador/a o Jefatura, pide a la Jefatura del grupo que te asigne el rol desde el panel.
       </div>
 
@@ -943,6 +947,22 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     authMsg.style.display = 'none';
   });
 
+  // Registro: miembro del grupo (código del grupo) o familia (código de su hijo/a)
+  const regTipo = document.getElementById('reg-tipo');
+  function pintarTipoRegistro() {
+    const fam = regTipo.value === 'familia';
+    document.getElementById('reg-nombre-txt').textContent = fam ? 'Tu nombre y apellidos' : 'Nombre Pedagógico';
+    document.getElementById('reg-nombre').placeholder = fam ? 'Ej: Ana García' : 'Ej: Ibero';
+    document.getElementById('reg-codigo-txt').textContent = fam ? 'Código de familia' : 'Código del grupo';
+    const cod = document.getElementById('reg-codigo');
+    cod.type = fam ? 'text' : 'password';
+    cod.placeholder = fam ? 'XXXX-XXXX' : 'Te lo da la Jefatura en persona';
+    document.getElementById('reg-info-familia').style.display = fam ? 'block' : 'none';
+    document.getElementById('reg-info-grupo').style.display = fam ? 'none' : 'block';
+  }
+  regTipo.addEventListener('change', pintarTipoRegistro);
+  pintarTipoRegistro(); // el navegador puede recordar la opción al recargar
+
   function mostrarMsg(texto, error) {
     authMsg.style.display = 'block';
     authMsg.style.color = error ? 'var(--rojo)' : 'var(--verde-700)';
@@ -954,14 +974,14 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     const pend = document.getElementById('pendiente-screen');
     const { data: { session } } = await db.auth.getSession();
     if (!session) { pend.style.display = 'none'; loginScreen.style.display = 'flex'; return; }
-       const r = await db.from('usuarios_perfiles').select('estado,grupo_id').eq('id', session.user.id).maybeSingle();
+       const r = await db.from('usuarios_perfiles').select('estado,grupo_id,rol,nombre_pedagogico').eq('id', session.user.id).maybeSingle();
     if (r.error) { loginScreen.style.display = 'flex'; mostrarMsg('Error: ' + r.error.message, true); return; }
     if (!r.data || !r.data.grupo_id) {
       // Cuenta sin perfil: falta el código del grupo
       pend.style.display = 'none';
       loginScreen.style.display = 'flex';
       document.getElementById('tab-register').click();
-      mostrarMsg('Introduce el código del grupo para terminar tu registro', true);
+      mostrarMsg('Introduce tu código para terminar el registro', true);
        } else if (r.data.estado !== 'activo') {
       // Perfil creado, esperando a que Jefatura lo acepte
       loginScreen.style.display = 'none';
@@ -972,6 +992,13 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       loginScreen.style.display = 'none';
       pend.style.display = 'none';
       window.appIniciada = true;
+      if (r.data.rol === 'padre') {
+        // Si antes entró alguien del Kraal en esta pestaña, se recarga para no dejar nada suyo en memoria
+        if (window.kraalIniciado) { location.reload(); return; }
+        iniciarFamilia(r.data.nombre_pedagogico);
+        return;
+      }
+      window.kraalIniciado = true;
       iniciarApp();
     }
   }
@@ -996,7 +1023,8 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     const pass = document.getElementById('reg-pass').value;
     const nombre = document.getElementById('reg-nombre').value.trim();
     const codigo = document.getElementById('reg-codigo').value.trim();
-    if (!nombre || !codigo) { mostrarMsg('Rellena tu nombre y el código del grupo', true); return; }
+    const esFam = regTipo.value === 'familia';
+    if (!nombre || !codigo) { mostrarMsg('Rellena tu nombre y el código', true); return; }
     btn.disabled = true;
     mostrarMsg('Enviando solicitud...', false);
     window.registrando = true; // evita arrancar la app a mitad del registro
@@ -1009,7 +1037,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
         if (!authData.session) throw new Error('Desactiva "Confirm email" en Supabase (Authentication → Sign In / Providers → Email).');
       }
       // 2. Pedir entrar al grupo: el código se comprueba en el servidor
-      const r = await db.rpc('unirse_con_codigo', { p_codigo: codigo, p_nombre: nombre });
+      const r = await db.rpc(esFam ? 'unirse_como_familia' : 'unirse_con_codigo', { p_codigo: codigo, p_nombre: nombre });
       if (r.error) throw r.error;
       const TEXTOS = {
         codigo_incorrecto: 'Código de grupo incorrecto',
@@ -1018,7 +1046,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
         nombre_invalido: 'Escribe un nombre válido (entre 2 y 40 letras)'
       };
       if (r.data !== 'ok' && r.data !== 'ya_registrado') {
-        mostrarMsg(TEXTOS[r.data] || 'No se pudo completar el registro', true);
+        mostrarMsg((esFam ? TEXTOS_FAMILIA : TEXTOS)[r.data] || 'No se pudo completar el registro', true);
         return;
       }
       // 3. Muestra «pendiente de aprobación» o entra, según el estado del perfil
@@ -1031,6 +1059,229 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     }
   });
 
+  // ==========================================
+  // FAMILIAS: pantalla propia, separada de la app del Kraal.
+  // No usa los datos locales del Kraal. El servidor filtra por los hijos vinculados:
+  // mis_hijos(), fichas_hijos() y la regla «padres_ven_notas» de la tabla notas.
+  // ==========================================
+  const TEXTOS_FAMILIA = {
+    codigo_incorrecto: 'Código de familia incorrecto. Comprueba que es el último que os han dado',
+    bloqueado: 'Demasiados intentos. Espera 15 minutos',
+    nombre_invalido: 'Escribe un nombre válido (entre 2 y 40 letras)'
+  };
+  function iniciarFamilia(nombre) {
+    const RAMA = { castores:'🦫 Castores', lobatos:'🐺 Lobatos', scouts:'🧭 Rangers', pioneros:'🏕️ Pioneros', rutas:'🥾 Rutas' };
+    const VIENTO = { siroco:'Siroco', garbino:'Garbino', poniente:'Poniente', levante:'Levante', mistral:'Mistral', gregal:'Gregal' };
+    // Los tres objetivos de cada viento, en el mismo orden en que se guardan
+    const OBJETIVOS = {
+      siroco:['Salud', 'Autonomía', 'Carácter'], garbino:['Destreza', 'Habilidades sociales', 'Interiorización'],
+      poniente:['Ciudadanía', 'Servicio', 'Comunión'], levante:['Diversidad', 'Compromiso', 'Comunidad'],
+      mistral:['Naturaleza', 'Vocación', 'Moral cristiana'], gregal:['Sabiduría', 'Fraternidad', 'Oración']
+    };
+    const ESTADO = ['Sin trabajar', 'En proceso', 'Conseguido'];
+    const PUNTOS = { fisico:'💪 Físico', intelectual:'🧠 Intelectual', emocional:'❤️ Emocional', social:'🤝 Social', espiritual:'🙏 Espiritual', personalidad:'🧭 Personalidad' };
+    const TIPO = { aviso:'Aviso', evento:'Evento', actividad:'Actividad', reunion:'Reunión' };
+    const e = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+    const fecha = f => String(f).slice(0, 10).split('-').reverse().join('/');
+    const vacio = t => '<p class="msg-vacio" style="padding:0;">' + t + '</p>';
+
+    root.innerHTML = '<header class="header"><div class="logo"><div class="logo-icon">🍃</div><span>ScoutPath</span><span class="logo-sub">FAMILIAS</span></div>'
+      + '<div class="header-right"><button type="button" class="btn-secondary" id="fam-salir">Cerrar sesión</button></div></header>'
+      + '<main class="main-panel" style="max-width:860px; margin:0 auto;"><h1 class="page-title">Hola, ' + e(nombre) + '</h1>'
+      + '<p class="page-subtitle">Aquí ves solo lo de tu familia.</p>'
+      + '<div id="fam-contenido">' + vacio('Cargando…') + '</div>'
+      + '<section id="fam-chat" class="card" style="display:none; scroll-margin-top:80px;"><div class="card-header"><h2 class="card-title" id="fam-chat-t"></h2><button type="button" class="btn-secondary" id="fam-chat-cerrar">Cerrar</button></div>'
+      + '<p class="msg-vacio" id="fam-chat-quien" style="padding:0 0 10px;"></p>'
+      + '<div class="zona-chat-box"><div class="msg-hist" id="fam-hist"></div><form id="fam-chat-form" class="msg-form"><input id="fam-texto" style="min-width:0;" aria-label="Mensaje" placeholder="Escribe un mensaje…" maxlength="2000" autocomplete="off" required><button type="submit" class="btn-primary">Enviar</button></form></div></section>'
+      + '<form id="fam-form" class="card"><h2 class="card-title" style="margin-bottom:10px;">Añadir otro hijo o hija</h2>'
+      + '<div class="field"><label for="fam-codigo">Código de familia</label><input id="fam-codigo" required autocomplete="off" placeholder="XXXX-XXXX"></div>'
+      + '<button type="submit" class="btn-primary">Añadir</button><p id="fam-msg" role="status" style="font-size:13px; font-weight:700; margin:10px 0 0;"></p></form></main>';
+
+    const GRUPO = { castores:'Madriguera', lobatos:'Seisena', scouts:'Patrulla', pioneros:'Equipo', rutas:'Equipo' };
+    function htmlProgresosFam(progresos) {
+      return Object.keys(VIENTO).map(v => {
+        const p = (progresos || {})[v];
+        if (!p || !((p.o || []).some(x => x > 0) || p.como || p.mejorar)) return '';
+        return '<div style="border-top:1px solid var(--gris-100); padding:8px 0; font-size:14px;"><b>' + VIENTO[v] + '</b>'
+          + OBJETIVOS[v].map((o, i) => ' · ' + o + ': ' + (ESTADO[(p.o || [])[i]] || ESTADO[0])).join('')
+          + (p.como ? '<br><b>Cómo se encuentra:</b> ' + e(p.como) : '') + (p.mejorar ? '<br><b>Cómo podría mejorarlo:</b> ' + e(p.mejorar) : '') + '</div>';
+      }).join('') || vacio('Aún no hay progresos anotados.');
+    }
+    function htmlHijo(h) {
+      const ins = Array.isArray(h.insignias) ? h.insignias : [];
+      const vientos = Object.keys(VIENTO).filter(v => ins.includes('viento:' + v));
+      const puntos = h.puntos || {}, misiones = h.misiones || [];
+      const foto = /^data:image\//.test(h.foto || '') ? '<img src="' + e(h.foto) + '" alt="" style="width:56px; height:56px; border-radius:50%; object-fit:cover; margin-right:12px;">' : '';
+      const cab = '<section class="card"><div class="card-header"><div style="display:flex; align-items:center;">' + foto + '<h2 class="card-title">' + e(h.nombre) + '</h2></div><span class="tag">' + e(RAMA[h.rama] || h.rama) + '</span></div>';
+      if (!h.insignias) return cab + vacio('Su ficha no está disponible ahora mismo.') + '</section>';
+      const grupo = String(h.patrulla || '').replace(/^p(\d+)$/, (GRUPO[h.rama] || 'Patrulla') + ' $1');
+      return cab
+        + '<p style="font-size:14px; margin:0 0 6px;"><b>Contacto guardado:</b> ' + e(h.contacto || 'sin rellenar') + '</p>'
+        + (grupo ? '<p style="font-size:14px; margin:0 0 6px;"><b>' + (GRUPO[h.rama] || 'Patrulla') + ':</b> ' + e(grupo) + '</p>' : '')
+        + '<p style="font-size:14px; margin:0 0 6px;"><b>Responsable de seguimiento:</b> ' + e(h.responsable || 'sin asignar todavía') + '</p>'
+        + '<p style="font-size:14px; margin:0;"><b>Rosa de los vientos:</b> ' + vientos.length + ' de 6'
+        + (vientos.length ? ' · ' + vientos.map(v => '🏅 ' + VIENTO[v]).join(' · ') : '')
+        + (ins.includes('rosa') ? ' · 🌟 Paso de rama' : '') + '</p>'
+        + '<p style="font-size:14px; margin:6px 0 0;"><b>Puntos:</b> ' + Object.keys(PUNTOS).map(k => PUNTOS[k] + ' ' + (Number(puntos[k]) || 0)).join(' · ') + '</p>'
+        + '<h3 style="font-size:15px; margin:14px 0 4px;">🧭 Progresos</h3>' + htmlProgresosFam(h.progresos)
+        + '<h3 style="font-size:15px; margin:14px 0 4px;">🎯 Misiones</h3>'
+        + (misiones.map(m => '<div style="border-top:1px solid var(--gris-100); padding:8px 0; font-size:14px;"><b>' + e(m.titulo) + '</b> · ' + (m.veces > 1 ? '✅ Conseguida ' + Number(m.veces) + ' veces' : m.veces ? '✅ Conseguida' : 'En marcha')
+          + (m.fecha_fin ? ' · hasta el ' + e(fecha(m.fecha_fin)) : '') + (m.descripcion ? '<br>' + e(m.descripcion) : '') + '</div>').join('') || vacio('No tiene misiones activas.')) + '</section>';
+    }
+    // Los grupos de familias: el general y el de cada rama donde tiene hijos. La base solo devuelve los suyos
+    function htmlGrupos(grupos) {
+      if (!grupos.length) return '';
+      return '<section class="card"><h2 class="card-title">💬 Grupos de familias</h2><div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">'
+        + grupos.map(g => '<button type="button" class="btn-primary" data-fam-chat="' + e(g.id) + '" data-rama="' + e(g.rama_id || '') + '">'
+          + e(g.rama_id ? (RAMA[g.rama_id] || g.rama_id) : '👨‍👩‍👧 Todo el grupo') + '</button>').join('') + '</div></section>';
+    }
+    function htmlNota(n) {
+      const d = String(n.destino || '');
+      const rama = n.rama || (d.startsWith('rama:') ? d.slice(5) : '');
+      return '<article style="border-top:1px solid var(--gris-100); padding:12px 0;"><div><span class="tag">' + e(TIPO[n.tipo] || n.tipo) + '</span> <span class="tag">' + e(rama ? (RAMA[rama] || rama) : 'Todo el grupo') + '</span></div>'
+        + '<h3 style="font-size:15px; margin:6px 0 2px;">' + e(n.titulo) + '</h3>'
+        + (n.fecha ? '<p style="font-size:13px; margin:0;">📅 ' + e(fecha(n.fecha)) + (n.hora ? ' · 🕐 ' + e(String(n.hora).slice(0, 5)) : '') + '</p>' : '')
+        + (n.lugar ? '<p style="font-size:13px; margin:0;">📍 ' + e(n.lugar) + '</p>' : '')
+        + (n.fecha_limite_confirmacion ? '<p style="font-size:13px; margin:0;">⏳ Confirmar antes del ' + e(fecha(n.fecha_limite_confirmacion)) + '</p>' : '')
+        + (n.mensaje ? '<p style="font-size:14px; margin:6px 0 0; white-space:pre-wrap;">' + e(n.mensaje) + '</p>' : '') + '</article>';
+    }
+    async function cargar() {
+      const caja = document.getElementById('fam-contenido');
+      if (!caja) return;
+      const [rH, rF, rN, rC] = await Promise.all([
+        db.rpc('mis_hijos'),
+        db.rpc('fichas_hijos'),
+        db.from('notas').select('id,tipo,titulo,mensaje,destino,rama,lugar,fecha,hora,creada,fecha_limite_confirmacion').order('creada', { ascending: false }),
+        db.from('chats').select('id,tipo,subtipo,rama_id,zona')
+      ]);
+      if (rH.error || rN.error) {
+        console.error('Error al cargar la familia:', rH.error || rN.error);
+        caja.innerHTML = '<div class="card">' + vacio('No se han podido cargar los datos. Comprueba la conexión y vuelve a abrir la página.') + '</div>';
+        return;
+      }
+      if (rF.error) console.error('Error al cargar las fichas:', rF.error); // se muestra lo básico
+      if (rC.error) console.error('Error al cargar los grupos:', rC.error);
+      const grupos = (rC.data || []).filter(c => c.zona === 'familias' || (c.tipo === 'rama' && c.subtipo === 'padres'))
+        .sort((a, b) => (a.rama_id ? 1 : 0) - (b.rama_id ? 1 : 0));
+      const hijos = (rH.data || []).map(h => Object.assign({}, h, (rF.data || []).find(x => x.educando_id === h.educando_id)));
+      const notas = (rN.data || []).filter(n => !n.rama || hijos.some(h => h.rama === n.rama));
+      if (!hijos.length) {
+        caja.innerHTML = '<div class="card">' + vacio('Tu cuenta aún no está vinculada a ningún educando. Escribe abajo el código de familia que te haya dado la Jefatura.') + '</div>';
+        return;
+      }
+      const d = new Date();
+      const hoy = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      const cita = n => n.fecha + ' ' + (n.hora || '');
+      const citas = notas.filter(n => n.fecha && n.fecha >= hoy).sort((a, b) => cita(a).localeCompare(cita(b)));
+      const avisos = notas.filter(n => !n.fecha).slice(0, 20);
+      caja.innerHTML = hijos.map(htmlHijo).join('') + htmlGrupos(grupos)
+        + '<section class="card"><h2 class="card-title">📅 Próximas fechas</h2>' + (citas.map(htmlNota).join('') || vacio('No hay fechas próximas.')) + '</section>'
+        + '<section class="card"><h2 class="card-title">🔔 Avisos</h2>' + (avisos.map(htmlNota).join('') || vacio('No hay avisos.')) + '</section>';
+    }
+
+    // Chat del grupo de familias elegido
+    let miId = '', chat = null; // chat = {id, mensajes, nombres, canal}
+    function pintarChat() {
+      const caja = document.getElementById('fam-hist');
+      caja.innerHTML = chat.mensajes.map(m => {
+        const mio = m.emisor_id === miId;
+        return '<div class="msg-burbuja' + (mio ? ' mio' : '') + '">' + (mio ? '' : '<div class="msg-meta"><b>' + e(chat.nombres[m.emisor_id] || 'Alguien') + '</b></div>')
+          + '<div class="msg-texto">' + e(m.texto) + '</div><div class="msg-hora">' + e(new Date(m.creado_en).toLocaleString('es-ES', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })) + '</div></div>';
+      }).join('') || vacio('Aún no hay mensajes. ¡Escribe el primero!');
+      caja.scrollTop = caja.scrollHeight;
+    }
+    async function cargarMensajesFam() {
+      const este = chat;
+      if (!este) return;
+      const [rM, rN] = await Promise.all([
+        db.from('mensajes').select('id,emisor_id,texto,creado_en').eq('chat_id', este.id).order('creado_en', { ascending: false }).limit(200),
+        db.rpc('nombres_grupo_familias', { p_chat: este.id })
+      ]);
+      if (chat !== este) return; // se ha cerrado o cambiado de chat mientras cargaba
+      if (rM.error) {
+        console.error('Error al cargar los mensajes:', rM.error);
+        document.getElementById('fam-hist').innerHTML = vacio('No se han podido cargar los mensajes.');
+        return;
+      }
+      (rN.data || []).forEach(u => { este.nombres[u.id] = u.nombre; });
+      este.mensajes = rM.data.reverse();
+      pintarChat();
+    }
+    function cerrarChat() {
+      if (chat) db.removeChannel(chat.canal);
+      chat = null;
+      document.getElementById('fam-chat').style.display = 'none';
+    }
+    document.getElementById('fam-contenido').addEventListener('click', async ev => {
+      const btn = ev.target.closest('[data-fam-chat]');
+      if (!btn) return;
+      const { data: { session } } = await db.auth.getSession();
+      if (!session) return;
+      cerrarChat();
+      miId = session.user.id;
+      const id = btn.dataset.famChat, rama = btn.dataset.rama;
+      chat = { id: id, mensajes: [], nombres: {}, canal: null };
+      chat.canal = db.channel('familia-' + id)
+        .on('postgres_changes', { event:'INSERT', schema:'public', table:'mensajes', filter:'chat_id=eq.' + id }, cargarMensajesFam)
+        .subscribe();
+      document.getElementById('fam-chat-t').textContent = '💬 ' + (rama ? 'Familias de ' + (RAMA[rama] || rama) : 'Familias de todo el grupo');
+      document.getElementById('fam-chat-quien').textContent = rama
+        ? 'Lo leen las familias de la rama, sus responsables y Jefatura.'
+        : 'Lo leen todas las familias, Relaciones externas y Jefatura.';
+      document.getElementById('fam-hist').innerHTML = vacio('Cargando…');
+      const caja = document.getElementById('fam-chat');
+      caja.style.display = 'block';
+      caja.scrollIntoView({ block:'start' });
+      cargarMensajesFam();
+    });
+    document.getElementById('fam-chat-cerrar').addEventListener('click', cerrarChat);
+    document.getElementById('fam-chat-form').addEventListener('submit', async ev => {
+      ev.preventDefault();
+      const campo = document.getElementById('fam-texto'), btn = ev.target.querySelector('button'), texto = campo.value.trim();
+      if (!texto || !chat || btn.disabled) return;
+      btn.disabled = true;
+      const r = await db.from('mensajes').insert({ chat_id: chat.id, emisor_id: miId, texto: texto });
+      btn.disabled = false;
+      if (r.error) {
+        console.error('Error al enviar el mensaje:', r.error);
+        alertaChat('No se pudo enviar. Inténtalo de nuevo.');
+        return;
+      }
+      alertaChat('');
+      campo.value = '';
+      cargarMensajesFam();
+    });
+    function alertaChat(t) {
+      let p = document.getElementById('fam-chat-error');
+      if (!p) {
+        p = document.createElement('p');
+        p.id = 'fam-chat-error'; p.setAttribute('role', 'alert');
+        p.style.cssText = 'font-size:13px; font-weight:700; color:var(--rojo); margin:8px 0 0;';
+        document.getElementById('fam-chat').appendChild(p);
+      }
+      p.textContent = t;
+    }
+
+    document.getElementById('fam-salir').addEventListener('click', async () => {
+      await db.auth.signOut();
+      location.reload();
+    });
+    document.getElementById('fam-form').addEventListener('submit', async ev => {
+      ev.preventDefault();
+      const btn = ev.target.querySelector('button'), campo = document.getElementById('fam-codigo'), msg = document.getElementById('fam-msg');
+      btn.disabled = true;
+      const r = await db.rpc('vincular_hijo', { p_codigo: campo.value.trim() });
+      const ok = !r.error && r.data === 'ok';
+      if (r.error) console.error('Error al añadir con código:', r.error);
+      msg.style.color = ok ? 'var(--verde-700)' : 'var(--rojo)';
+      msg.textContent = ok ? 'Añadido' : (TEXTOS_FAMILIA[r.data] || 'No se pudo añadir. Inténtalo de nuevo');
+      if (ok) { campo.value = ''; await cargar(); }
+      btn.disabled = false;
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { cargar(); cargarMensajesFam(); } });
+    cargar();
+  }
+
            db.auth.onAuthStateChange((event, session) => {
     if (event === 'SIGNED_IN') {
       if (window.registrando || window.appIniciada) return;
@@ -1038,8 +1289,12 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     } else if (event === 'SIGNED_OUT') {
       document.getElementById('pendiente-screen').style.display = 'none';
       loginScreen.style.display = 'flex';
-      window.appIniciada = false;
       document.getElementById('root').innerHTML = '';
+      if (window.appIniciada) {
+        window.appIniciada = false;
+        if (limpiarAlSalir) { limpiarAlSalir(); }
+        location.reload(); // vacía la memoria: la siguiente cuenta empieza de cero
+      }
     }
   });
 
@@ -1051,6 +1306,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     document.getElementById('root').innerHTML = '<div style="padding:20px;color:red;">Error: ' + err.message + '</div>';
   });
 
+  var limpiarAlSalir=null; // la define iniciarApp()
   function iniciarApp(){
     var CURSOS=['2025-2026','2026-2027'];
     var RAMAS=[
@@ -1065,29 +1321,30 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       {id:'corcho',icon:'🏠',txt:'Grupo XXIII'},{id:'kraal',icon:'🧑‍🤝‍🧑',txt:'Kraal'}, {id:'ramas',icon:'🌿',txt:'Ramas'}, {id:'educandos',icon:'👥',txt:'Educandos'},{id:'viejoslobos',icon:'🐺',txt:'Viejos Lobos'}
       , {id:'padres',icon:'👨‍👩‍👧',txt:'Padres'}, 
           ];
+    // Sin nombres en el código: los miembros llegan de Supabase (espacio_miembros)
     var CARGOS=[
-      {id:'jefatura',nombre:'Jefatura',tipo:'Equipo de grupo',principal:true,icono:'⚜️',miembros:['María','Marina','Ale']},
-      {id:'secretaria',nombre:'Secretaría',tipo:'Gestión',principal:true,icono:'🪶',miembros:['Óscar','Tosqui']},
-      {id:'tesoreria',nombre:'Tesorería',tipo:'Gestión',principal:true,icono:'🪙',miembros:['Claudia','Nikolai']},
-      {id:'ap',nombre:'AP',tipo:'Comisiones',principal:false,icono:'📚',miembros:['Claudia','Nico','Santi']},
-      {id:'af',nombre:'AF',tipo:'Comisiones',principal:false,icono:'🙏',miembros:['María','Mavy','Marina']},
-      {id:'imagen',nombre:'Imagen',tipo:'Comisiones',principal:false,icono:'📸',miembros:['Mavy','Laura']},
-      {id:'intendencia',nombre:'Intendencia',tipo:'Comisiones',principal:false,icono:'🏕️',miembros:['Ale','Carlos','Juan']},
-      {id:'relaciones',nombre:'Relaciones',tipo:'Comisiones',principal:false,icono:'🤝',miembros:['María','Mavy','Marina']}
+      {id:'jefatura',nombre:'Jefatura',tipo:'Equipo de grupo',principal:true,icono:'⚜️',miembros:[]},
+      {id:'secretaria',nombre:'Secretaría',tipo:'Gestión',principal:true,icono:'🪶',miembros:[]},
+      {id:'tesoreria',nombre:'Tesorería',tipo:'Gestión',principal:true,icono:'🪙',miembros:[]},
+      {id:'ap',nombre:'AP',tipo:'Comisiones',principal:false,icono:'📚',miembros:[]},
+      {id:'af',nombre:'AF',tipo:'Comisiones',principal:false,icono:'🙏',miembros:[]},
+      {id:'imagen',nombre:'Imagen',tipo:'Comisiones',principal:false,icono:'📸',miembros:[]},
+      {id:'intendencia',nombre:'Intendencia',tipo:'Comisiones',principal:false,icono:'🏕️',miembros:[]},
+      {id:'relaciones',nombre:'Relaciones',tipo:'Comisiones',principal:false,icono:'🤝',miembros:[]}
     ];
        var EVENTOS=[
   {id:'campamento', nombre:'Campamento', sub:'Navidad', icono:'⛺'},
   {id:'verbena', nombre:'Verbena', sub:'', icono:'🎪'}
 ];
 var COMISIONES=[
-  {id:'gcd', evento:'campamento', nombre:'Gestión de campamento', miembros:['Nikolai','Manu','María','Cris']},
-  {id:'cocina', evento:'campamento', nombre:'Cocina', miembros:['Mavi','Carlos','Clau','Ale']},
-  {id:'transporte', evento:'campamento', nombre:'Transporte', miembros:['Juan','Laura']},
-  {id:'intendencia_camp', evento:'campamento', nombre:'Intendencia', miembros:['Tosqui','Nico','Miguel']},
-  {id:'subidas', evento:'campamento', nombre:'Subidas', miembros:['Mavi','Marina','Santi']},
-  {id:'fuego', evento:'campamento', nombre:'Fuego', miembros:['Juan','María','Nikolai','Miguel']},
-  {id:'ac', evento:'campamento', nombre:'Animación de campa', miembros:['Ale','Cris']},
-  {id:'celebracion', evento:'campamento', nombre:'Celebración', miembros:['Rangers']},
+  {id:'gcd', evento:'campamento', nombre:'Gestión de campamento', miembros:[]},
+  {id:'cocina', evento:'campamento', nombre:'Cocina', miembros:[]},
+  {id:'transporte', evento:'campamento', nombre:'Transporte', miembros:[]},
+  {id:'intendencia_camp', evento:'campamento', nombre:'Intendencia', miembros:[]},
+  {id:'subidas', evento:'campamento', nombre:'Subidas', miembros:[]},
+  {id:'fuego', evento:'campamento', nombre:'Fuego', miembros:[]},
+  {id:'ac', evento:'campamento', nombre:'Animación de campa', miembros:[]},
+  {id:'celebracion', evento:'campamento', nombre:'Celebración', miembros:[]},
   {id:'sitio', evento:'verbena', nombre:'Sitio y permisos', miembros:[]},
   {id:'patrocinadores', evento:'verbena', nombre:'Patrocinadores', miembros:[]},
   {id:'merchandising', evento:'verbena', nombre:'Merchandising', miembros:[]},
@@ -1108,12 +1365,15 @@ var RESERVA={id:'reserva', nombre:'Reserva', icono:'📦', miembros:[]};
     if(S.cargosMiembros){ CARGOS.forEach(function(c){ if(S.cargosMiembros[c.id]) c.miembros=S.cargosMiembros[c.id]; }); }
 if(S.reservaMiembros){ RESERVA.miembros=S.reservaMiembros; }
 S.eventosExtra=S.eventosExtra||[]; S.comisionesExtra=S.comisionesExtra||[]; S.comisionesMiembros=S.comisionesMiembros||{};
+// Los eventos y comisiones que vienen con la app no se suben: ya los tiene todo el mundo
+var IDS_BASE={}; EVENTOS.concat(COMISIONES).forEach(function(x){ IDS_BASE[x.id]=1; });
 S.eventosExtra.forEach(function(e){ EVENTOS.push(e); });
 S.comisionesExtra.forEach(function(c){ COMISIONES.push(c); });
 COMISIONES.forEach(function(c){ if(S.comisionesMiembros[c.id]) c.miembros=S.comisionesMiembros[c.id]; });
     S.notas=S.notas||[]; S.educandos=S.educandos||[]; S.misiones=S.misiones||[];
     S.ramaResp=S.ramaResp||{};
     S.ramaCoord=S.ramaCoord||{};
+    S.cargoCoord=S.cargoCoord||{}; // coordinación de cada cargo y comisión
 S.patrullas=S.patrullas||{};
 S.flujos=S.flujos||{};
 S.eventos=S.eventos||EVENTOS; S.comisiones=S.comisiones||COMISIONES; S.tareas=S.tareas||[];
@@ -1170,17 +1430,17 @@ function educandosLibres(rid,actual){
     var zona='';
 var zonaOrigen='corcho';
     var TABS=[{id:'todo',txt:'Todo',icon:'📌'},{id:'aviso',txt:'Avisos',icon:'🔔'},{id:'evento',txt:'Eventos',icon:'📅'},{id:'actividad',txt:'Actividades',icon:'🧭'}];
-    var TIPOS={aviso:'Aviso',evento:'Evento',actividad:'Actividad'};
+    var TIPOS={aviso:'Aviso',evento:'Evento',actividad:'Actividad',reunion:'Reunión'};
     var tabCorcho='todo';
     var tabRama='resumen';
 var chatEv='grupo', flLink=null, drag=null;
 var NODO_W=170, NODO_H=112, AREA_W=1400, AREA_H=900;
 var PRIO={alta:{txt:'Alta',color:'#DC2626'}, media:{txt:'Media',color:'#F59E0B'}, baja:{txt:'Baja',color:'#16A34A'}};
 var TABS_EV=[{id:'resumen',txt:'🗺️ Resumen'},{id:'equipo',txt:'👥 Equipo'},{id:'chat',txt:'💬 Chat'}];
-    var publicarComo='jefatura';
+    var publicarComo=''; // lo fija ajustarActor() según el rol real de la cuenta
     var menuAbierto='';
     var MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
-    var ICONOS_TIPO={aviso:'🔔',evento:'📅',actividad:'🧭'};
+    var ICONOS_TIPO={aviso:'🔔',evento:'📅',actividad:'🧭',reunion:'👥'};
     function iso(y,m,d){ return y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'); }
     var hoyD=new Date();
     var calAnio=hoyD.getFullYear(), calMes=hoyD.getMonth(), calDia=iso(hoyD.getFullYear(),hoyD.getMonth(),hoyD.getDate());
@@ -1207,20 +1467,24 @@ var TABS_EV=[{id:'resumen',txt:'🗺️ Resumen'},{id:'equipo',txt:'👥 Equipo'
     // ==========================================
     // SINCRONIZACIÓN CON SUPABASE
     // ==========================================
-    function notaAFila(n){
+        function notaAFila(n){
       return {
         id:n.id, tipo:n.tipo, titulo:n.titulo, mensaje:n.mensaje||'', destino:n.destino,
         lugar:n.lugar||'', fecha:n.fecha||null, hora:n.hora||null,
         autor:n.autor, apuntados:n.apuntados||[], creada:n.creada||null,
-        ver_padres:!!n.verPadres, ver_lobos:!!n.verLobos
+        ver_padres:!!n.verPadres, ver_lobos:!!n.verLobos,
+        fecha_limite_confirmacion: n.fecha_limite_confirmacion || null, // <--- NUEVO
+        rama: n.rama || null // <--- NUEVO
       };
     }
-    function filaANota(r){
+        function filaANota(r){
       return {
         id:r.id, tipo:r.tipo, titulo:r.titulo, mensaje:r.mensaje||'', destino:r.destino,
         lugar:r.lugar||'', fecha:r.fecha||'', hora:r.hora?String(r.hora).slice(0,5):'',
         autor:r.autor, apuntados:r.apuntados||[], creada:r.creada||'',
-        verPadres:!!r.ver_padres, verLobos:!!r.ver_lobos
+        verPadres:!!r.ver_padres, verLobos:!!r.ver_lobos,
+        fecha_limite_confirmacion: r.fecha_limite_confirmacion || '', // <--- NUEVO
+        rama: r.rama || '' // <--- NUEVO
       };
     }
         function misionAFila(m){
@@ -1230,6 +1494,7 @@ var TABS_EV=[{id:'resumen',txt:'🗺️ Resumen'},{id:'equipo',txt:'👥 Equipo'
     tipo:m.alcance_tipo||'', asignado_a:m.alcance_id||'',
     alcance_tipo:m.alcance_tipo||'', alcance_id:m.alcance_id||'',
     fecha_fin:m.fecha_fin||null, aprobadas:m.aprobadas||[],
+    frecuencia:m.frecuencia||'unica', cada_dias:m.frecuencia==='cada_n_dias'?m.cada_dias:null, estado:m.estado||'enviada',
     completada:false, creada_por:m.creada_por||'',
     puntos_fisico:p.fisico||0, puntos_intelectual:p.intelectual||0, puntos_emocional:p.emocional||0,
     puntos_social:p.social||0, puntos_espiritual:p.espiritual||0, puntos_personalidad:p.personalidad||0
@@ -1239,30 +1504,76 @@ function filaAMision(r){
   return {
     id:r.id, texto:r.titulo, descripcion:r.descripcion||'',
     alcance_tipo:r.alcance_tipo||'', alcance_id:r.alcance_id||'',
-    fecha_fin:r.fecha_fin||'', aprobadas:r.aprobadas||[], creada_por:r.creada_por||'',
+    fecha_fin:r.fecha_fin||'', aprobadas:r.aprobadas||[], frecuencia:r.frecuencia||'unica', cada_dias:r.cada_dias||null, creada:r.creada||'', estado:r.estado||'enviada', creador_uid:r.creador_uid||'', creada_por:r.creada_por||'',
     puntos:{fisico:r.puntos_fisico||0, intelectual:r.puntos_intelectual||0, emocional:r.puntos_emocional||0,
             social:r.puntos_social||0, espiritual:r.puntos_espiritual||0, personalidad:r.puntos_personalidad||0}
   };
 }
-function educandoAFila(e){ return {id:e.id, nombre:e.nombre, rama:e.rama, contacto:e.contacto||'', responsable:e.responsable||''}; }
-function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contacto:r.contacto||'', responsable:r.responsable||''}; }
+function educandoAFila(e){ return {id:e.id, nombre:e.nombre, rama:e.rama, responsable:e.responsable||'', foto:e.foto||''}; }
+// El contacto y los progresos van en otra tabla porque no los ve todo el equipo de la rama
+function educandosPrivadoAFilas(){
+  return S.educandos.filter(function(e){ return veCompleto(e) && (e.contacto || S.progresos[e.id] || NUBE.educandos_privado[e.id]); })
+    .map(function(e){ return {educando_id:e.id, contacto:e.contacto||'', progresos:S.progresos[e.id]||{}}; });
+}
+function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contacto:'', responsable:r.responsable||'', foto:r.foto||''}; }
     function perfilesAFilas(){
       var ps=S.perfiles||{};
       return Object.keys(ps).map(function(k){
         var p=ps[k]||{};
-        return {key:k, puntos:p.puntos||{}, foto:p.foto||'', insignias:p.insignias||[], recorrido:p.recorrido||[]};
+        return {key:k, puntos:p.puntos||{}, foto:k.indexOf('e:')===0?'':(p.foto||''), // la de un educando va en su ficha
+           insignias:p.insignias||[], recorrido:p.recorrido||[]};
       });
     }
+
+    // Copia de lo que hay en la nube, para subir solo las filas que cambian.
+    // Reenviarlo todo pisaba cambios ajenos y haría fallar cada guardado con permisos por rol.
+    var NUBE={notas:{},misiones:{},educandos:{},educandos_privado:{},perfiles:{}};
+    function claveFila(f){ return f.key||f.educando_id||f.id; }
+    function anotarNube(tabla,filas){ filas.forEach(function(f){ NUBE[tabla][claveFila(f)]=JSON.stringify(f); }); }
+    function perfilVacio(f){ return !f.foto && !f.insignias.length && !f.recorrido.length && !Object.keys(f.puntos).length; }
+    function filasCambiadas(tabla,filas){
+      return filas.filter(function(f){
+        var antes=NUBE[tabla][claveFila(f)];
+        if(antes===undefined && tabla==='perfiles' && perfilVacio(f)) return false; // ficha solo mirada
+        return antes!==JSON.stringify(f);
+      });
+    }
+    // Al salir se borran de este dispositivo los datos que ya están en la nube
+    limpiarAlSalir=function(){
+      function pendientes(tabla,lista,aFila){ return (lista||[]).filter(function(x){ return filasCambiadas(tabla,[aFila(x)]).length; }); }
+      S.notas=pendientes('notas',S.notas,notaAFila);
+      S.misiones=pendientes('misiones',S.misiones,misionAFila);
+      var progs={};
+      filasCambiadas('educandos_privado',educandosPrivadoAFilas()).forEach(function(f){ progs[f.educando_id]=f.progresos; });
+      S.progresos=progs;
+      S.educandos=pendientes('educandos',S.educandos,educandoAFila);
+      var quedan=filasCambiadas('perfiles',perfilesAFilas()).map(claveFila), ps={};
+      quedan.forEach(function(k){ ps[k]=S.perfiles[k]; });
+      S.perfiles=ps;
+      guardarLocal();
+    };
 
     async function guardar(){
       // 1) Caché local (siempre, como seguro)
       try{ localStorage.setItem('scoutpath-v1', JSON.stringify(S)); }catch(e){ console.error('localStorage:',e); }
            // 2) Nube (cada tabla por separado: un fallo no bloquea a las demás)
       async function subir(nombre, tabla, filas, opciones){
+        filas=filasCambiadas(tabla,filas);
         if(!filas.length) return;
         try{
+          // Quien lleva a un educando puede cambiar su ficha, pero no crearla: las que ya existen se actualizan
+          var cambios=tabla==='educandos' ? filas.filter(function(f){ return NUBE.educandos[f.id]!==undefined; }) : [];
+          for(var i=0;i<cambios.length;i++){
+            var c=await db.from(tabla).update(cambios[i]).eq('id',cambios[i].id).select('id');
+            if(c.error) throw c.error;
+            if(!c.data.length) throw new Error('Sin permiso para cambiar la ficha');
+            anotarNube(tabla,[cambios[i]]);
+          }
+          filas=filas.filter(function(f){ return cambios.indexOf(f)<0; });
+          if(!filas.length) return;
           var r=await db.from(tabla).upsert(filas, opciones);
           if(r.error) throw r.error;
+          anotarNube(tabla,filas);
         }catch(err){
           console.error('Error al guardar «'+nombre+'» en la nube:',err);
           toast('Error al guardar '+nombre+' en la nube', true);
@@ -1271,7 +1582,9 @@ function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contac
       await subir('notas','notas',(S.notas||[]).map(notaAFila));
       await subir('misiones','misiones',(S.misiones||[]).map(misionAFila));
       await subir('educandos','educandos',(S.educandos||[]).map(educandoAFila));
+      await subir('contactos','educandos_privado',educandosPrivadoAFilas(),{onConflict:'educando_id'});
         await subir('perfiles','perfiles',perfilesAFilas(),{onConflict:'key'});
+      await sincronizarEspacios();
 }
 
     // Borrado explícito en la nube (el upsert nunca elimina filas)
@@ -1290,10 +1603,12 @@ function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contac
         var rN=await db.from('notas').select('*');
         var rM=await db.from('misiones').select('*');
         var rE=await db.from('educandos').select('*');
+        var rC=await db.from('educandos_privado').select('educando_id,contacto,progresos');
         var rP=await db.from('perfiles').select('*');
         if(rN.error) throw rN.error;
         if(rM.error) throw rM.error;
         if(rE.error) throw rE.error;
+        if(rC.error) throw rC.error;
         if(rP.error) throw rP.error;
 
         var subirLocal=false; // si la nube está vacía pero hay datos locales, se suben
@@ -1302,7 +1617,16 @@ function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contac
         } else if(S.notas.length){ subirLocal=true; }
         if(rM.data.length){ S.misiones=rM.data.map(filaAMision); }
         else if(S.misiones.length){ subirLocal=true; }
-        if(rE.data.length){ S.educandos=rE.data.map(filaAEducando); }
+        if(rE.data.length){
+          var contactos={};
+          rC.data.forEach(function(c){
+            contactos[c.educando_id]=c.contacto;
+            // Si la nube aún no tiene progresos, se conservan los de este dispositivo y se suben al arrancar
+            if(Object.keys(c.progresos).length || !S.progresos[c.educando_id]){ S.progresos[c.educando_id]=c.progresos; }
+          });
+          S.educandos=rE.data.map(filaAEducando);
+          S.educandos.forEach(function(e){ e.contacto=contactos[e.id]||''; });
+        }
         else if(S.educandos.length){ subirLocal=true; }
         if(rP.data.length){
           var perf={};
@@ -1312,12 +1636,206 @@ function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contac
           S.perfiles=perf;
         } else if(S.perfiles && Object.keys(S.perfiles).length){ subirLocal=true; }
 
+        anotarNube('notas',rN.data.map(filaANota).map(notaAFila));
+        anotarNube('misiones',rM.data.map(filaAMision).map(misionAFila));
+        anotarNube('educandos',rE.data.map(filaAEducando).map(educandoAFila));
+        anotarNube('educandos_privado',rC.data);
+        if(rP.data.length){ anotarNube('perfiles',perfilesAFilas()); }
+
         try{ localStorage.setItem('scoutpath-v1', JSON.stringify(S)); }catch(e){ console.error('localStorage:',e); }
-        if(subirLocal){ guardar(); }
+        // Solo Jefatura rellena una nube vacía: para otros roles, «vacía» puede ser «sin permiso»
+        if(subirLocal){ await asegurarYo(); if(esJefaturaReal()){ guardar(); } }
       }catch(err){
         console.error('Error al cargar desde la nube:',err);
         toast("Error al cargar de la nube. Se usan los datos locales", true);
       }
+    }
+    // ---- Eventos, comisiones, tareas y patrullas (tablas de supabase/espacios.sql) ----
+    // S._nube es la última copia sincronizada de cada fila. Comparando con ella se envía solo
+    // lo que ha cambiado aquí, así nadie pisa lo de otro, y lo que falle se reintenta después.
+    var TABLAS_ESP=['espacio_eventos','espacio_comisiones','espacio_tareas','espacio_enlaces','patrullas'];
+    var espListo=false, espCola=Promise.resolve(), espAvisado=false, espPintar=false;
+
+    function filasEspacios(){
+      var f={}; TABLAS_ESP.forEach(function(t){ f[t]={}; });
+      S.eventosExtra.forEach(function(e){ f.espacio_eventos[e.id]={id:e.id, nombre:e.nombre, sub:e.sub||'', icono:e.icono||'📌'}; });
+      S.comisionesExtra.forEach(function(c){ f.espacio_comisiones[c.id]={id:c.id, evento:c.evento, nombre:c.nombre}; });
+      Object.keys(S.flujos).forEach(function(z){
+        (S.flujos[z].nodos||[]).forEach(function(n){
+          f.espacio_tareas[n.id]={id:n.id, zona:z, titulo:n.titulo, resp:n.resp||'', prio:PRIO[n.prio]?n.prio:'media', prog:n.prog||0, fecha:n.fecha||null, x:Math.round(n.x||0), y:Math.round(n.y||0)};
+        });
+        (S.flujos[z].enlaces||[]).forEach(function(e){
+          var id=e.de+'>'+e.a; f.espacio_enlaces[id]={id:id, zona:z, de:e.de, a:e.a};
+        });
+      });
+      // patrullas tiene una fila por cargo. El alias va en la del guía, y una fila sin educando es un hueco añadido
+      Object.keys(S.patrullas).forEach(function(rid){
+        (S.patrullas[rid]||[]).forEach(function(p,i){
+          if(!p) return;
+          var pid=p.id||('p'+(i+1)), c=p.cargos||{}, hay=p.alias||p.nslots>1||CARGOS_PATRULLA.some(function(x){ return c[x.id]; });
+          if(!hay) return; // patrulla sin tocar
+          CARGOS_PATRULLA.forEach(function(x,n){
+            if(n>0 && !c[x.id] && !(n>1 && n<=(p.nslots||1))) return;
+            f.patrullas[rid+':'+pid+':'+x.id]={rama:rid, patrulla:pid, cargo:x.id, educando_id:c[x.id]||null, alias:n===0&&p.alias||null};
+          });
+        });
+      });
+      return f;
+    }
+    function copiaEspacios(){
+      var f=filasEspacios(), c={};
+      TABLAS_ESP.forEach(function(t){ c[t]={}; Object.keys(f[t]).forEach(function(id){ c[t][id]=JSON.stringify(f[t][id]); }); });
+      return c;
+    }
+    function cambiosEspacios(){
+      var f=filasEspacios(), n=0, l=TABLAS_ESP.map(function(t){
+        var base=(S._nube||{})[t]||{};
+        var c={tabla:t,
+          subir:Object.keys(f[t]).filter(function(id){ return base[id]!==JSON.stringify(f[t][id]); }).map(function(id){ return {id:id, fila:f[t][id]}; }),
+          borrar:Object.keys(base).filter(function(id){ return !f[t][id]; })};
+        n+=c.subir.length+c.borrar.length;
+        return c;
+      });
+      return {n:n, tablas:l};
+    }
+    function sincronizarEspacios(){
+      if(espListo){ espCola=espCola.then(enviarEspacios); }
+      return espCola;
+    }
+    async function enviarEspacios(){
+      var primera=!S._nube, cambios=cambiosEspacios(), denegado=false, sinPermiso={};
+      if(!primera && !cambios.n) return;
+      var copia=S._nube||{}; TABLAS_ESP.forEach(function(t){ copia[t]=copia[t]||{}; });
+      try{
+        for(var i=0;i<cambios.tablas.length;i++){
+          var c=cambios.tablas[i], r;
+          // Las tareas de una comisión rechazada tampoco se suben: quedarían sueltas
+          var sueltas=c.subir.filter(function(x){ return sinPermiso[x.fila.zona]; });
+          sueltas.forEach(function(x){ copia[c.tabla][x.id]=JSON.stringify(x.fila); });
+          c.subir=c.subir.filter(function(x){ return !sinPermiso[x.fila.zona]; });
+          // Un envío por espacio: si uno se rechaza por permisos, los demás entran
+          var lotes={};
+          c.subir.forEach(function(x){ var k=x.fila.zona||x.fila.rama||''; (lotes[k]=lotes[k]||[]).push(x); });
+          for(var k in lotes){
+            // La primera vez se aporta lo que solo estaba en este navegador, sin pisar lo que ya haya en la nube
+            r=await db.from(c.tabla).upsert(lotes[k].map(function(x){ return Object.assign({grupo_id:MSG.yo.grupo_id},x.fila); }),
+              {onConflict:c.tabla==='patrullas'?'grupo_id,rama,patrulla,cargo':'grupo_id,id', ignoreDuplicates:primera});
+            if(r.error && r.error.code!=='42501') throw r.error;
+            if(r.error){ denegado=true; if(c.tabla==='espacio_comisiones'){ lotes[k].forEach(function(x){ sinPermiso[x.id]=1; }); } }
+            lotes[k].forEach(function(x){ copia[c.tabla][x.id]=JSON.stringify(x.fila); });
+          }
+          if(c.borrar.length){
+            var borradas=0;
+            if(c.tabla==='patrullas'){
+              for(var j=0;j<c.borrar.length;j++){
+                var pk=c.borrar[j].split(':');
+                r=await db.from('patrullas').delete().match({rama:pk[0], patrulla:pk[1], cargo:pk[2]}).select('cargo');
+                if(r.error) throw r.error;
+                borradas+=r.data.length;
+              }
+            } else {
+              r=await db.from(c.tabla).delete().in('id',c.borrar).select('id');
+              if(r.error) throw r.error;
+              borradas=r.data.length;
+            }
+            if(!borradas){ denegado=true; }
+            c.borrar.forEach(function(id){ delete copia[c.tabla][id]; });
+          }
+        }
+        S._nube=copia; espAvisado=false;
+        try{ localStorage.setItem('scoutpath-v1', JSON.stringify(S)); }catch(e){ console.error('localStorage:',e); }
+      }catch(err){
+        console.error('Error al guardar eventos, tareas y patrullas en la nube:',err);
+        avisarEspacios();
+        return;
+      }
+      if(denegado){
+        // Sin permiso, o ya borrado por otra persona: vuelve a lo que hay en la nube
+        if(!primera){ toast('No tienes permiso para ese cambio o ya no existe',true); }
+        if(await traerEspacios() && !primera){ espPintar=true; pintarEspacios(); }
+      }
+    }
+    function avisarEspacios(){
+      if(espAvisado) return;
+      espAvisado=true;
+      toast('Eventos, tareas y patrullas: sin conexión con la nube. De momento solo se guardan en este dispositivo',true);
+    }
+    // Trae lo de la nube. Devuelve true si ha cambiado algo
+    async function traerEspacios(){
+      try{
+        var rs=await Promise.all(TABLAS_ESP.map(function(t){ var q=db.from(t).select('*'); return t==='patrullas' ? q : q.order('creado_en').order('id'); }));
+        rs.forEach(function(r){ if(r.error) throw r.error; });
+        if(!S._nube || drag || cambiosEspacios().n) return false; // hay algo a medias aquí: se trae la próxima vez
+        var antes=JSON.stringify(copiaEspacios());
+        aplicarEspacios(rs.map(function(r){ return r.data; }));
+        S._nube=copiaEspacios();
+        try{ localStorage.setItem('scoutpath-v1', JSON.stringify(S)); }catch(e){ console.error('localStorage:',e); }
+        return JSON.stringify(S._nube)!==antes;
+      }catch(err){
+        console.error('Error al cargar eventos, tareas y patrullas:',err);
+        avisarEspacios();
+        return false;
+      }
+    }
+    function aplicarEspacios(d){
+      var miembros={}; COMISIONES.forEach(function(c){ miembros[c.id]=c.miembros; });
+      S.eventosExtra=d[0].map(function(r){ return {id:r.id, nombre:r.nombre, sub:r.sub, icono:r.icono}; });
+      S.comisionesExtra=d[1].map(function(r){ return {id:r.id, evento:r.evento, nombre:r.nombre, miembros:miembros[r.id]||[]}; });
+      var ev=EVENTOS.filter(function(e){ return IDS_BASE[e.id]; }).concat(S.eventosExtra);
+      var co=COMISIONES.filter(function(c){ return IDS_BASE[c.id]; }).concat(S.comisionesExtra);
+      EVENTOS.length=0; ev.forEach(function(e){ EVENTOS.push(e); });
+      COMISIONES.length=0; co.forEach(function(c){ COMISIONES.push(c); });
+      S.flujos={};
+      d[2].forEach(function(r){
+        var ns=flujoDe(r.zona).nodos, x=r.x, y=r.y;
+        // Dos personas pueden crear tareas a la vez en el mismo hueco: que no quede una tapada
+        while(ns.some(function(n){ return n.x===x && n.y===y; })){ x+=24; y+=NODO_H+10; }
+        ns.push({id:r.id, titulo:r.titulo, resp:r.resp, prio:r.prio, prog:r.prog, fecha:r.fecha||'', x:x, y:y});
+      });
+      d[3].forEach(function(r){ flujoDe(r.zona).enlaces.push({de:r.de, a:r.a}); });
+      S.patrullas={};
+      d[4].forEach(function(r){
+        var m=/^p(\d{1,2})$/.exec(r.patrulla), n=CARGOS_PATRULLA.findIndex(function(x){ return x.id===r.cargo; });
+        if(!m || m[1]<1 || n<0) return;
+        var l=S.patrullas[r.rama]=S.patrullas[r.rama]||[], p=l[m[1]-1]=l[m[1]-1]||{id:r.patrulla, cargos:{}};
+        if(r.alias){ p.alias=r.alias; }
+        if(r.educando_id){ p.cargos[r.cargo]=r.educando_id; }
+        else if(n>1){ p.nslots=Math.max(p.nslots||1,n); }
+      });
+    }
+    async function cargarEspacios(){
+      try{ await asegurarYo(); }catch(e){ console.error(e); avisarEspacios(); return; }
+      if(!S._nube){
+        // Primera vez en este navegador: copia de seguridad de lo que había
+        try{
+          if(!localStorage.getItem('scoutpath-respaldo-espacios')){
+            localStorage.setItem('scoutpath-respaldo-espacios', JSON.stringify({eventos:S.eventos, comisiones:S.comisiones, flujos:S.flujos, patrullas:S.patrullas}));
+          }
+        }catch(e){ console.error('localStorage:',e); }
+        // Cada comisión nueva se creaba dos veces: se descarta la copia vacía
+        COMISIONES.forEach(function(c){
+          if(IDS_BASE[c.id] || S.comisionesExtra.some(function(x){ return x.id===c.id; })) return;
+          var copiaVacia=!c.miembros.length && !((S.flujos[c.id]||{}).nodos||[]).length
+            && S.comisionesExtra.some(function(x){ return x.evento===c.evento && x.nombre===c.nombre; });
+          if(!copiaVacia){ S.comisionesExtra.push(c); }
+        });
+      }
+      espListo=true;
+      await sincronizarEspacios();
+      await traerEspacios();
+    }
+    function pintarEspacios(){
+      if(!espPintar || drag || flLink || vista==='mensajes' || modalRoot.innerHTML) return;
+      var campos=root.querySelectorAll('input:not([type=hidden]),textarea');
+      for(var i=0;i<campos.length;i++){ if(campos[i]===document.activeElement || campos[i].value!==campos[i].defaultValue) return; }
+      espPintar=false; render();
+    }
+    // Recoge lo que hayan cambiado los demás, sin interrumpir a quien está escribiendo
+    async function refrescarEspacios(){
+      if(document.hidden) return;
+      await sincronizarEspacios();
+      if(await traerEspacios()){ await cargarMiembrosNube(); espPintar=true; }
+      pintarEspacios();
     }
     function toast(msg,error){
       var t=document.createElement('div'); t.className='toast'+(error?' error':''); t.textContent=msg;
@@ -1393,34 +1911,55 @@ function campoHome(){
   return h+'</div>';
 }// ===== MISIONES =====
 function soyResponsableDe(e){
-  return !!(MSG.yo && e.responsable && normNombre(e.responsable)===normNombre(MSG.yo.nombre_pedagogico));
+  return !!(esKraalReal() && e.responsable && normNombre(e.responsable)===normNombre(MSG.yo.nombre_pedagogico));
 }
-function puedeAprobar(m){ return publicarComo==='jefatura' || publicarComo===m.creada_por; }
+// Las envía la coordinación (en su rama y a eventos) o Jefatura; quien lleva a un educando, a ese educando.
+// Las demás, un miembro las propone y ellos las aprueban y envían.
+function esPropuesta(m){ return m.estado==='propuesta'; }
+function esMisionMia(m){ return !!MSG.yo && !!m.creador_uid && m.creador_uid===MSG.yo.id; }
+function puedeEnviarMision(t,id){
+  if(esJefaturaReal()) return true;
+  if(t==='evento') return !!publicarComo && coordinoEspacio(publicarComo); // cuenta el espacio que firma
+  if(t==='cargo') return coordinoEspacio(id);
+  if(t==='personal'){ var e=S.educandos.find(function(x){return x.id===id.slice(2);}); return !!e && (soyResponsableDe(e) || soyCoordinador(e.rama)); }
+  var rid=ramaDeMision({alcance_tipo:t, alcance_id:id});
+  return !!rid && soyCoordinador(rid);
+}
+function puedeDecidirPropuesta(m){ return m.alcance_tipo==='evento' ? esJefaturaReal() : puedeEnviarMision(m.alcance_tipo,m.alcance_id); }
+// Reparte la recompensa quien creó la misión, la coordinación de su espacio o Jefatura
+function puedeAprobar(m){
+  if(esPropuesta(m)) return false;
+  if(esJefaturaReal() || esMisionMia(m)) return true;
+  if(m.alcance_tipo==='evento') return !!m.creada_por && coordinoEspacio(m.creada_por);
+  return puedeEnviarMision(m.alcance_tipo,m.alcance_id);
+}
+function puedeBorrarMision(m){ return puedeDecidirPropuesta(m) || (esPropuesta(m) && esMisionMia(m)); }
 
 function alcancesPermitidos(actor){
   var a=[];
+  if(!actor) return a;
+  function add(g,t,id,txt){ a.push({g:g, v:t+'|'+id, t:txt+(puedeEnviarMision(t,id)?'':' (propuesta)')}); }
   function opsRama(r){
-    patrullasDe(r.id).forEach(function(p){ a.push({g:r.nombre, v:'patrulla|'+r.id+':'+p.id, t:p.nombre}); });
-    a.push({g:r.nombre, v:'rama|'+r.id, t:'Toda la rama ('+r.nombre+')'});
-    a.push({g:r.nombre, v:'kraal_rama|'+r.id, t:'Kraal de la rama (sin educandos)'});
+    patrullasDe(r.id).forEach(function(p){ add(r.nombre,'patrulla',r.id+':'+p.id,p.nombre); });
+    add(r.nombre,'rama',r.id,'Toda la rama ('+r.nombre+')');
+    add(r.nombre,'kraal_rama',r.id,'Kraal de la rama (sin educandos)');
   }
   if(actor==='jefatura'){
     RAMAS.forEach(opsRama);
-    CARGOS.forEach(function(c){ a.push({g:c.principal?'Cargos':'Comisiones', v:'cargo|'+c.id, t:c.nombre}); });
-    COMISIONES.forEach(function(c){ a.push({g:'Comisiones de evento', v:'cargo|'+c.id, t:etiquetaZona(c.id)}); });
+    CARGOS.forEach(function(c){ add(c.principal?'Cargos':'Comisiones','cargo',c.id,c.nombre); });
+    COMISIONES.forEach(function(c){ add('Comisiones de evento','cargo',c.id,etiquetaZona(c.id)); });
+    S.educandos.forEach(function(e){ add('Personal','personal','e:'+e.id,e.nombre); });
   } else if(actor.indexOf('coord_')===0){
-EVENTOS.forEach(function(e){ a.push({g:'Eventos', v:'evento|'+e.id, t:'Todo el evento · '+e.nombre}); });
     var r=RAMAS.find(function(x){return x.id===actor.slice(6);});
     if(r){
       opsRama(r);
-      S.educandos.filter(function(e){return e.rama===r.id && soyResponsableDe(e);}).forEach(function(e){
-        a.push({g:'Personal (mis educandos)', v:'personal|e:'+e.id, t:e.nombre});
-      });
+      S.educandos.filter(function(e){return e.rama===r.id && (soyResponsableDe(e) || soyCoordinador(r.id));}).forEach(function(e){ add('Personal','personal','e:'+e.id,e.nombre); });
     }
   } else {
-    var c=CARGOS.find(function(x){return x.id===actor;});
-    if(c){ a.push({g:'Mi equipo', v:'cargo|'+c.id, t:c.nombre}); }
+    var c=CARGOS.concat(COMISIONES).find(function(x){return x.id===actor;});
+    if(c){ add('Mi equipo','cargo',c.id,etiquetaZona(c.id)); }
   }
+  EVENTOS.forEach(function(e){ add('Eventos','evento',e.id,'Todo el evento · '+e.nombre); });
   return a;
 }
 
@@ -1436,8 +1975,8 @@ function destinatarios(m){
   if(t==='rama') return S.educandos.filter(function(e){return e.rama===id;}).map(function(e){return 'e:'+e.id;});
   if(t==='kraal_rama') return respRama(id).map(function(n){return 'k:'+n;});
   if(t==='cargo') return zonaInfo(id).miembros.map(function(n){return 'k:'+n;});
+  if(t==='evento') return zonaInfo('ev_'+id).miembros.map(function(n){return 'k:'+n;});
   return [];
-if(t==='evento') return zonaInfo('ev_'+id).miembros.map(function(n){return 'k:'+n;});
 }
 function ramaDeMision(m){
   var t=m.alcance_tipo, id=m.alcance_id||'';
@@ -1446,11 +1985,38 @@ function ramaDeMision(m){
   if(t==='personal'){ var e=S.educandos.find(function(x){return x.id===id.slice(2);}); return e?e.rama:''; }
   return '';
 }
+// Única: al aprobarla cobran todos los destinatarios. Con frecuencia: cobra quien la haga, una vez por periodo.
+// «aprobadas» guarda 'persona' o 'persona|periodo', igual que aprobar_mision en Supabase
+function esRepetible(m){ return !!m.frecuencia && m.frecuencia!=='unica'; }
+function etiquetaFrecuencia(m){
+  if(m.frecuencia==='diaria') return '🔁 Cada día';
+  if(m.frecuencia==='semanal') return '🔁 Cada semana';
+  if(m.frecuencia==='cada_n_dias') return '🔁 Cada '+m.cada_dias+' día'+(m.cada_dias===1?'':'s');
+  return '';
+}
+function marcaPeriodo(m){
+  if(!esRepetible(m)) return '';
+  var hoy=fechaMadrid(new Date()), DIA=864e5;
+  if(m.frecuencia==='diaria') return '|'+hoy;
+  var h=Date.parse(hoy+'T00:00:00Z');
+  if(m.frecuencia==='semanal'){ // semana ISO: la del jueves
+    var j=new Date(h); j.setUTCDate(j.getUTCDate()+3-(j.getUTCDay()+6)%7);
+    var sem=1+Math.floor((j-Date.UTC(j.getUTCFullYear(),0,1))/(7*DIA));
+    return '|'+j.getUTCFullYear()+'-S'+String(sem).padStart(2,'0');
+  }
+  var ini=Date.parse(fechaMadrid(m.creada?new Date(m.creada):new Date())+'T00:00:00Z');
+  return '|P'+Math.floor((h-ini)/DIA/m.cada_dias);
+}
+function fechaMadrid(d){ return d.toLocaleDateString('sv-SE',{timeZone:'Europe/Madrid'}); }
+function misionHecha(m,k){ return (m.aprobadas||[]).indexOf(k+marcaPeriodo(m))>-1; }
 function pendientesDe(m){
-  var apr=m.aprobadas||[];
-  return destinatarios(m).filter(function(k){return apr.indexOf(k)<0;}).length;
+  var marca=marcaPeriodo(m), apr=(m.aprobadas||[]).filter(function(x){ return !marca || x.slice(-marca.length)===marca; });
+  if(marca) return apr.length?0:1; // basta con que alguien la haga en este periodo
+  var faltan=destinatarios(m).filter(function(k){return apr.indexOf(k)<0;}).length;
+  return faltan || (apr.length?0:1); // un responsable puede no ver a todos los componentes
 }
 function veMision(m){
+  if(esPropuesta(m)) return false; // se listan aparte, en htmlPropuestas
   if(publicarComo==='jefatura' || m.creada_por===publicarComo) return true;
   var rm=ramaDeMision(m);
   if(rm && publicarComo==='coord_'+rm) return true;
@@ -1469,31 +2035,67 @@ function etiquetaAlcance(m){
     var x=id.split(':');
     var p=patrullasDe(x[0]).find(function(q){return q.id===x[1];});
     var r=RAMAS.find(function(q){return q.id===x[0];});
-if(t==='evento'){ var ev3=EVENTOS.find(function(x){return x.id===id;}); return '🎪 Todo el evento'+(ev3?' · '+ev3.nombre:''); }
     return '🧭 '+(p?p.nombre:'Patrulla')+(r?' · '+r.nombre:'');
   }
   var r2=RAMAS.find(function(q){return q.id===id;});
   if(t==='rama') return '🌿 Toda la rama '+(r2?r2.nombre:'');
   if(t==='kraal_rama') return '👑 Kraal de '+(r2?r2.nombre:'la rama');
   if(t==='cargo') return '🧑‍🤝‍🧑 '+etiquetaZona(id);
+  if(t==='evento'){ var ev3=EVENTOS.find(function(x){return x.id===id;}); return '🎪 Todo el evento'+(ev3?' · '+ev3.nombre:''); }
   return '';
 }
-function aprobarMision(mid,key){
+// El reparto se hace en Supabase: comprueba el permiso, suma los puntos y evita premiar dos veces
+async function refrescarMision(mid){
+  var r=await db.from('misiones').select('*').eq('id',mid).maybeSingle();
+  if(r.error) throw r.error;
+  if(!r.data) return;
+  var nueva=filaAMision(r.data), ix=S.misiones.findIndex(function(x){return x.id===mid;});
+  if(ix>-1) S.misiones[ix]=nueva;
+  anotarNube('misiones',[misionAFila(nueva)]);
+}
+async function enviarMision(mid){
+  try{
+    var r=await db.rpc('enviar_mision',{p_mision:mid});
+    if(r.error) throw r.error;
+    await refrescarMision(mid);
+    guardarLocal(); toast('Misión aprobada y enviada');
+  }catch(err){
+    console.error('Error al enviar la misión:',err);
+    toast('No se pudo enviar: '+((err&&err.message)||'error'),true);
+  }
+  render();
+}
+async function aprobarMision(mid,key){
   var m=S.misiones.find(function(x){return x.id===mid;});
-  if(!m || !puedeAprobar(m)) return false;
-  m.aprobadas=m.aprobadas||[];
-  if(m.aprobadas.indexOf(key)>-1 || destinatarios(m).indexOf(key)<0) return false;
-  var pp=getPerfil(key).puntos;
-  DIMS.forEach(function(d){ var v=(m.puntos&&m.puntos[d.id])||0; if(v){ pp[d.id]=(pp[d.id]||0)+v; } });
-  m.aprobadas.push(key);
-  return true;
+  if(!m || !puedeAprobar(m)) return;
+  try{
+    var r=await db.rpc('aprobar_mision',{p_mision:mid, p_persona:key||null});
+    if(r.error) throw r.error;
+    var claves=r.data||[];
+    await refrescarMision(mid);
+    if(claves.length){
+      var rP=await db.from('perfiles').select('*').in('key',claves);
+      if(rP.error) throw rP.error;
+      S.perfiles=S.perfiles||{};
+      rP.data.forEach(function(row){ S.perfiles[row.key]={puntos:row.puntos||{}, foto:row.foto||'', insignias:row.insignias||[], recorrido:row.recorrido||[]}; });
+      var vistas=rP.data.map(function(row){return row.key;});
+      anotarNube('perfiles',perfilesAFilas().filter(function(f){ return vistas.indexOf(f.key)>-1; }));
+    }
+    guardarLocal();
+    toast(claves.length ? 'Puntos sumados a '+(claves.length===1?nombreClave(claves[0]).replace('?','1 persona'):claves.length+' personas') : 'Ya estaba aprobada');
+  }catch(err){
+    console.error('Error al aprobar la misión:',err);
+    toast('No se pudo aprobar: '+((err&&err.message)||'error'),true);
+  }
+  render();
 }
 function limpiarVencidas(){
   var n=new Date(), hoy=iso(n.getFullYear(),n.getMonth(),n.getDate());
   var viejas=S.misiones.filter(function(m){return !m.fecha_fin || m.fecha_fin<hoy;});
   if(!viejas.length) return;
   S.misiones=S.misiones.filter(function(m){return viejas.indexOf(m)<0;});
-  viejas.forEach(function(m){ borrarEnNube('misiones',m.id); });
+  var mios=actoresPermitidos().map(function(a){return a.id;});
+  viejas.forEach(function(m){ if(mios.indexOf(m.creada_por)>-1 || esJefaturaReal()) borrarEnNube('misiones',m.id); });
   try{ localStorage.setItem('scoutpath-v1', JSON.stringify(S)); }catch(e){}
 }
 
@@ -1509,6 +2111,12 @@ function camposMision(alcances,defecto){
         return '<option value="'+esc(a.v)+'"'+(a.v===defecto?' selected':'')+'>'+esc(a.t)+'</option>';
       }).join('')+'</optgroup>';
     }).join('')+'</select></div>';
+  h+='<div class="field"><label>Frecuencia</label><select name="frecuencia" onchange="var c=this.form.elements.cada_dias; c.closest(\'.field\').style.display=this.value===\'cada_n_dias\'?\'block\':\'none\'; c.required=this.value===\'cada_n_dias\';">'
+    +'<option value="unica">Una sola vez: reciben los puntos todos</option>'
+    +'<option value="diaria">Diaria: los recibe quien la haga</option>'
+    +'<option value="semanal">Semanal: los recibe quien la haga</option>'
+    +'<option value="cada_n_dias">Cada varios días: los recibe quien la haga</option></select></div>';
+  h+='<div class="field" style="display:none;"><label>¿Cada cuántos días?</label><input type="number" name="cada_dias" min="1" max="365"></div>';
   h+='<div class="field"><label>📅 Fecha de fin</label><input type="date" name="fecha_fin" min="'+hoy+'" required></div>';
   h+='<div class="field"><label>Puntos por área (vacío = 0)</label><div class="mision-puntos-grid">'
     +DIMS.map(function(d){ return '<label>'+d.icon+' '+d.nombre+'<input type="number" name="p_'+d.id+'" min="0" max="100" placeholder="0"></label>'; }).join('')
@@ -1517,25 +2125,35 @@ function camposMision(alcances,defecto){
 }
 
 function htmlMision(m){
-  var dest=destinatarios(m), apr=m.aprobadas||[], puede=puedeAprobar(m);
+  var dest=destinatarios(m), rep=esRepetible(m), puede=puedeAprobar(m);
   var h='<li class="mision-item" style="flex-direction:column; align-items:stretch; gap:8px;">';
   h+='<div style="display:flex; justify-content:space-between; gap:10px;"><div><div class="mision-txt" style="font-size:15px; font-weight:800;">'+esc(m.texto)+'</div>';
   if(m.descripcion){ h+='<div style="font-size:12.5px; color:var(--gris-700); white-space:pre-wrap; margin-top:2px;">'+esc(m.descripcion)+'</div>'; }
-  h+='</div>'+(puede?'<button class="btn-danger" data-act="borrar-mision" data-id="'+esc(m.id)+'" title="Eliminar misión">✕</button>':'')+'</div>';
-  h+='<div class="mision-meta"><span>'+esc(etiquetaAlcance(m))+'</span><span>✍️ '+esc(nombreActor(m.creada_por))+'</span><span style="color:var(--rojo);">📅 hasta '+esc(fechaES(m.fecha_fin))+'</span></div>';
+  h+='</div>'+(puedeBorrarMision(m)?'<button class="btn-danger" data-act="borrar-mision" data-id="'+esc(m.id)+'" title="Eliminar misión">✕</button>':'')+'</div>';
+  h+='<div class="mision-meta"><span>'+esc(etiquetaAlcance(m))+'</span>'+(rep?'<span>'+esc(etiquetaFrecuencia(m))+'</span>':'')+'<span>✍️ '+esc(nombreActor(m.creada_por))+'</span><span style="color:var(--rojo);">📅 hasta '+esc(fechaES(m.fecha_fin))+'</span></div>';
   var pts=DIMS.filter(function(d){return (m.puntos||{})[d.id]>0;});
   if(pts.length){ h+='<div style="display:flex; gap:5px; flex-wrap:wrap;">'+pts.map(function(d){ return '<span class="mision-pts">'+d.icon+' '+d.nombre+' +'+m.puntos[d.id]+'</span>'; }).join('')+'</div>'; }
-  if(!dest.length){ h+='<div class="mision-meta">Sin destinatarios</div>'; }
-  else {
+  if(esPropuesta(m)){
+    h+='<div class="mision-meta">Todavía no se ha enviado'+(puedeDecidirPropuesta(m)?'':': la tiene que aprobar '+(ramaDeMision(m)?'la coordinación de la rama':m.alcance_tipo==='cargo'&&coordDe(m.alcance_id)?esc(coordDe(m.alcance_id))+', que coordina el espacio':'Jefatura'))+'</div>';
+    if(puedeDecidirPropuesta(m)){ h+='<div><button class="btn-primary" data-act="enviar-mision" data-id="'+esc(m.id)+'">Aprobar y enviar</button></div>'; }
+    return h+'</li>';
+  }
+  if(dest.length){
     h+='<div class="mision-dest">'+dest.map(function(k){
-      var ok=apr.indexOf(k)>-1;
+      var ok=misionHecha(m,k);
       return '<span class="mision-chip'+(ok?' ok':'')+'">'+(ok?'✓ ':'')+esc(nombreClave(k))
-        +(!ok&&puede?'<button data-act="aprobar-mision" data-id="'+esc(m.id)+'" data-key="'+esc(k)+'">Aprobar</button>':'')+'</span>';
+        +(rep&&!ok&&puede?'<button data-act="aprobar-mision" data-id="'+esc(m.id)+'" data-key="'+esc(k)+'">La ha hecho</button>':'')+'</span>';
     }).join('')+'</div>';
-    var faltan=pendientesDe(m);
-    if(puede && faltan>1){ h+='<div><button class="btn-secondary" data-act="aprobar-todos" data-id="'+esc(m.id)+'">Aprobar a todos ('+faltan+')</button></div>'; }
+  } else { h+='<div class="mision-meta">'+(m.alcance_tipo==='rama'?'No ves a los componentes de este grupo':'Sin destinatarios')+'</div>'; }
+  if(!rep && puede && (dest.length || m.alcance_tipo==='rama') && pendientesDe(m)){
+    h+='<div><button class="btn-secondary" data-act="aprobar-todos" data-id="'+esc(m.id)+'">Aprobar: puntos para '+(m.alcance_tipo==='personal'?esc(nombreClave(m.alcance_id)):'todo el grupo')+'</button></div>';
   }
   return h+'</li>';
+}
+function htmlPropuestas(){
+  var lista=(S.misiones||[]).filter(function(m){ return esPropuesta(m) && (esMisionMia(m) || puedeDecidirPropuesta(m)); });
+  if(!lista.length) return '';
+  return '<div class="card"><div class="card-header"><h2 class="card-title">📝 Misiones propuestas</h2></div><ul class="misiones-lista">'+lista.map(htmlMision).join('')+'</ul></div>';
 }
 function htmlListaMisiones(lista,vacio){
   if(!lista.length) return '<p class="msg-vacio" style="padding:0;">'+(vacio||'No hay misiones activas.')+'</p>';
@@ -1653,8 +2271,8 @@ function htmlCalendario(o){
   h+=campoHome();
   h+=htmlCalendario({});
 
+  h+=htmlPropuestas();
   // MISIONES
-    // MISIONES
   h+='<div class="card"><div class="card-header"><h2 class="card-title">🎯 Misiones activas</h2><button class="btn-primary" data-act="nueva-mision">Nueva misión</button></div>';
   h+=htmlListaMisiones(S.misiones.filter(veMision));
   h+='</div>';        // cierra la card de misiones
@@ -1709,7 +2327,7 @@ if(evG){ return {tipo:'evento', nombre:'General · '+evG.nombre, icono:evG.icono
 
     function puedeGestionar(z){
       if(publicarComo==='jefatura') return true;
-      if(z.tipo==='rama') return publicarComo==='coord_'+z.rama;
+      if(z.tipo==='rama') return publicarComo==='coord_'+z.rama && soyCoordinador(z.rama);
       return false;
     }
 
@@ -1719,10 +2337,11 @@ if(evG){ return {tipo:'evento', nombre:'General · '+evG.nombre, icono:evG.icono
       var h='<div class="fifa-wrap">'+cartaFifa('k:'+n);
       if(puedeGestionar(z)){
         h+='<div class="postit-menu"><button class="postit-del" data-act="menu-nota" data-id="'+esc(mid)+'" title="Opciones">⋮</button>';
-        if(menuAbierto===mid){ h+='<div class="menu-pop"><button data-act="quitar-persona" data-zona="'+esc(zid)+'" data-id="'+esc(n)+'">🗑️ Quitar de aquí</button></div>'; }
+        if(menuAbierto===mid){ h+='<div class="menu-pop"><button data-act="quitar-persona" data-zona="'+esc(zid)+'" data-id="'+esc(n)+'">🗑️ Quitar de aquí</button>'
+          +(puedeMarcarCoord(zid)?'<button data-act="marcar-coord" data-zona="'+esc(zid)+'" data-id="'+esc(n)+'">👑 '+(coordDe(zid)===n?'Quitar la coordinación':'Dar la coordinación')+'</button>':'')+'</div>'; }
         h+='</div>';
       }
-      if(z.tipo==='rama' && S.ramaCoord[z.rama]===n){ h+='<div class="fifa-rol">👑 Coordinador/a</div>'; }
+      if(coordDe(zid)===n){ h+='<div class="fifa-rol">👑 Coordinador/a</div>'; }
       return h+'</div>';
     }
 var chatRama='monitores', chatRamaEstado=null;
@@ -1742,8 +2361,15 @@ async function abrirChatRama(rid,sub){
       var rm=RAMAS.find(function(x){return x.id===rid;});
       var zid=(sub==='monitores')?base:base+':'+sub;
       var nombre=(sub==='monitores')?etiquetaZona(base):((rm?rm.nombre:rid)+' · '+SUB_NOMBRE[sub]);
-      var rz=await db.rpc('abrir_chat_zona',{p_zona:zid, p_nombre:nombre});
+      var rz;
+      if(sub==='padres'){ // el grupo de familias de la rama, el mismo que ven ellas
+        rz=await db.from('chats').select('id').eq('tipo','rama').eq('rama_id',rid).eq('subtipo','padres').maybeSingle();
+        if(rz.data) rz.data=rz.data.id;
+      } else {
+        rz=await db.rpc('abrir_chat_zona',{p_zona:zid, p_nombre:nombre});
+      }
       if(rz.error) throw rz.error;
+      if(!rz.data){ est.estado='nochat'; if(chatRamaEstado===est) render(); return; }
       if(chatRamaEstado!==est) return;
       MSG.zonaChats[rz.data]={zid:zid, nombre:nombre};
       MSG.chatId=rz.data; MSG.mensajes=[];
@@ -1772,6 +2398,38 @@ async function abrirChatRama(rid,sub){
     h+='<div class="zona-chat-box">'+htmlPanelChat(r.nombre+' · '+(t?t.txt:''))+'</div>';
   }
   return h+'</div>';
+}
+// Fichas de reunión: salen de las propias notas, así se ven en todos los dispositivos y cambian al editarlas o borrarlas
+function ramaDeReunion(n){
+  var p=String(n.destino||'').split(':');
+  return n.rama || (p[0]==='rama'?p[1]:'') || (p[0]==='comision'?'ninguna':'todas');
+}
+function htmlFichasReunion(rid){
+  var hoy=new Date(), hoyISO=iso(hoy.getFullYear(),hoy.getMonth(),hoy.getDate());
+  var lista=(S.notas||[]).filter(function(n){
+    if(n.tipo!=='reunion' || !veNotaCal(n)) return false;
+    var r=ramaDeReunion(n);
+    return r===rid || r==='todas';
+  });
+  function pasada(n){ return !!n.fecha && n.fecha<hoyISO; }
+  lista.sort(function(a,b){
+    if(pasada(a)!==pasada(b)) return pasada(a)?1:-1;
+    var c=String(a.fecha||'9999').localeCompare(String(b.fecha||'9999'));
+    return pasada(a)?-c:c;
+  });
+  var h='<h3 class="card-title" style="font-size:14px;">Fichas de reunión ('+lista.length+')</h3>';
+  if(!lista.length){ return h+'<p class="msg-vacio" style="padding:0;">Todavía no hay reuniones. Crea una nota de tipo «Reunión» en el Corcho.</p>'; }
+  lista.forEach(function(n){
+    var det=[n.fecha?fechaES(n.fecha):'Sin fecha'];
+    if(n.hora) det.push(n.hora);
+    if(n.lugar) det.push(n.lugar);
+    if(ramaDeReunion(n)==='todas') det.push('Todas las ramas');
+    if(pasada(n)) det.push('Ya celebrada');
+    h+='<div class="cal-item"><span>'+ICONOS_TIPO.reunion+'</span><div><b>'+esc(n.titulo)+'</b><small>'+esc(det.join(' · '))+'</small>'
+      +(n.fecha_limite_confirmacion?'<small>Confirmar antes del '+esc(fechaES(n.fecha_limite_confirmacion))+'</small>':'')
+      +(n.mensaje?'<div style="margin-top:4px;white-space:pre-line;">'+esc(n.mensaje)+'</div>':'')+'</div></div>';
+  });
+  return h;
 }
 function vEspacioRama(z){
   var r=RAMAS.find(function(x){return x.id===z.rama;}), rid=r.id, zid='coord_'+rid;
@@ -1830,7 +2488,7 @@ var pendientes=misiones.filter(function(m){return pendientesDe(m)>0;});
   }
 
   else if(tabRama==='biblioteca'){
-  h+='<div class="card"><div class="card-header"><h2 class="card-title">📚 Biblioteca de '+esc(r.nombre)+'</h2></div><p class="msg-vacio" style="padding:0;">Próximamente: carpetas y archivos de la rama.</p></div>';
+  h+='<div class="card"><div class="card-header"><h2 class="card-title">📚 Biblioteca de '+esc(r.nombre)+'</h2></div>'+htmlFichasReunion(rid)+'<p class="msg-vacio" style="padding:12px 0 0;">Próximamente: carpetas y archivos de la rama.</p></div>';
 }
  else if(tabRama==='progresos'){
     h+=htmlProgresos(r,edus,ms,puede);
@@ -1846,13 +2504,15 @@ function miembrosEvento(eid){
   COMISIONES.forEach(function(c){ if(c.evento===eid){ c.miembros.forEach(function(n){ set[n]=1; }); } });
   return Object.keys(set).sort(function(a,b){ return a.localeCompare(b,'es'); });
 }
-function guardarLocal(){ try{ localStorage.setItem('scoutpath-v1', JSON.stringify(S)); }catch(e){ console.error('localStorage:',e); } }
+function guardarLocal(){ try{ localStorage.setItem('scoutpath-v1', JSON.stringify(S)); }catch(e){ console.error('localStorage:',e); } sincronizarEspacios(); }
 function flujoDe(cid){
   var f=S.flujos[cid]=S.flujos[cid]||{nodos:[],enlaces:[]};
   f.nodos=f.nodos||[]; f.enlaces=f.enlaces||[];
   return f;
 }
-function puedeEditarFlujo(z){ return publicarComo==='jefatura' || esMiembro(z); }
+// Coordinación llega a todas las comisiones de los eventos en los que participa
+function coordinaEvento(z){ return !!(z.evento && MSG.yo && MSG.yo.rol==='coordinador' && esMiembro({miembros:miembrosEvento(z.evento)})); }
+function puedeEditarFlujo(z){ return publicarComo==='jefatura' || esMiembro(z) || coordinaEvento(z); }
 
 function lineasHTML(cid){
   var f=flujoDe(cid), p='';
@@ -1958,7 +2618,7 @@ function calendarioHTML(o){
   var items={}, COL={nota:'#818CF8',mision:'#F59E0B',tarea:'#16A34A'};
   function add(f,tipo,x){ if(f){ (items[f]=items[f]||[]).push({tipo:tipo,x:x}); } }
   (S.notas||[]).filter(fN).forEach(function(n){ add(n.fecha,'nota',n); });
-  (S.misiones||[]).filter(fM).forEach(function(m){ add(m.fecha_fin,'mision',m); });
+  (S.misiones||[]).filter(function(m){ return !esPropuesta(m) && fM(m); }).forEach(function(m){ add(m.fecha_fin,'mision',m); });
   tareas.forEach(function(t){ add(t.fecha,'tarea',t); });
 
   var h='<div class="cal-head"><h3 class="card-title">'+MESES[calMes]+' '+calAnio+'</h3><div class="cal-nav"><button data-act="cal-prev" title="Mes anterior">‹</button><button data-act="cal-hoy">Hoy</button><button data-act="cal-next" title="Mes siguiente">›</button></div></div>';
@@ -2045,17 +2705,22 @@ function htmlTareasDe(key){
 }
 
 /* Miembros de espacios en la nube */
+var plazasOtras=[];
 function filasMiembros(){
   var f=[];
-  CARGOS.forEach(function(c){ c.miembros.forEach(function(n){ f.push({zona:c.id,nombre:n,es_coord:false,evento:''}); }); });
-  COMISIONES.forEach(function(c){ c.miembros.forEach(function(n){ f.push({zona:c.id,nombre:n,es_coord:false,evento:c.evento}); }); });
+  CARGOS.forEach(function(c){ c.miembros.forEach(function(n){ f.push({zona:c.id,nombre:n,es_coord:S.cargoCoord[c.id]===n,evento:''}); }); });
+  COMISIONES.forEach(function(c){ c.miembros.forEach(function(n){ f.push({zona:c.id,nombre:n,es_coord:S.cargoCoord[c.id]===n,evento:c.evento}); }); });
   Object.keys(S.ramaResp).forEach(function(r){
     S.ramaResp[r].forEach(function(n){ f.push({zona:'coord_'+r,nombre:n,es_coord:S.ramaCoord[r]===n,evento:''}); });
   });
   RESERVA.miembros.forEach(function(n){ f.push({zona:'reserva',nombre:n,es_coord:false,evento:''}); });
+  // guardar_miembros borra lo que no recibe: se devuelven las plazas de comisiones que aquí aún no se conocen
+  plazasOtras.forEach(function(r){ if(!f.some(function(x){ return x.zona===r.zona && x.nombre===r.nombre; })) f.push(r); });
   return f;
 }
+var miembrosCargados=false; // sin haberlos leído, guardar vaciaría los equipos de la nube
 async function guardarMiembrosNube(){
+  if(!miembrosCargados){ toast('No se han podido leer los miembros. Recarga antes de cambiarlos',true); return; }
   try{
     var r=await db.rpc('guardar_miembros',{p_filas:filasMiembros()});
     if(r.error) throw r.error;
@@ -2069,16 +2734,16 @@ function aplicarMiembros(filas){
   RESERVA.miembros=[];
   CARGOS.forEach(function(c){ c.miembros=[]; });
   COMISIONES.forEach(function(c){ c.miembros=[]; });
-  S.ramaResp={}; S.ramaCoord={};
+  S.ramaResp={}; S.ramaCoord={}; S.cargoCoord={}; plazasOtras=[];
   filas.forEach(function(r){
     if(r.zona==='reserva'){ RESERVA.miembros.push(r.nombre); return; }
     var c=CARGOS.find(function(x){return x.id===r.zona;})||COMISIONES.find(function(x){return x.id===r.zona;});
-    if(c){ c.miembros.push(r.nombre); return; }
+    if(c){ c.miembros.push(r.nombre); if(r.es_coord){ S.cargoCoord[c.id]=r.nombre; } return; }
     var m=/^coord_(.+)$/.exec(r.zona);
     if(m){
       (S.ramaResp[m[1]]=S.ramaResp[m[1]]||[]).push(r.nombre);
       if(r.es_coord){ S.ramaCoord[m[1]]=r.nombre; }
-    }
+    } else { plazasOtras.push({zona:r.zona, nombre:r.nombre, es_coord:!!r.es_coord, evento:r.evento||''}); }
   });
   S.cargosMiembros={}; S.comisionesMiembros={};
   CARGOS.forEach(function(c){ S.cargosMiembros[c.id]=c.miembros; });
@@ -2088,10 +2753,11 @@ function aplicarMiembros(filas){
 async function cargarMiembrosNube(){
   try{
     await asegurarYo();
-    var r=await db.from('espacio_miembros').select('zona,nombre,es_coord');
+    var r=await db.from('espacio_miembros').select('zona,nombre,es_coord,evento');
     if(r.error) throw r.error;
+    miembrosCargados=true;
     if(r.data.length){ aplicarMiembros(r.data); }
-    else if(MSG.yo.rol==='jefatura'){ guardarMiembrosNube(); }
+    else if(esJefaturaReal() && filasMiembros().length){ guardarMiembrosNube(); }
   }catch(err){ console.error('Error al cargar miembros:',err); }
 }
 
@@ -2121,13 +2787,12 @@ document.addEventListener('click',function(ev){
     if(act==='nota-grupo'){
       if(!puedeEditarFlujo(zonaInfo(zona))) return;
       abrirModal('📌 Nueva nota del grupo', camposNota({destino:'comision:'+zona}), 'nota');
-      var sel=modalRoot.querySelector('select[name="destino"]');
-      if(sel){ sel.insertAdjacentHTML('afterbegin','<option value="comision:'+esc(zona)+'">'+esc(etiquetaZona(zona))+'</option>'); sel.value='comision:'+zona; }
       return;
     }
     if(act==='mi-carta'){
       ev.stopImmediatePropagation();
-      perfilKey='k:'+((MSG.yo&&MSG.yo.nombre_pedagogico)||'María'); tabPerfil='grafico'; pintarPerfil();
+      if(!MSG.yo) return;
+      perfilKey='k:'+MSG.yo.nombre_pedagogico; tabPerfil='grafico'; pintarPerfil();
       return;
     }
   }
@@ -2345,7 +3010,7 @@ function calendarioHTML(o){
   var items={}, COL={nota:'#818CF8',mision:'#F59E0B',tarea:'#16A34A'};
   function add(f,tipo,x){ if(f){ (items[f]=items[f]||[]).push({tipo:tipo,x:x}); } }
   (S.notas||[]).filter(fN).forEach(function(n){ add(n.fecha,'nota',n); });
-  (S.misiones||[]).filter(fM).forEach(function(m){ add(m.fecha_fin,'mision',m); });
+  (S.misiones||[]).filter(function(m){ return !esPropuesta(m) && fM(m); }).forEach(function(m){ add(m.fecha_fin,'mision',m); });
   tareas.forEach(function(t){ add(t.fecha,'tarea',t); });
 
   var h='<div class="cal-head"><h3 class="card-title">📅 '+MESES[calMes]+' '+calAnio+'</h3><div class="cal-nav"><button data-act="cal-prev" title="Mes anterior">‹</button><button data-act="cal-hoy">Hoy</button><button data-act="cal-next" title="Mes siguiente">›</button></div></div>';
@@ -2399,8 +3064,7 @@ function htmlAgendaGrupo(z,puede){
 // El Corcho de un grupo: solo sus notas
 function htmlCorcho(z,puede){
   var h='<div class="corcho-box"><h2>📌 El Corcho · '+esc(z.nombre)+'</h2>';
-  h+='<div class="corcho-actor"><label for="actor">Publicar como</label><select id="actor">'
-    +actores().map(function(a){ return '<option value="'+esc(a.id)+'"'+(a.id===publicarComo?' selected':'')+'>'+esc(a.nombre)+'</option>'; }).join('')+'</select></div>';
+  h+=selectorActor();
   h+='<div class="corcho-tabs">'+TABS.map(function(t){
     return '<button class="corcho-tab'+(t.id===tabCorcho?' active':'')+'" data-act="tab-corcho" data-id="'+t.id+'" title="'+t.txt+'">'+t.icon+'</button>';
   }).join('')+'</div>';
@@ -2506,8 +3170,7 @@ function itemsInicio(){
   });
   (S.misiones||[]).forEach(function(m){
     if(!veMision(m)) return;
-    var apr=m.aprobadas||[], dest=destinatarios(m);
-    var pendiente=dest.some(function(k){ return apr.indexOf(k)<0 && (todas || esMia(k)); });
+    var pendiente=todas ? pendientesDe(m)>0 : destinatarios(m).some(function(k){ return !misionHecha(m,k) && esMia(k); });
     if(pendiente){ its.push({tipo:'mision', m:m, fecha:m.fecha_fin||''}); }
   });
   function oPr(it){ return it.tipo==='tarea' ? (it.n.prio==='alta'?0:it.n.prio==='baja'?2:1) : 1; }
@@ -2533,7 +3196,7 @@ function htmlMisTareas(){
       sub=[etiquetaZona(it.zid), homeLista==='todas'?(it.n.resp||'sin responsable'):'', (it.n.prog||0)+'%'];
     } else {
       ico='🎯'; tit=it.m.texto; destino=destinoDeMision(it.m); tab=(destino.indexOf('coord_')===0?'resumen':'misiones');
-      sub=[etiquetaAlcance(it.m)];
+      sub=[etiquetaAlcance(it.m), etiquetaFrecuencia(it.m)];
     }
     if(it.fecha){ sub.push((vencida?'vencida · ':'hasta ')+fechaES(it.fecha)); }
     h+='<div class="cal-item tarea-fila'+(vencida?' vencida':'')+'"'+(destino?' data-act="ir-espacio" data-id="'+esc(destino)+'" data-tab="'+tab+'"':'')+'>'
@@ -2751,7 +3414,7 @@ function sincronizarInsignias(eid){
   pf.insignias=(pf.insignias||[]).filter(function(x){ return String(x).indexOf('viento:')!==0 && x!=='rosa'; }).concat(nuevas);
 }
 function puedeProgresar(e){
-  return publicarComo==='jefatura' || publicarComo==='coord_'+e.rama || soyResponsableDe(e);
+  return puedeRama(e.rama) || soyResponsableDe(e);
 }
 
 function rosaSVG(eid){
@@ -2922,7 +3585,7 @@ function sincronizarInsignias(eid){
   pf.insignias=(pf.insignias||[]).filter(function(x){ return String(x).indexOf('viento:')!==0 && x!=='rosa'; }).concat(nuevas);
 }
 function puedeProgresar(e){
-  return publicarComo==='jefatura' || publicarComo==='coord_'+e.rama || soyResponsableDe(e);
+  return puedeRama(e.rama) || soyResponsableDe(e);
 }
 
 function estadoDir(eid,d){
@@ -2986,6 +3649,8 @@ function selEncargado(e,ms,puede){
 }
 
 function htmlProgresos(r,edus,ms,puede){
+  var todos=edus.length;
+  edus=edus.filter(veCompleto);
   var totIns=0, pasos=0, enProceso=0;
   edus.forEach(function(e){
     totIns+=insigniasDe(e.id).length; if(pasoRama(e.id)) pasos++;
@@ -2998,7 +3663,8 @@ function htmlProgresos(r,edus,ms,puede){
     +'<div class="ew-stat"><b>'+pasos+'</b><span>Pasos de rama</span></div></div>';
   h+='<div class="card"><div class="card-header"><h2 class="card-title">🧭 Progresos de '+esc(r.nombre)+'</h2></div>';
   h+='<p class="msg-vacio" style="padding:0 0 10px;">Pulsa un viento para marcar sus objetivos. Con los 3 objetivos conseguidos, el educando gana la insignia y se enciende su rumbo en la rosa. El Sur está encendido desde el principio y el Norte se enciende con el paso de rama.</p>';
-  if(!edus.length){ return h+'<p class="msg-vacio" style="padding:0;">Aún no hay educandos en esta rama.</p></div>'; }
+  if(edus.length<todos){ h+='<p class="msg-vacio" style="padding:0 0 10px;">Aquí solo salen los educandos que llevas. El progreso de los demás lo ven su encargado y la coordinación.</p>'; }
+  if(!edus.length){ return h+(todos?'':'<p class="msg-vacio" style="padding:0;">Aún no hay educandos en esta rama.</p>')+'</div>'; }
 
   // Escritorio: tabla
   h+='<div class="prog-desktop"><div class="prog-scroll"><table class="prog-tabla"><thead><tr><th>Nombre y apellidos</th>'
@@ -3232,7 +3898,7 @@ document.addEventListener('click',function(ev){
     }
     function nombreActor(id){
       var x=actores().find(function(a){return a.id===id;});
-      return x?x.nombre:id;
+      return x?x.nombre:(id?(COMISIONES.some(function(c){return c.id===id;})?etiquetaZona(id):id):'Solo lectura');
     }
     function nombreDestino(d){
       if(d==='grupo') return 'Todo el grupo';
@@ -3265,10 +3931,11 @@ document.addEventListener('click',function(ev){
       if(n.lugar) h+='<div class="postit-dato">📍 <b>Lugar:</b> '+esc(n.lugar)+'</div>';
       if(n.fecha) h+='<div class="postit-dato">📅 <b>Fecha:</b> '+esc(fechaES(n.fecha))+'</div>';
       if(n.hora) h+='<div class="postit-dato">🕐 <b>Hora:</b> '+esc(n.hora)+'</div>';
+      if(n.tipo==='reunion' && n.fecha_limite_confirmacion) h+='<div class="postit-dato">⏳ <b>Confirmar antes del:</b> '+esc(fechaES(n.fecha_limite_confirmacion))+'</div>';
       var ven=['Kraal']; if(n.verPadres) ven.push('Padres'); if(n.verLobos) ven.push('Viejos Lobos');
       h+='<div class="postit-ven">👁️ Lo ven: '+ven.join(' · ')+'</div>';
       if(n.tipo==='evento'){
-        var ap=n.apuntados||[]; var yo=ap.indexOf(publicarComo)>-1;
+        var ap=n.apuntados||[]; var yo=ap.indexOf(claveApuntado())>-1;
         h+='<button class="btn-apuntado'+(yo?' on':'')+'" data-act="apuntar" data-id="'+esc(n.id)+'">'+(yo?'✓ Apuntado':'Apuntarme')+'</button><span class="postit-cuenta">'+ap.length+' apuntado'+(ap.length===1?'':'s')+'</span>';
       }
       return h+'</div>';
@@ -3280,9 +3947,9 @@ document.addEventListener('click',function(ev){
   var rm=rid ? RAMAS.find(function(x){return x.id===rid;}) : null;
   S.notas=S.notas||[];
   var h='<div class="corcho-box"><h2>📌 El Corcho'+(rm?' · '+esc(rm.nombre):'')+'</h2>';
-  h+='<div class="corcho-actor"><label for="actor">Publicar como</label><select id="actor">'+actores().map(function(a){return '<option value="'+esc(a.id)+'"'+(a.id===publicarComo?' selected':'')+'>'+esc(a.nombre)+'</option>';}).join('')+'</select></div>';
+  h+=selectorActor();
   h+='<div class="corcho-tabs">'+TABS.map(function(t){return '<button class="corcho-tab'+(t.id===tabCorcho?' active':'')+'" data-act="tab-corcho" data-id="'+t.id+'" title="'+t.txt+'">'+t.icon+'</button>';}).join('')+'</div>';
-  h+= rid
+  if(publicarComo) h+= rid
     ? '<button class="btn-primary" style="width:100%;margin-bottom:14px;" data-act="nota-rama" data-id="'+esc(rid)+'">+ Nueva nota</button>'
     : '<button class="btn-primary" style="width:100%;margin-bottom:14px;" data-act="nueva-nota">+ Nueva nota</button>';
   var lista=S.notas.filter(function(n){
@@ -3293,20 +3960,56 @@ document.addEventListener('click',function(ev){
   return h+'</div>';
 }
 
-    function camposNota(n){
+       function camposNota(n){
       n=n||{};
       var dest=n.destino||'grupo';
+      // Cargos principales y comisiones de eventos no salen en la lista: se añade el destino actual para no perderlo al editar
+      var destFuera=dest.indexOf('comision:')===0 && !CARGOS.some(function(c){return !c.principal && 'comision:'+c.id===dest;});
       function opD(v,t){ return '<option value="'+v+'"'+(v===dest?' selected':'')+'>'+t+'</option>'; }
       function opT(v,t){ return '<option value="'+v+'"'+(v===n.tipo?' selected':'')+'>'+t+'</option>'; }
       var h='';
       if(n.id){ h+='<input type="hidden" name="editId" value="'+esc(n.id)+'">'; }
-      h+='<div class="field"><label>Tipo de nota</label><select name="tipo">'+opT('aviso','Aviso / Noticia')+opT('evento','Evento fechado')+opT('actividad','Actividad')+'<option value="sondeo" disabled>Sondeo (próximamente)</option></select></div>';
-      h+='<div class="field"><label>Destino (¿de quién trata?)</label><select name="destino">'+opD('grupo','Todo el grupo')+'<optgroup label="Ramas">'+RAMAS.map(function(r){return opD('rama:'+r.id,r.nombre);}).join('')+'</optgroup><optgroup label="Comisiones">'+CARGOS.filter(function(c){return !c.principal;}).map(function(c){return opD('comision:'+c.id,c.nombre);}).join('')+'</optgroup></select></div>';
+      
+      // Tipo de nota
+      h+='<div class="field"><label>Tipo de nota</label><select name="tipo" id="nota-tipo">'+opT('aviso','Aviso / Noticia')+opT('evento','Evento fechado')+opT('actividad','Actividad')+opT('reunion','Reunión')+'<option value="sondeo" disabled>Sondeo (próximamente)</option></select></div>';
+      
+      // Destino (¿de quién trata?)
+      h+='<div class="field"><label>Destino (¿de quién trata?)</label><select name="destino">'+(destFuera?opD(esc(dest),esc(nombreDestino(dest))):'')+opD('grupo','Todo el grupo')+'<optgroup label="Ramas">'+RAMAS.map(function(r){return opD('rama:'+r.id,r.nombre);}).join('')+'</optgroup><optgroup label="Comisiones">'+CARGOS.filter(function(c){return !c.principal;}).map(function(c){return opD('comision:'+c.id,c.nombre);}).join('')+'</optgroup></select></div>';
+      
+      // ¿Quién la ve?
       h+='<div class="field"><label>¿Quién la ve?</label><label class="check"><input type="checkbox" checked disabled> 🧑‍🤝‍🧑 Kraal (siempre)</label><label class="check"><input type="checkbox" name="verPadres"'+(n.verPadres?' checked':'')+'> 👨‍👩‍👧 Padres</label><label class="check"><input type="checkbox" name="verLobos"'+(n.verLobos?' checked':'')+'> 🐺 Viejos Lobos</label></div>';
+      
+      // Título y mensaje
       h+='<div class="field"><label>Título corto (máx. 40)</label><input name="titulo" maxlength="40" required value="'+esc(n.titulo||'')+'"></div>';
       h+='<div class="field"><label>Mensaje</label><textarea name="mensaje" rows="3">'+esc(n.mensaje||'')+'</textarea></div>';
+      
+      // Lugar
       h+='<div class="field"><label>📍 Lugar (opcional)</label><input name="lugar" value="'+esc(n.lugar||'')+'"></div>';
+      
+      // Fecha y Hora
       h+='<div style="display:flex;gap:12px;"><div class="field" style="flex:1;"><label>📅 Fecha (opcional)</label><input type="date" name="fecha" value="'+esc(n.fecha||'')+'"></div><div class="field" style="flex:1;"><label>🕐 Hora (opcional)</label><input type="time" name="hora" value="'+esc(n.hora||'')+'"></div></div>';
+
+      // CAMPOS ESPECÍFICOS PARA REUNIONES
+      h+='<div id="campos-reunion" style="display:none; background:#F3F4F6; padding:10px; border-radius:8px; margin-bottom:15px;">';
+      h+='  <p style="font-size:12px; font-weight:800; color:#374151; margin:0 0 10px 0;">Datos de la reunión</p>';
+      h+='  <div class="field"><label>Fecha límite para confirmar</label><input type="date" name="fecha_limite_confirmacion" value="'+esc(n.fecha_limite_confirmacion||'')+'"></div>';
+      h+='  <div class="field"><label>Rama (opcional)</label><select name="rama">'+
+           '<option value="">Todas</option>'+
+           RAMAS.map(function(r){return '<option value="'+r.id+'"'+(n.rama===r.id?' selected':'')+'>'+r.nombre+'</option>';}).join('')+
+           '</select></div>';
+      h+='</div>';
+      
+      // Script para mostrar/ocultar los campos de reunión según el tipo seleccionado
+      setTimeout(function(){
+        var sel = document.getElementById('nota-tipo');
+        var box = document.getElementById('campos-reunion');
+        if(sel && box) {
+          function checkTipo() { box.style.display = (sel.value === 'reunion') ? 'block' : 'none'; }
+          sel.addEventListener('change', checkTipo);
+          checkTipo(); // Ejecutar al abrir el modal
+        }
+      }, 100);
+
       return h;
     }
 
@@ -3329,6 +4032,10 @@ document.addEventListener('click',function(ev){
       return p;
     }
 
+    // La foto de un educando es dato general: está en su ficha y no en la carta, que no ve toda la rama
+    function duenoFoto(key){
+      return (key.indexOf('e:')===0 && S.educandos.find(function(x){return x.id===key.slice(2);})) || getPerfil(key);
+    }
     function datosPerfil(key){
       if(key.indexOf('e:')===0){
         var e=S.educandos.find(function(x){return x.id===key.slice(2);});
@@ -3391,28 +4098,40 @@ document.addEventListener('click',function(ev){
     }
 
     function cartaFifa(key){
-      var info=datosPerfil(key), p=getPerfil(key), st=statsPerfil(key);
+      if(key.indexOf('e:')===0 && !puedeFicha(key.slice(2))) return '<button class="link-nombre" data-act="perfil" data-id="'+esc(key)+'">'+esc(nombreClave(key))+'</button>';
+      var info=datosPerfil(key), foto=duenoFoto(key).foto, st=statsPerfil(key);
       return '<div class="fifa" data-rama="'+esc(info.ramaId)+'" data-act="perfil" data-id="'+esc(key)+'">'+
         '<div class="fifa-ovr"><b>'+st.ovr+'</b><small>'+esc(info.abrev)+'</small></div>'+
-        '<div class="fifa-foto">'+(p.foto?'<img src="'+p.foto+'" alt="">':AVATAR_SVG)+'</div>'+
+        '<div class="fifa-foto">'+(foto?'<img src="'+esc(foto)+'" alt="">':AVATAR_SVG)+'</div>'+
         '<div class="fifa-nombre">'+esc(info.nombre)+'</div>'+
         '<div class="fifa-radar">'+radarSVG(st.vals,st.tope,true)+'</div></div>';
     }
 
+    // Ficha de un educando para el resto del equipo de su rama: sin puntos, recorrido ni progresos
+    function pintarFichaGeneral(e){
+      var pat=patrullasDe(e.rama).find(function(p){ return Object.keys(p.cargos).some(function(k){ return p.cargos[k]===e.id; }); });
+      modalRoot.innerHTML='<div class="modal-backdrop"><div class="modal"><h2 class="modal-title">'+esc(e.nombre)+'</h2>'
+        +'<div class="avatar-anillo"><div class="avatar-foto">'+(e.foto?'<img src="'+esc(e.foto)+'" alt="">':AVATAR_SVG)+'</div></div>'
+        +'<p>'+esc(datosPerfil('e:'+e.id).sub)+(pat?' · '+esc(pat.nombre):'')+'<br>Encargado: '+esc(e.responsable||'sin asignar')+'</p>'
+        +'<p class="msg-vacio" style="padding:0;">Su contacto, su carta y sus progresos los ven su encargado, la coordinación de la rama y Jefatura.</p>'
+        +'<div class="modal-actions"><button type="button" class="btn-primary" data-act="cerrar">Cerrar</button></div></div></div>';
+    }
     function pintarPerfil(){
-      var info=datosPerfil(perfilKey), p=getPerfil(perfilKey), st=statsPerfil(perfilKey);
+      var edu=perfilKey.indexOf('e:')===0 && S.educandos.find(function(x){return x.id===perfilKey.slice(2);});
+      if(edu && !veCompleto(edu)){ pintarFichaGeneral(edu); return; }
+      var info=datosPerfil(perfilKey), p=getPerfil(perfilKey), foto=duenoFoto(perfilKey).foto, st=statsPerfil(perfilKey);
       var total=0, filas='';
       DIMS.forEach(function(d){
         var pts=p.puntos[d.id]||0; total+=pts;
         var n=infoNivel(pts);
-        filas+='<div class="dim-fila"><div><b>'+d.icon+' '+d.nombre+'</b><small>Nivel '+n.nivel+(n.max?' · MÁX':'')+'</small></div><div><div class="dim-barra"><i style="width:'+n.pct+'%;background:'+d.color+'"></i></div><small>'+(n.max?'Nivel máximo':Math.floor(n.resto)+' / '+Math.round(n.coste)+' pts')+'</small></div><button class="btn-secondary" data-act="perfil-mas" data-id="'+d.id+'">+25</button></div>';
+        filas+='<div class="dim-fila"><div><b>'+d.icon+' '+d.nombre+'</b><small>Nivel '+n.nivel+(n.max?' · MÁX':'')+'</small></div><div><div class="dim-barra"><i style="width:'+n.pct+'%;background:'+d.color+'"></i></div><small>'+(n.max?'Nivel máximo':Math.floor(n.resto)+' / '+Math.round(n.coste)+' pts')+'</small></div>'+(esJefaturaReal()?'<button class="btn-secondary" data-act="perfil-mas" data-id="'+d.id+'">+25</button>':'')+'</div>';
       });
       var h='<div class="modal-backdrop"><div class="modal carta-modal">';
       h+='<div class="carta-head"><button class="carta-cerrar" data-act="cerrar" title="Cerrar">✕</button>';
       h+='<div class="ovr-badge"><b>'+st.ovr+'</b><small>'+esc(info.abrev)+'</small></div>';
-      h+='<div class="avatar-anillo"><div class="avatar-foto">'+(p.foto?'<img src="'+p.foto+'" alt="">':AVATAR_SVG)+'</div></div>';
+      h+='<div class="avatar-anillo"><div class="avatar-foto">'+(foto?'<img src="'+esc(foto)+'" alt="">':AVATAR_SVG)+'</div></div>';
       h+='<div class="carta-nombre-grande">'+esc(info.nombre)+'</div><div class="carta-sub">'+esc(info.sub)+' · '+total+' pts</div>';
-      h+='<label class="btn-foto" for="fotoInput">📷 Cambiar foto</label><input type="file" id="fotoInput" accept="image/*" style="display:none"></div>';
+      h+=(puedeFoto(perfilKey)?'<label class="btn-foto" for="fotoInput">📷 Cambiar foto</label><input type="file" id="fotoInput" accept="image/*" style="display:none">':'')+'</div>';
       h+='<div class="carta-tabs">';
       [{id:'camino',txt:'🗺️ Camino'},{id:'insignias',txt:'🏅 Insignias'},{id:'grafico',txt:'📊 Gráfico'}].forEach(function(t){
         h+='<button class="carta-tab'+(t.id===tabPerfil?' active':'')+'" data-act="perfil-tab" data-id="'+t.id+'">'+t.txt+'</button>';
@@ -3422,7 +4141,7 @@ document.addEventListener('click',function(ev){
         h+='<div class="radar-wrap">'+radarSVG(st.vals,st.tope,false)+'</div>';
         h+='<div class="equilibrio">'+equilibrioTxt(st.vals)+'</div>';
         h+=filas;
-        h+='<p style="font-size:11px;color:var(--gris-500);margin:10px 0 0;">Los botones +25 son de prueba.</p>';
+        if(esJefaturaReal()) h+='<p style="font-size:11px;color:var(--gris-500);margin:10px 0 0;">Los botones +25 son de prueba.</p>';
            } else if(tabPerfil==='camino'){
         h+=htmlTareasDe(perfilKey);
       } else {
@@ -3499,18 +4218,36 @@ function vRamasResumen(){
   });
   return h+'</div>';
 }
+async function mostrarCodigoFamilia(eid,regenerar){
+  var e=S.educandos.find(function(x){return x.id===eid;});
+  if(!e) return;
+  try{
+    var r=await db.rpc('codigo_familia',{p_educando:eid, p_regenerar:!!regenerar});
+    if(r.error) throw r.error;
+    modalRoot.innerHTML='<div class="modal-backdrop"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="cf-t">'
+      +'<h2 class="modal-title" id="cf-t">🔑 Código de familia · '+esc(e.nombre)+'</h2>'
+      +'<p style="font-size:13px;color:var(--gris-700);margin:0 0 12px;">Entrégalo en persona a la familia. Con él crean su cuenta y se vinculan con '+esc(e.nombre)+'.</p>'
+      +'<div style="font-family:ui-monospace,Consolas,monospace; font-size:28px; font-weight:800; letter-spacing:.12em; text-align:center; padding:14px; background:var(--gris-100); border-radius:12px;">'+esc(r.data)+'</div>'
+      +'<div class="modal-actions"><button type="button" class="btn-secondary" data-act="codigo-copiar" data-id="'+esc(r.data)+'">Copiar</button>'
+      +'<button type="button" class="btn-secondary" data-act="codigo-familia-nuevo" data-id="'+esc(eid)+'">Generar otro</button>'
+      +'<button type="button" class="btn-primary" data-act="cerrar">Cerrar</button></div></div></div>';
+  }catch(err){
+    console.error('Error al obtener el código de familia:',err);
+    toast('No se pudo obtener el código: '+((err&&err.message)||'error'),true);
+  }
+}
     function vEducandos(){
       var lista=S.educandos.filter(function(e){return filtroRama===''||e.rama===filtroRama;});
       var h='<h1 class="page-title">Educandos</h1><p class="page-subtitle">Curso '+esc(S.curso)+'.</p>';
-      h+='<div class="card"><div class="card-header"><h2 class="card-title">Listado ('+lista.length+')</h2><button class="btn-primary" data-act="nuevo-educando">Añadir educando</button></div>';
+      h+='<div class="card"><div class="card-header"><h2 class="card-title">Listado ('+lista.length+')</h2>'+(PERMISO_ACCION['nuevo-educando']()?'<button class="btn-primary" data-act="nuevo-educando">Añadir educando</button>':'')+'</div>';
       if(!lista.length){ h+='<div class="empty-state"><div class="icon">👥</div><p>No hay educandos.</p></div>'; }
       else {
         h+='<table class="tabla"><thead><tr><th>Nombre</th><th>Rama</th><th>Contacto</th><th></th></tr></thead><tbody>';
         lista.forEach(function(e){
-          h+='<tr><td><button class="link-nombre" data-act="perfil" data-id="e:'+esc(e.id)+'">'+esc(e.nombre)+'</button></td><td>'+esc(e.rama)+'</td><td>'+esc(e.contacto)+'</td><td><button class="btn-danger" data-act="borrar-educando" data-id="'+esc(e.id)+'">Borrar</button></td></tr>';
+          h+='<tr><td><button class="link-nombre" data-act="perfil" data-id="e:'+esc(e.id)+'">'+esc(e.nombre)+'</button></td><td>'+esc(e.rama)+'</td><td>'+(veCompleto(e)?esc(e.contacto):'—')+'</td><td>'+(veCompleto(e)?'<button class="btn-secondary" data-act="editar-educando" data-id="'+esc(e.id)+'">✎ Editar</button>':'')+(puedeRama(e.rama)?'<button class="btn-secondary" data-act="codigo-familia" data-id="'+esc(e.id)+'">🔑 Código</button><button class="btn-danger" data-act="borrar-educando" data-id="'+esc(e.id)+'">Borrar</button>':'')+'</td></tr>';
         });
         h+='</tbody></table>';
-        h+='<h3 class="section-title" style="margin-top:20px;">Cartas</h3><div class="fifa-grid">'+lista.map(function(e){return cartaFifa('e:'+e.id);}).join('')+'</div>';
+        h+='<h3 class="section-title" style="margin-top:20px;">Cartas</h3><div class="fifa-grid">'+lista.filter(veCompleto).map(function(e){return cartaFifa('e:'+e.id);}).join('')+'</div>';
       }
       return h+'</div>';
     }
@@ -3594,7 +4331,47 @@ function vKraal(){
   }).join('')+panelNuevoEvento()+'</div>';
 
   return h+'</div>';
-}function vPadres(){ return '<h1 class="page-title">Padres</h1><p class="page-subtitle">Representantes de familias.</p><div class="card empty-state"><div class="icon">👨‍👩‍👧</div><p>No hay familias registradas.</p></div>'; }
+}
+// ===== PADRES: qué familias están vinculadas a cada educando =====
+var FAM={estado:'', lista:[]};
+async function cargarFamilias(){
+  FAM.estado='cargando';
+  try{
+    var r=await db.from('familias_educandos').select('usuario_id,educando_id');
+    if(r.error) throw r.error;
+    var ids=r.data.map(function(f){ return f.usuario_id; }), nombres={};
+    if(ids.length){
+      var rn=await db.from('usuarios_perfiles').select('id,nombre_pedagogico').in('id',ids);
+      if(rn.error) throw rn.error;
+      rn.data.forEach(function(u){ nombres[u.id]=u.nombre_pedagogico; });
+    }
+    // Las cuentas pendientes no se ven en usuarios_perfiles hasta que Jefatura las acepta
+    FAM.lista=r.data.map(function(f){ return {usuario_id:f.usuario_id, educando_id:f.educando_id, nombre:nombres[f.usuario_id]||'Cuenta pendiente de aceptar'}; });
+    FAM.estado='ok';
+  }catch(err){ console.error('Error al cargar las familias:',err); FAM.estado='error'; }
+  if(vista==='padres'){ render(); }
+}
+function vPadres(){
+  var h='<h1 class="page-title">Padres</h1><p class="page-subtitle">Familias vinculadas a cada educando.</p>';
+  if(!FAM.estado){ cargarFamilias(); }
+  if(FAM.estado==='cargando'){ return h+'<div class="card empty-state"><p>Cargando…</p></div>'; }
+  if(FAM.estado==='error'){ return h+'<div class="card empty-state"><div class="icon">⚠️</div><p>No se han podido cargar las familias.</p><button class="btn-primary" data-act="vista" data-id="padres">Reintentar</button></div>'; }
+  if(!S.educandos.length){ return h+'<div class="card empty-state"><div class="icon">👨‍👩‍👧</div><p>No tienes educandos a tu cargo.</p></div>'; }
+  h+='<p style="font-size:13px;color:var(--gris-700);">Entrega a cada familia su código en persona. Se registran con él, Jefatura acepta la cuenta en la 🔔 y solo ven los datos de su hijo o hija y las notas marcadas para Padres.</p>';
+  RAMAS.forEach(function(r){
+    var edus=S.educandos.filter(function(e){ return e.rama===r.id; });
+    if(!edus.length) return;
+    h+='<div class="card"><h2 class="card-title" style="margin-bottom:10px;">'+r.icon+' '+esc(r.nombre)+'</h2><table class="tabla"><thead><tr><th>Educando</th><th>Familia</th><th></th></tr></thead><tbody>';
+    edus.forEach(function(e){
+      var fs=FAM.lista.filter(function(f){ return f.educando_id===e.id; });
+      h+='<tr><td>'+esc(e.nombre)+'</td><td>'
+        +(fs.length?fs.map(function(f){ return '<div style="margin:2px 0;">'+esc(f.nombre)+(esJefaturaReal()?' <button class="btn-danger" data-act="familia-quitar" data-id="'+esc(e.id)+'" data-usuario="'+esc(f.usuario_id)+'">Desvincular</button>':'')+'</div>'; }).join(''):'<span style="color:var(--gris-500);">Sin familia vinculada</span>')
+        +'</td><td>'+(puedeRama(e.rama)?'<button class="btn-secondary" data-act="codigo-familia" data-id="'+esc(e.id)+'">🔑 Código</button>':'')+'</td></tr>';
+    });
+    h+='</tbody></table></div>';
+  });
+  return h;
+}
     // ==========================================
     // MENSAJERÍA
     // ==========================================
@@ -3604,9 +4381,8 @@ function vKraal(){
 
     function subtiposPermitidos(p){
       var rol=p.rol||'';
-      if(['monitor','miembro','coordinador','jefatura'].indexOf(rol)>-1){ return ['monitores','educandos','padres']; }
+      if(['monitor','miembro','coordinador','jefatura'].indexOf(rol)>-1){ return ['monitores','educandos']; }
       if(rol==='educando'){ return ['educandos']; }
-      if(rol==='padre' || rol==='padres'){ return ['padres']; }
       return [];
     }
     function fmtHoraMsg(iso){
@@ -3653,7 +4429,13 @@ function vKraal(){
           }
         }
       }
-      MSG.chats=lista;
+      // Grupos de familias, el de cada rama y el general: la base solo devuelve los que me corresponden
+      r=await Promise.all([
+        db.from('chats').select('*').eq('tipo','rama').eq('subtipo','padres'),
+        db.from('chats').select('*').eq('tipo','zona').eq('zona','familias')
+      ]);
+      r.forEach(function(x){ if(x.error) throw x.error; });
+      MSG.chats=lista.concat(r[0].data||[], r[1].data||[]);
     }
 
     async function cargarMensajes(){
@@ -3728,7 +4510,7 @@ catch(err){
       q=(q||'').trim(); MSG.busqueda=q;
       if(q.length<2){ MSG.resultados=[]; pintarResultadosMsg(); return; }
       try{
-        var qb=db.from('usuarios_perfiles').select('id,nombre_pedagogico,rol').neq('id',MSG.yo.id).ilike('nombre_pedagogico','%'+q.replace(/[%_\\]/g,'')+'%').limit(8);
+        var qb=db.from('usuarios_perfiles').select('id,nombre_pedagogico,rol').neq('id',MSG.yo.id).in('rol',['jefatura','coordinador','monitor','miembro']).ilike('nombre_pedagogico','%'+q.replace(/[%_\\]/g,'')+'%').limit(8);
         if(MSG.yo.grupo_id){ qb=qb.eq('grupo_id',MSG.yo.grupo_id); }
         var r=await qb;
         if(r.error) throw r.error;
@@ -3797,6 +4579,9 @@ function misZonas(){
     .map(function(id){ var z=zonaInfo(id); return {id:id, nombre:etiquetaZona(id), icono:z.icono}; });
 }
 
+function chatIdDeZona(zid){
+  return Object.keys(MSG.zonaChats).find(function(id){ return MSG.zonaChats[id].zid===zid; })||'';
+}
 function zonaComoChat(id){
   var z=MSG.zonaChats[id];
   return z ? {id:id, tipo:'zona', nombre:z.nombre} : null;
@@ -3920,6 +4705,124 @@ function htmlChatZona(zid){
   else { h+='<div class="zona-chat-box">'+htmlPanelChat(etiquetaZona(zid))+'</div>'; }
   return h+'</div>';
 }
+// ===== PERMISOS EN LA APP =====
+// Solo evitan errores y ocultan botones: quien protege los datos es Supabase (RLS).
+function esKraalReal(){ return !!MSG.yo && ['miembro','monitor','coordinador','jefatura'].indexOf(MSG.yo.rol)>-1; }
+// Identidades con las que esta cuenta puede actuar: Jefatura todas; el resto, solo sus equipos
+function actoresPermitidos(){
+  if(esJefaturaReal()) return actores();
+  if(!esKraalReal()) return [];
+  return actores().filter(function(a){ return a.id!=='jefatura' && esMiembro(zonaInfo(a.id)); })
+    .concat(COMISIONES.filter(function(c){ return esMiembro(zonaInfo(c.id)); }).map(function(c){ return {id:c.id, nombre:etiquetaZona(c.id)}; }));
+}
+// Coordina la rama quien está marcado como coordinador/a en ella. Jefatura puede hacerlo todo.
+function soyCoordinador(rid){
+  if(esJefaturaReal()) return true;
+  if(!esKraalReal()) return false;
+  if(MSG.yo.rol==='coordinador' && MSG.yo.rama_id===rid) return true;
+  return !!S.ramaCoord[rid] && normNombre(S.ramaCoord[rid])===normNombre(MSG.yo.nombre_pedagogico);
+}
+// Una persona por espacio: ramas, cargos y comisiones. La marca Jefatura.
+function coordDe(zid){ var m=/^coord_(.+)$/.exec(zid||''); return (m?S.ramaCoord[m[1]]:S.cargoCoord[zid])||''; }
+function ponerCoord(zid,nombre){
+  var m=/^coord_(.+)$/.exec(zid), d=m?S.ramaCoord:S.cargoCoord, k=m?m[1]:zid;
+  if(nombre){ d[k]=nombre; } else { delete d[k]; }
+}
+function puedeMarcarCoord(zid){ return esJefaturaReal() && zid!=='jefatura' && ['rama','cargo','comision'].indexOf(zonaInfo(zid).tipo)>-1; }
+function coordinoEspacio(zid){
+  var m=/^coord_(.+)$/.exec(zid||'');
+  if(m) return soyCoordinador(m[1]);
+  return esJefaturaReal() || (esKraalReal() && !!coordDe(zid) && normNombre(coordDe(zid))===normNombre(MSG.yo.nombre_pedagogico));
+}
+// Contacto, carta y progresos: Jefatura, la coordinación de la rama y quien lleva al educando
+function veCompleto(e){ return soyCoordinador(e.rama) || soyResponsableDe(e); }
+// Nombre, rama y encargado: además, todo el equipo de la rama
+function veEducando(e){ return veCompleto(e) || (esKraalReal() && esMiembro(zonaInfo('coord_'+e.rama))); }
+function puedeFicha(eid){
+  var e=S.educandos.find(function(x){return x.id===eid;});
+  return !!e && veCompleto(e);
+}
+// A un espacio entran sus miembros y Jefatura
+function puedeEntrar(zid){ return esJefaturaReal() || (esKraalReal() && esMiembro(zonaInfo(zid))); }
+function ajustarActor(){
+  if(MSG.yo) S.educandos=S.educandos.filter(veEducando);
+  var as=actoresPermitidos();
+  if(!as.some(function(a){ return a.id===publicarComo; })){ publicarComo=as.length?as[0].id:''; }
+}
+function selectorActor(){
+  var as=actoresPermitidos();
+  if(!as.length) return '<div class="corcho-actor"><label>Solo lectura: todavía no estás en ningún equipo</label></div>';
+  return '<div class="corcho-actor"><label for="actor">Publicar como</label><select id="actor">'
+    +as.map(function(a){ return '<option value="'+esc(a.id)+'"'+(a.id===publicarComo?' selected':'')+'>'+esc(a.nombre)+'</option>'; }).join('')+'</select></div>';
+}
+function puedeRama(rid){ return puedeGestionar({tipo:'rama',rama:rid}); }
+function puedeEducando(eid){
+  var e=S.educandos.find(function(x){return x.id===eid;});
+  return !!e && puedeRama(e.rama);
+}
+function puedeFoto(key){
+  if(esJefaturaReal()) return true;
+  if(key.indexOf('e:')===0){ var e=S.educandos.find(function(x){return x.id===key.slice(2);}); return !!e && puedeProgresar(e); }
+  return !!MSG.yo && normNombre(key.slice(2))===normNombre(MSG.yo.nombre_pedagogico);
+}
+function claveApuntado(){ return MSG.yo ? MSG.yo.id : ''; } // la misma que guarda apuntarse() en Supabase
+
+// Acciones que antes solo limitaba la pantalla (o nada). Las demás ya se comprueban en su propio código.
+var PERMISO_ACCION={
+  'zona':puedeEntrar,
+  'ir-espacio':puedeEntrar,
+  'patrulla-abrir':function(id,el){ return puedeEntrar('coord_'+el.getAttribute('data-rama')); },
+  'nueva-nota':function(){ return !!publicarComo; },
+  'nota-rama':function(){ return !!publicarComo; },
+  'editar-nota':function(id){ var n=S.notas.find(function(x){return x.id===id;}); return !!n && puedeEditar(n); },
+  'borrar-nota':function(id){ var n=S.notas.find(function(x){return x.id===id;}); return !!n && puedeEditar(n); },
+  'apuntar':function(){ return esKraalReal(); },
+  'nuevo-educando':function(){ return RAMAS.some(function(r){ return puedeRama(r.id); }); },
+  'nuevo-educando-rama':function(id){ return puedeRama(id); },
+  'editar-educando':puedeFicha,
+  'borrar-educando':puedeEducando,
+  'codigo-familia':puedeEducando,
+  'codigo-familia-nuevo':puedeEducando,
+  'perfil-mas':function(){ return esJefaturaReal(); }
+};
+var PERMISO_FORM={
+  nota:function(d){
+    var id=d.get('editId'), n=id && S.notas.find(function(x){return x.id===id;});
+    return id ? (!!n && puedeEditar(n)) : !!publicarComo;
+  },
+  educando:function(d){ return d.get('editId') ? puedeFicha(d.get('editId')) : puedeRama(d.get('rama')||filtroRama||'castores'); },
+  slot:function(){ return !slotSel || puedeRama(slotSel.rid); },
+  patrulla:function(){ return !patSel || puedeRama(patSel.rid); },
+  progreso:function(){
+    var e=progSel && S.educandos.find(function(x){return x.id===progSel.eid;});
+    return !progSel || (!!e && puedeProgresar(e));
+  }
+};
+function denegar(ev){
+  ev.preventDefault(); ev.stopImmediatePropagation();
+  toast('No tienes permiso para hacer esto',true);
+}
+// En fase de captura: se ejecuta antes que cualquier otro listener de la app
+document.addEventListener('click',function(ev){
+  var el=ev.target.closest && ev.target.closest('[data-act]'); if(!el) return;
+  var regla=PERMISO_ACCION[el.getAttribute('data-act')];
+  if(regla && !regla(el.getAttribute('data-id'),el)) denegar(ev);
+},true);
+document.addEventListener('submit',function(ev){
+  var regla=ev.target.getAttribute && PERMISO_FORM[ev.target.getAttribute('data-tipo')];
+  if(regla && !regla(new FormData(ev.target))) denegar(ev);
+},true);
+document.addEventListener('change',function(ev){
+  var t=ev.target, ok=true;
+  if(t.classList && (t.classList.contains('sel-enc') || t.classList.contains('sel-resp'))) ok=puedeEducando(t.getAttribute('data-id'));
+  else if(t.id==='fotoInput') ok=puedeFoto(perfilKey);
+  else if(t.id==='actor') ok=actoresPermitidos().some(function(a){ return a.id===t.value; });
+  if(!ok){ denegar(ev); render(); }
+},true);
+document.addEventListener('pointerdown',function(ev){
+  if(ev.target.closest && ev.target.closest('[data-drag]') && !puedeEditarFlujo(zonaInfo(zona))) ev.stopImmediatePropagation();
+},true);
+
 // ===== SOLICITUDES DE ACCESO (campanita de Jefatura) =====
 var SOL={lista:[]};
 function esJefaturaReal(){ return !!(MSG.yo && MSG.yo.rol==='jefatura'); }
@@ -3935,7 +4838,14 @@ async function cargarSolicitudes(){
     if(!esJefaturaReal()){ SOL.lista=[]; actualizarCampana(); return; }
     var r=await db.rpc('solicitudes_pendientes');
     if(r.error) throw r.error;
-    SOL.lista=r.data||[];
+    var lista=r.data||[];
+    if(lista.length){
+      // Quien se registró con un código de familia ya trae su educando vinculado
+      var rf=await db.from('familias_educandos').select('usuario_id,educando_id').in('usuario_id',lista.map(function(s){return s.id;}));
+      if(rf.error) throw rf.error;
+      lista.forEach(function(s){ s.hijos=rf.data.filter(function(f){return f.usuario_id===s.id;}).map(function(f){return f.educando_id;}); });
+    }
+    SOL.lista=lista;
   }catch(err){ console.error('Error al cargar solicitudes:',err); }
   actualizarCampana();
 }
@@ -3957,13 +4867,14 @@ function abrirSolicitudes(){
   if(!SOL.lista.length){ h+='<p class="msg-vacio">No hay solicitudes pendientes.</p>'; }
   SOL.lista.forEach(function(s){
     var id=esc(s.id);
+    var hijos=S.educandos.filter(function(e){ return (s.hijos||[]).indexOf(e.id)>-1; }), esFam=!!(s.hijos||[]).length;
     h+='<div class="card sol-card" data-sid="'+id+'" style="background:var(--gris-50);">'
       +'<div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start;">'
-        +'<div><b>'+esc(s.nombre_pedagogico)+'</b><small style="display:block; color:var(--gris-500);">'+esc(s.email||'')+'</small></div>'
+        +'<div><b>'+esc(s.nombre_pedagogico)+'</b><small style="display:block; color:var(--gris-500);">'+esc(s.email||'')+'</small>'+(esFam?'<small style="display:block;">👨‍👩‍👧 Se registró con el código de '+esc(hijos.map(function(e){return e.nombre;}).join(', ')||'un educando')+'</small>':'')+'</div>'
         +'<button class="btn-danger" data-act="sol-rechazar" data-id="'+id+'">Rechazar</button></div>'
       +'<div class="field" style="margin-top:10px;"><label>Tipo de perfil</label>'
-        +'<select class="sol-tipo"><option value="kraal">Kraal (responsable)</option><option value="padres">Padre / madre</option><option value="viejos">Viejo Lobo</option></select></div>'
-      +'<div class="sol-k">'
+        +'<select class="sol-tipo"><option value="kraal">Kraal (responsable)</option><option value="padres"'+(esFam?' selected':'')+'>Padre / madre</option><option value="viejos">Viejo Lobo</option></select></div>'
+      +'<div class="sol-k"'+(esFam?' style="display:none;"':'')+'>'
         +'<div class="field"><label>Rol</label><select class="sol-rol"><option value="miembro">Miembro</option><option value="jefatura">Jefatura</option></select></div>'
         +'<div class="field"><label>Destinos (puede estar en varios)</label>'
           +'<label class="check"><input type="checkbox" class="sol-dest" value="reserva" checked> 📦 Reserva</label>'
@@ -3973,8 +4884,8 @@ function abrirSolicitudes(){
           +fichas.map(function(n){ return '<option value="'+esc(n)+'">Vincular a «'+esc(n)+'»</option>'; }).join('')
         +'</select></div>'
       +'</div>'
-      +'<div class="sol-p" style="display:none;"><div class="field"><label>Rama de su hijo/a</label><select class="sol-padres-rama">'
-        +RAMAS.map(function(r){ return '<option value="'+esc(r.id)+'">'+esc(r.nombre)+'</option>'; }).join('')
+      +'<div class="sol-p"'+(esFam?'':' style="display:none;"')+'><div class="field"><label>Rama de su hijo/a</label><select class="sol-padres-rama">'
+        +RAMAS.map(function(r){ return '<option value="'+esc(r.id)+'"'+(hijos[0]&&hijos[0].rama===r.id?' selected':'')+'>'+esc(r.nombre)+'</option>'; }).join('')
       +'</select></div></div>'
       +'<button class="btn-primary" style="width:100%;" data-act="sol-aceptar" data-id="'+id+'">Aceptar</button></div>';
   });
@@ -4035,6 +4946,11 @@ async function resolverSolicitud(id,aceptar){
         });
       });
       if(!hayRama && !MSG.yo.rama_id){ h+='<p class="msg-vacio">Tu perfil no tiene rama asignada.</p>'; }
+      var familias=MSG.chats.filter(function(c){return c.zona==='familias';});
+      if(familias.length){
+        h+='<div class="msg-grupo">FAMILIAS</div>';
+        familias.forEach(function(c){ h+=itemChat(c,'👨‍👩‍👧 '+nombreChat(c)); });
+      }
 var zs=misZonas();
 if(zs.length){
   h+='<div class="msg-grupo">MIS ESPACIOS</div>';
@@ -4089,6 +5005,7 @@ function pintarVista(){
   return html;
 }
         function render(){
+      ajustarActor();
       var h='<header class="header">';
       h+='  <div class="logo"><div class="logo-icon">🍃</div><span>ScoutPath</span><span class="logo-sub">GRUPO BETA</span></div>';
       h+='  <div class="header-right">';
@@ -4163,7 +5080,8 @@ if(act==='msg-persona'){
         return;
       }
       if(act==='mi-carta'){
-        perfilKey='k:María'; // De momento abre el perfil de María como prueba
+        if(!MSG.yo) return;
+        perfilKey='k:'+MSG.yo.nombre_pedagogico;
         tabPerfil='grafico';
         pintarPerfil();
         return;
@@ -4177,7 +5095,7 @@ if(act==='msg-persona'){
       if(act==='sol-rechazar'){ if(confirm('¿Rechazar esta solicitud?')){ resolverSolicitud(id,false); } return; }
 
       if(act==='cerrar'){ cerrarModal(); return; }
-            if(act==='vista'){ vista=id; if(id==='ramas') filtroRama=''; if(id==='mensajes'){ abrirMensajes(); return; } render(); return; }
+            if(act==='vista'){ vista=id; if(id==='ramas') filtroRama=''; if(id==='padres') FAM.estado=''; if(id==='mensajes'){ abrirMensajes(); return; } render(); return; }
     if(act==='zona'){ zonaOrigen=(vista==='zona'?zonaOrigen:vista); zona=id; tabRama='resumen'; chatEv='grupo'; flLink=null; vista='zona'; render(); if(id.indexOf('coord_')!==0 && zonaInfo(id).tipo!=='comision'){ abrirChatZona(id); } return; }
       if(act==='ver-rama'){ filtroRama=id; vista='ramas'; render(); return; }
       if(act==='msg-chat'){ abrirChat(id); return; }
@@ -4211,13 +5129,21 @@ if(act==='msg-zona'){ abrirChatZona(id); MSG.chatId=''; MSG.mensajes=[]; render(
         if(!puedeGestionar(zq)){ render(); return; }
                 if(ix>-1){
           zq.miembros.splice(ix,1);
-          if(zq.tipo==='rama' && S.ramaCoord[zq.rama]===id){ delete S.ramaCoord[zq.rama]; }
+          if(coordDe(zona)===id){ ponerCoord(zona,''); }
           db.rpc('quitar_plaza',{p_zona:zona, p_nombre:id}).then(function(r){
             if(r.error){ console.error('quitar_plaza:',r.error); toast('No se pudo quitar de la nube',true); }
           });
           guardarCargos();
         }
         render(); return;
+      }
+      if(act==='marcar-coord'){
+        menuAbierto='';
+        var zcId=el.getAttribute('data-zona');
+        if(!puedeMarcarCoord(zcId) || zonaInfo(zcId).miembros.indexOf(id)<0){ render(); return; }
+        var quita=coordDe(zcId)===id;
+        ponerCoord(zcId, quita?'':id);
+        guardarCargos(); render(); toast(quita?'Coordinación quitada':id+' coordina ahora este espacio'); return;
       }
       if(act==='chat-rama'){ abrirChatRama(zonaInfo(zona).rama, id); return; }
          if(act==='tab-rama'){
@@ -4239,7 +5165,7 @@ if(act==='msg-zona'){ abrirChatZona(id); MSG.chatId=''; MSG.mensajes=[]; render(
 if(act==='borrar-evento'){
   if(publicarComo!=='jefatura') return;
   if(!confirm('¿Eliminar este evento y todos sus grupos de trabajo?')) return;
-  for(var iC=COMISIONES.length-1;iC>=0;iC--){ if(COMISIONES[iC].evento===id) COMISIONES.splice(iC,1); }
+  for(var iC=COMISIONES.length-1;iC>=0;iC--){ if(COMISIONES[iC].evento===id){ delete S.flujos[COMISIONES[iC].id]; COMISIONES.splice(iC,1); } }
   var iE=EVENTOS.findIndex(function(x){return x.id===id;}); if(iE>-1) EVENTOS.splice(iE,1);
   S.eventosExtra=S.eventosExtra.filter(function(x){return x.id!==id;});
   S.comisionesExtra=S.comisionesExtra.filter(function(c){return c.evento!==id;});
@@ -4299,6 +5225,19 @@ if(act==='fl-link'){
   return;
 }
 }    if(act==='tab-corcho'){ tabCorcho=id; render(); return; }
+      if(act==='nota-rama'){ abrirModal('📌 Nueva nota de rama', camposNota({destino:'rama:'+id}), 'nota'); return; }
+      if(act==='nuevo-educando' || act==='nuevo-educando-rama'){
+        var campoRama=act==='nuevo-educando-rama'
+          ? '<input type="hidden" name="rama" value="'+esc(id)+'">'
+          : '<div class="field"><label>Rama</label><select name="rama">'+RAMAS.filter(function(r){return puedeRama(r.id);}).map(function(r){return '<option value="'+r.id+'"'+(r.id===filtroRama?' selected':'')+'>'+esc(r.nombre)+'</option>';}).join('')+'</select></div>';
+        abrirModal('Nuevo educando', '<div class="field"><label>Nombre</label><input name="nombre" required></div>'+campoRama+'<div class="field"><label>Contacto</label><input name="contacto"></div>', 'educando');
+        return;
+      }
+      if(act==='editar-educando'){
+        var edE=S.educandos.find(function(x){return x.id===id;});
+        abrirModal('Editar educando', '<input type="hidden" name="editId" value="'+esc(id)+'"><div class="field"><label>Nombre</label><input name="nombre" required value="'+esc(edE.nombre)+'"></div><div class="field"><label>Contacto</label><input name="contacto" value="'+esc(edE.contacto)+'"></div>', 'educando');
+        return;
+      }
       if(act==='nueva-nota'){ abrirModal('📌 Pinchar nueva nota', camposNota(), 'nota'); return; }
       if(act==='menu-nota'){ menuAbierto=(menuAbierto===id?'':id); render(); return; }
       if(act==='editar-nota'){
@@ -4379,10 +5318,15 @@ if(act==='tarea-borrar'){
       if(act==='apuntar'){
         var nota=S.notas.find(function(x){return x.id===id;});
         if(nota){
-          nota.apuntados=nota.apuntados||[];
-          var i=nota.apuntados.indexOf(publicarComo);
-          if(i>-1){ nota.apuntados.splice(i,1); } else { nota.apuntados.push(publicarComo); }
-          guardar(); render();
+          // Por función: apuntarse no exige permiso para cambiar la nota
+          db.rpc('apuntarse',{p_nota:id}).then(function(r){
+            if(r.error){ console.error('apuntarse:',r.error); toast('No se ha podido guardar',true); return; }
+            nota.apuntados=nota.apuntados||[];
+            var i=nota.apuntados.indexOf(claveApuntado());
+            if(i>-1){ nota.apuntados.splice(i,1); } else { nota.apuntados.push(claveApuntado()); }
+            anotarNube('notas',[notaAFila(nota)]);
+            guardarLocal(); render();
+          });
         }
         return;
       }
@@ -4424,24 +5368,37 @@ if(act==='slot' || act==='slot-edit'){
         abrirModal('🎯 Nueva misión', camposMision(als, id?'rama|'+id:''), 'mision');
         return;
       }
-      if(act==='aprobar-mision'){
-        if(aprobarMision(id, el.getAttribute('data-key'))){ guardar(); toast('Puntos sumados a la carta'); }
-        render(); return;
-      }
-      if(act==='aprobar-todos'){
-        var mT=S.misiones.find(function(x){return x.id===id;}), nT=0;
-        if(mT && puedeAprobar(mT)){ destinatarios(mT).forEach(function(k){ if(aprobarMision(id,k)) nT++; }); }
-        if(nT){ guardar(); toast('Aprobados '+nT+' · puntos sumados'); }
-        render(); return;
+      if(act==='enviar-mision'){ el.disabled=true; enviarMision(id); return; }
+      if(act==='aprobar-mision' || act==='aprobar-todos'){
+        el.disabled=true; // un segundo toque no debe lanzar otra petición
+        aprobarMision(id, act==='aprobar-mision'?el.getAttribute('data-key'):null);
+        return;
       }
       if(act==='borrar-mision'){
         var mB=S.misiones.find(function(x){return x.id===id;});
-        if(!mB || !puedeAprobar(mB)) return;
+        if(!mB || !puedeBorrarMision(mB)) return;
         if(!confirm('¿Eliminar esta misión? Los puntos ya aprobados se conservan.')) return;
         S.misiones=S.misiones.filter(function(x){return x.id!==id;});
         borrarEnNube('misiones',id); guardar(); render(); return;
       }
-
+if(act==='codigo-familia'){ mostrarCodigoFamilia(id,false); return; }
+if(act==='codigo-familia-nuevo'){
+  if(!confirm('Las familias ya vinculadas no se ven afectadas, pero el código anterior dejará de servir para nuevas familias. ¿Generar uno nuevo?')) return;
+  mostrarCodigoFamilia(id,true); return;
+}
+if(act==='familia-quitar'){
+  if(!confirm('Esta familia dejará de ver los datos del educando y su código actual dejará de servir. ¿Desvincular?')) return;
+  db.rpc('desvincular_familia',{p_usuario:el.getAttribute('data-usuario'), p_educando:id}).then(function(r){
+    if(r.error){ console.error('desvincular_familia:',r.error); toast('No se pudo desvincular',true); return; }
+    toast('Familia desvinculada'); cargarFamilias();
+  });
+  return;
+}
+if(act==='codigo-copiar'){
+  try{ navigator.clipboard.writeText(id); toast('Código copiado'); }
+  catch(e){ toast('Selecciónalo y cópialo a mano',true); }
+  return;
+}
       if(act==='borrar-educando'){ S.educandos=S.educandos.filter(function(e){return e.id!==id;}); borrarEnNube('educandos',id); guardar(); render(); return; }
       if(act==='aprobar-mision'){
         var m = S.misiones.find(function(x){return x.id === id;});
@@ -4496,7 +5453,7 @@ if(act==='slot' || act==='slot-edit'){
           c.width=lado; c.height=lado;
           var m=Math.min(img.width,img.height), sx=(img.width-m)/2, sy=(img.height-m)/2;
           c.getContext('2d').drawImage(img,sx,sy,m,m,0,0,lado,lado);
-          getPerfil(perfilKey).foto=c.toDataURL('image/jpeg',0.8);
+          duenoFoto(perfilKey).foto=c.toDataURL('image/jpeg',0.8);
           guardar(); pintarPerfil();
         };
         img.src=rd.result;
@@ -4533,10 +5490,17 @@ if(act==='slot' || act==='slot-edit'){
   if(!fFin || fFin<iso(nh.getFullYear(),nh.getMonth(),nh.getDate())){ toast('La fecha de fin debe ser hoy o posterior',true); return; }
   var ptsM={}; DIMS.forEach(function(x){ ptsM[x.id]=Math.min(100,Math.max(0,parseInt(d.get('p_'+x.id),10)||0)); });
   var nuevaM={id:uid(), texto:(d.get('texto')||'').trim(), descripcion:(d.get('descripcion')||'').trim(),
-    alcance_tipo:alc.slice(0,sepA), alcance_id:alc.slice(sepA+1), fecha_fin:fFin, puntos:ptsM, aprobadas:[], creada_por:publicarComo};
+    alcance_tipo:alc.slice(0,sepA), alcance_id:alc.slice(sepA+1), fecha_fin:fFin, puntos:ptsM, aprobadas:[], creada_por:publicarComo,
+    frecuencia:d.get('frecuencia')||'unica', cada_dias:null, creada:new Date().toISOString(),
+    creador_uid:MSG.yo?MSG.yo.id:''};
+  nuevaM.estado=puedeEnviarMision(nuevaM.alcance_tipo,nuevaM.alcance_id)?'enviada':'propuesta';
+  if(nuevaM.frecuencia==='cada_n_dias'){
+    nuevaM.cada_dias=parseInt(d.get('cada_dias'),10)||0;
+    if(nuevaM.cada_dias<1 || nuevaM.cada_dias>365){ toast('Indica cada cuántos días, entre 1 y 365',true); return; }
+  }
   if(!destinatarios(nuevaM).length){ toast('Ese alcance no tiene destinatarios todavía',true); return; }
   S.misiones.unshift(nuevaM);
-  toast('Misión enviada');
+  toast(esPropuesta(nuevaM)?'Propuesta guardada: falta que la aprueben':'Misión enviada');
 }
 if(tipoForm==='evento'){
   if(publicarComo!=='jefatura') return;
@@ -4574,14 +5538,31 @@ if(tipoForm==='tarea'){
   }
   toast('Tarea guardada');
 }
-      if(tipoForm==='educando'){
+      if(tipoForm==='educando' && d.get('editId')){
+        var edF=S.educandos.find(function(x){return x.id===d.get('editId');});
+        edF.nombre=d.get('nombre'); edF.contacto=d.get('contacto');
+        toast('Ficha actualizada');
+      } else if(tipoForm==='educando'){
         S.educandos.push({id:uid(), nombre:d.get('nombre'), rama:d.get('rama')||filtroRama||'castores', contacto:d.get('contacto')});
         toast('Educando añadido');
       }
 
-      if(tipoForm==='nota'){
+            if(tipoForm==='nota'){
         S.notas=S.notas||[];
-        var datos={tipo:d.get('tipo'), titulo:d.get('titulo'), mensaje:d.get('mensaje'), destino:d.get('destino'), lugar:d.get('lugar'), fecha:d.get('fecha'), hora:d.get('hora'), verPadres:d.get('verPadres')==='on', verLobos:d.get('verLobos')==='on'};
+        var datos={
+          tipo:d.get('tipo'), 
+          titulo:d.get('titulo'), 
+          mensaje:d.get('mensaje'), 
+          destino:d.get('destino'), 
+          lugar:d.get('lugar'), 
+          fecha:d.get('fecha'), 
+          hora:d.get('hora'), 
+          verPadres:d.get('verPadres')==='on', 
+          verLobos:d.get('verLobos')==='on',
+          fecha_limite_confirmacion: d.get('fecha_limite_confirmacion') || null, // <--- NUEVO
+          rama: d.get('rama') || null // <--- NUEVO
+        };
+        if(datos.tipo!=='reunion'){ datos.fecha_limite_confirmacion=null; datos.rama=null; }
         var editId=d.get('editId');
         if(editId){
           var notaMod=S.notas.find(function(x){return x.id===editId;});
@@ -4618,17 +5599,6 @@ if(tipoForm==='slot' && slotSel){
         guardarCargos();
         toast('Persona añadida');
       }
-if(tipoForm==='evento'){
-  if(publicarComo!=='jefatura'){ toast('Solo Jefatura puede crear eventos',true); return; }
-  var nomE=(d.get('nombre')||'').trim(), fIni=d.get('fecha')||'', fFinE=d.get('fecha_fin')||'';
-  if(!nomE || !fIni){ toast('Pon título y fecha de inicio',true); return; }
-  if(fFinE && fFinE<fIni){ toast('La fecha de fin no puede ser anterior a la de inicio',true); return; }
-  var plK=d.get('plantilla')||'campamento', plE=PLANTILLAS_EVENTO[plK]||PLANTILLAS_EVENTO.campamento;
-  var nuevoEv={id:uid(), nombre:nomE, sub:(d.get('sub')||'').trim(), icono:plE.icono, plantilla:plK, fecha:fIni, fecha_fin:fFinE};
-  EVENTOS.push(nuevoEv);
-  plE.comisiones.forEach(function(nc){ COMISIONES.push({id:uid(), evento:nuevoEv.id, nombre:nc, miembros:[]}); });
-  toast('Evento creado');
-}
 if(tipoForm==='evento-edit'){
   var evM=EVENTOS.find(function(x){return x.id===d.get('id');});
   if(!evM || publicarComo!=='jefatura') return;
@@ -4637,13 +5607,6 @@ if(tipoForm==='evento-edit'){
   if(fIniM && fFinM && fFinM<fIniM){ toast('La fecha de fin no puede ser anterior a la de inicio',true); return; }
   evM.nombre=nomM; evM.sub=(d.get('sub')||'').trim(); evM.fecha=fIniM; evM.fecha_fin=fFinM;
   toast('Evento actualizado');
-}
-if(tipoForm==='comision'){
-  if(publicarComo!=='jefatura') return;
-  var nomC=(d.get('nombre')||'').trim();
-  if(!nomC) return;
-  COMISIONES.push({id:uid(), evento:d.get('evento'), nombre:nomC, miembros:[]});
-  toast('Comisión creada');
 }
 if(tipoForm==='comision-edit'){
   var cM=COMISIONES.find(function(x){return x.id===d.get('id');});
@@ -4695,14 +5658,16 @@ document.addEventListener('pointercancel',soltarNodo);
         // Mostramos un mensaje de carga
     root.innerHTML = '<div style="display:flex; justify-content:center; align-items:center; height:100vh; font-family:sans-serif; color:#1E3A8A;">Cargando datos del grupo...</div>';
     
-    Promise.all([cargarDatosNube(),cargarMiembrosNube()]).then(function(){
+    Promise.all([cargarDatosNube(),cargarEspacios()]).then(cargarMiembrosNube).then(function(){
   return asegurarYo().catch(function(e){ console.error(e); });
 }).then(function(){
+   if(filasCambiadas('educandos_privado',educandosPrivadoAFilas()).length){ guardar(); }
    limpiarVencidas();
   render();
   cargarSolicitudes();
   setInterval(cargarSolicitudes,60000);
-  document.addEventListener('visibilitychange',function(){ if(!document.hidden){ cargarSolicitudes(); } });
+  setInterval(refrescarEspacios,60000);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden){ cargarSolicitudes(); refrescarEspacios(); } });
 });
   }
 })();
