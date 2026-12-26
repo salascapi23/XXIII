@@ -1254,20 +1254,26 @@ function filaAMision(r){
             social:r.puntos_social||0, espiritual:r.puntos_espiritual||0, personalidad:r.puntos_personalidad||0}
   };
 }
-function educandoAFila(e){ return {id:e.id, nombre:e.nombre, rama:e.rama, contacto:e.contacto||'', responsable:e.responsable||''}; }
-function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contacto:r.contacto||'', responsable:r.responsable||''}; }
+function educandoAFila(e){ return {id:e.id, nombre:e.nombre, rama:e.rama, responsable:e.responsable||'', foto:e.foto||''}; }
+// El contacto va en otra tabla porque no lo ve todo el equipo de la rama
+function educandosPrivadoAFilas(){
+  return S.educandos.filter(function(e){ return e.contacto || NUBE.educandos_privado[e.id]; })
+    .map(function(e){ return {educando_id:e.id, contacto:e.contacto||''}; });
+}
+function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contacto:'', responsable:r.responsable||'', foto:r.foto||''}; }
     function perfilesAFilas(){
       var ps=S.perfiles||{};
       return Object.keys(ps).map(function(k){
         var p=ps[k]||{};
-        return {key:k, puntos:p.puntos||{}, foto:p.foto||'', insignias:p.insignias||[], recorrido:p.recorrido||[]};
+        return {key:k, puntos:p.puntos||{}, foto:k.indexOf('e:')===0?'':(p.foto||''), // la de un educando va en su ficha
+           insignias:p.insignias||[], recorrido:p.recorrido||[]};
       });
     }
 
     // Copia de lo que hay en la nube, para subir solo las filas que cambian.
     // Reenviarlo todo pisaba cambios ajenos y haría fallar cada guardado con permisos por rol.
-    var NUBE={notas:{},misiones:{},educandos:{},perfiles:{}};
-    function claveFila(f){ return f.key||f.id; }
+    var NUBE={notas:{},misiones:{},educandos:{},educandos_privado:{},perfiles:{}};
+    function claveFila(f){ return f.key||f.educando_id||f.id; }
     function anotarNube(tabla,filas){ filas.forEach(function(f){ NUBE[tabla][claveFila(f)]=JSON.stringify(f); }); }
     function perfilVacio(f){ return !f.foto && !f.insignias.length && !f.recorrido.length && !Object.keys(f.puntos).length; }
     function filasCambiadas(tabla,filas){
@@ -1297,6 +1303,16 @@ function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contac
         filas=filasCambiadas(tabla,filas);
         if(!filas.length) return;
         try{
+          // Quien lleva a un educando puede cambiar su ficha, pero no crearla: las que ya existen se actualizan
+          var cambios=tabla==='educandos' ? filas.filter(function(f){ return NUBE.educandos[f.id]!==undefined; }) : [];
+          for(var i=0;i<cambios.length;i++){
+            var c=await db.from(tabla).update(cambios[i]).eq('id',cambios[i].id).select('id');
+            if(c.error) throw c.error;
+            if(!c.data.length) throw new Error('Sin permiso para cambiar la ficha');
+            anotarNube(tabla,[cambios[i]]);
+          }
+          filas=filas.filter(function(f){ return cambios.indexOf(f)<0; });
+          if(!filas.length) return;
           var r=await db.from(tabla).upsert(filas, opciones);
           if(r.error) throw r.error;
           anotarNube(tabla,filas);
@@ -1308,6 +1324,7 @@ function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contac
       await subir('notas','notas',(S.notas||[]).map(notaAFila));
       await subir('misiones','misiones',(S.misiones||[]).map(misionAFila));
       await subir('educandos','educandos',(S.educandos||[]).map(educandoAFila));
+      await subir('contactos','educandos_privado',educandosPrivadoAFilas(),{onConflict:'educando_id'});
         await subir('perfiles','perfiles',perfilesAFilas(),{onConflict:'key'});
 }
 
@@ -1327,10 +1344,12 @@ function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contac
         var rN=await db.from('notas').select('*');
         var rM=await db.from('misiones').select('*');
         var rE=await db.from('educandos').select('*');
+        var rC=await db.from('educandos_privado').select('educando_id,contacto');
         var rP=await db.from('perfiles').select('*');
         if(rN.error) throw rN.error;
         if(rM.error) throw rM.error;
         if(rE.error) throw rE.error;
+        if(rC.error) throw rC.error;
         if(rP.error) throw rP.error;
 
         var subirLocal=false; // si la nube está vacía pero hay datos locales, se suben
@@ -1339,7 +1358,12 @@ function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contac
         } else if(S.notas.length){ subirLocal=true; }
         if(rM.data.length){ S.misiones=rM.data.map(filaAMision); }
         else if(S.misiones.length){ subirLocal=true; }
-        if(rE.data.length){ S.educandos=rE.data.map(filaAEducando); }
+        if(rE.data.length){
+          var contactos={};
+          rC.data.forEach(function(c){ contactos[c.educando_id]=c.contacto; });
+          S.educandos=rE.data.map(filaAEducando);
+          S.educandos.forEach(function(e){ e.contacto=contactos[e.id]||''; });
+        }
         else if(S.educandos.length){ subirLocal=true; }
         if(rP.data.length){
           var perf={};
@@ -1352,6 +1376,7 @@ function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contac
         anotarNube('notas',rN.data.map(filaANota).map(notaAFila));
         anotarNube('misiones',rM.data.map(filaAMision).map(misionAFila));
         anotarNube('educandos',rE.data.map(filaAEducando).map(educandoAFila));
+        anotarNube('educandos_privado',rC.data);
         if(rP.data.length){ anotarNube('perfiles',perfilesAFilas()); }
 
         try{ localStorage.setItem('scoutpath-v1', JSON.stringify(S)); }catch(e){ console.error('localStorage:',e); }
@@ -1438,13 +1463,16 @@ function campoHome(){
 function soyResponsableDe(e){
   return !!(esKraalReal() && e.responsable && normNombre(e.responsable)===normNombre(MSG.yo.nombre_pedagogico));
 }
-function puedeAprobar(m){ return publicarComo==='jefatura' || (!!publicarComo && publicarComo===m.creada_por); }
+function puedeAprobar(m){
+  if(m.alcance_tipo==='rama' && !soyCoordinador(m.alcance_id)) return false; // las de toda la rama son de la coordinación
+  return publicarComo==='jefatura' || (!!publicarComo && publicarComo===m.creada_por);
+}
 
 function alcancesPermitidos(actor){
   var a=[];
   function opsRama(r){
     patrullasDe(r.id).forEach(function(p){ a.push({g:r.nombre, v:'patrulla|'+r.id+':'+p.id, t:p.nombre}); });
-    a.push({g:r.nombre, v:'rama|'+r.id, t:'Toda la rama ('+r.nombre+')'});
+    if(soyCoordinador(r.id)) a.push({g:r.nombre, v:'rama|'+r.id, t:'Toda la rama ('+r.nombre+')'});
     a.push({g:r.nombre, v:'kraal_rama|'+r.id, t:'Kraal de la rama (sin educandos)'});
   }
   if(actor==='jefatura'){
@@ -1524,6 +1552,7 @@ if(t==='evento'){ var ev3=EVENTOS.find(function(x){return x.id===id;}); return '
 function aprobarMision(mid,key){
   var m=S.misiones.find(function(x){return x.id===mid;});
   if(!m || !puedeAprobar(m)) return false;
+  if(key.indexOf('e:')===0 && !puedeFicha(key.slice(2))) return false; // suma puntos en su carta
   m.aprobadas=m.aprobadas||[];
   if(m.aprobadas.indexOf(key)>-1 || destinatarios(m).indexOf(key)<0) return false;
   var pp=getPerfil(key).puntos;
@@ -3063,6 +3092,8 @@ function selEncargado(e,ms,puede){
 }
 
 function htmlProgresos(r,edus,ms,puede){
+  var todos=edus.length;
+  edus=edus.filter(veCompleto);
   var totIns=0, pasos=0, enProceso=0;
   edus.forEach(function(e){
     totIns+=insigniasDe(e.id).length; if(pasoRama(e.id)) pasos++;
@@ -3075,7 +3106,8 @@ function htmlProgresos(r,edus,ms,puede){
     +'<div class="ew-stat"><b>'+pasos+'</b><span>Pasos de rama</span></div></div>';
   h+='<div class="card"><div class="card-header"><h2 class="card-title">🧭 Progresos de '+esc(r.nombre)+'</h2></div>';
   h+='<p class="msg-vacio" style="padding:0 0 10px;">Pulsa un viento para marcar sus objetivos. Con los 3 objetivos conseguidos, el educando gana la insignia y se enciende su rumbo en la rosa. El Sur está encendido desde el principio y el Norte se enciende con el paso de rama.</p>';
-  if(!edus.length){ return h+'<p class="msg-vacio" style="padding:0;">Aún no hay educandos en esta rama.</p></div>'; }
+  if(edus.length<todos){ h+='<p class="msg-vacio" style="padding:0 0 10px;">Aquí solo salen los educandos que llevas. El progreso de los demás lo ven su encargado y la coordinación.</p>'; }
+  if(!edus.length){ return h+(todos?'':'<p class="msg-vacio" style="padding:0;">Aún no hay educandos en esta rama.</p>')+'</div>'; }
 
   // Escritorio: tabla
   h+='<div class="prog-desktop"><div class="prog-scroll"><table class="prog-tabla"><thead><tr><th>Nombre y apellidos</th>'
@@ -3443,6 +3475,10 @@ document.addEventListener('click',function(ev){
       return p;
     }
 
+    // La foto de un educando es dato general: está en su ficha y no en la carta, que no ve toda la rama
+    function duenoFoto(key){
+      return (key.indexOf('e:')===0 && S.educandos.find(function(x){return x.id===key.slice(2);})) || getPerfil(key);
+    }
     function datosPerfil(key){
       if(key.indexOf('e:')===0){
         var e=S.educandos.find(function(x){return x.id===key.slice(2);});
@@ -3505,16 +3541,28 @@ document.addEventListener('click',function(ev){
     }
 
     function cartaFifa(key){
-      var info=datosPerfil(key), p=getPerfil(key), st=statsPerfil(key);
+      if(key.indexOf('e:')===0 && !puedeFicha(key.slice(2))) return '<button class="link-nombre" data-act="perfil" data-id="'+esc(key)+'">'+esc(nombreClave(key))+'</button>';
+      var info=datosPerfil(key), foto=duenoFoto(key).foto, st=statsPerfil(key);
       return '<div class="fifa" data-rama="'+esc(info.ramaId)+'" data-act="perfil" data-id="'+esc(key)+'">'+
         '<div class="fifa-ovr"><b>'+st.ovr+'</b><small>'+esc(info.abrev)+'</small></div>'+
-        '<div class="fifa-foto">'+(p.foto?'<img src="'+esc(p.foto)+'" alt="">':AVATAR_SVG)+'</div>'+
+        '<div class="fifa-foto">'+(foto?'<img src="'+esc(foto)+'" alt="">':AVATAR_SVG)+'</div>'+
         '<div class="fifa-nombre">'+esc(info.nombre)+'</div>'+
         '<div class="fifa-radar">'+radarSVG(st.vals,st.tope,true)+'</div></div>';
     }
 
+    // Ficha de un educando para el resto del equipo de su rama: sin puntos, recorrido ni progresos
+    function pintarFichaGeneral(e){
+      var pat=patrullasDe(e.rama).find(function(p){ return Object.keys(p.cargos).some(function(k){ return p.cargos[k]===e.id; }); });
+      modalRoot.innerHTML='<div class="modal-backdrop"><div class="modal"><h2 class="modal-title">'+esc(e.nombre)+'</h2>'
+        +'<div class="avatar-anillo"><div class="avatar-foto">'+(e.foto?'<img src="'+esc(e.foto)+'" alt="">':AVATAR_SVG)+'</div></div>'
+        +'<p>'+esc(datosPerfil('e:'+e.id).sub)+(pat?' · '+esc(pat.nombre):'')+'<br>Encargado: '+esc(e.responsable||'sin asignar')+'</p>'
+        +'<p class="msg-vacio" style="padding:0;">Su contacto, su carta y sus progresos los ven su encargado, la coordinación de la rama y Jefatura.</p>'
+        +'<div class="modal-actions"><button type="button" class="btn-primary" data-act="cerrar">Cerrar</button></div></div></div>';
+    }
     function pintarPerfil(){
-      var info=datosPerfil(perfilKey), p=getPerfil(perfilKey), st=statsPerfil(perfilKey);
+      var edu=perfilKey.indexOf('e:')===0 && S.educandos.find(function(x){return x.id===perfilKey.slice(2);});
+      if(edu && !veCompleto(edu)){ pintarFichaGeneral(edu); return; }
+      var info=datosPerfil(perfilKey), p=getPerfil(perfilKey), foto=duenoFoto(perfilKey).foto, st=statsPerfil(perfilKey);
       var total=0, filas='';
       DIMS.forEach(function(d){
         var pts=p.puntos[d.id]||0; total+=pts;
@@ -3524,7 +3572,7 @@ document.addEventListener('click',function(ev){
       var h='<div class="modal-backdrop"><div class="modal carta-modal">';
       h+='<div class="carta-head"><button class="carta-cerrar" data-act="cerrar" title="Cerrar">✕</button>';
       h+='<div class="ovr-badge"><b>'+st.ovr+'</b><small>'+esc(info.abrev)+'</small></div>';
-      h+='<div class="avatar-anillo"><div class="avatar-foto">'+(p.foto?'<img src="'+esc(p.foto)+'" alt="">':AVATAR_SVG)+'</div></div>';
+      h+='<div class="avatar-anillo"><div class="avatar-foto">'+(foto?'<img src="'+esc(foto)+'" alt="">':AVATAR_SVG)+'</div></div>';
       h+='<div class="carta-nombre-grande">'+esc(info.nombre)+'</div><div class="carta-sub">'+esc(info.sub)+' · '+total+' pts</div>';
       h+=(puedeFoto(perfilKey)?'<label class="btn-foto" for="fotoInput">📷 Cambiar foto</label><input type="file" id="fotoInput" accept="image/*" style="display:none">':'')+'</div>';
       h+='<div class="carta-tabs">';
@@ -3639,10 +3687,10 @@ async function mostrarCodigoFamilia(eid,regenerar){
       else {
         h+='<table class="tabla"><thead><tr><th>Nombre</th><th>Rama</th><th>Contacto</th><th></th></tr></thead><tbody>';
         lista.forEach(function(e){
-          h+='<tr><td><button class="link-nombre" data-act="perfil" data-id="e:'+esc(e.id)+'">'+esc(e.nombre)+'</button></td><td>'+esc(e.rama)+'</td><td>'+esc(e.contacto)+'</td><td>'+(puedeRama(e.rama)?'<button class="btn-secondary" data-act="codigo-familia" data-id="'+esc(e.id)+'">🔑 Código</button><button class="btn-danger" data-act="borrar-educando" data-id="'+esc(e.id)+'">Borrar</button>':'')+'</td></tr>';
+          h+='<tr><td><button class="link-nombre" data-act="perfil" data-id="e:'+esc(e.id)+'">'+esc(e.nombre)+'</button></td><td>'+esc(e.rama)+'</td><td>'+(veCompleto(e)?esc(e.contacto):'—')+'</td><td>'+(veCompleto(e)?'<button class="btn-secondary" data-act="editar-educando" data-id="'+esc(e.id)+'">✎ Editar</button>':'')+(puedeRama(e.rama)?'<button class="btn-secondary" data-act="codigo-familia" data-id="'+esc(e.id)+'">🔑 Código</button><button class="btn-danger" data-act="borrar-educando" data-id="'+esc(e.id)+'">Borrar</button>':'')+'</td></tr>';
         });
         h+='</tbody></table>';
-        h+='<h3 class="section-title" style="margin-top:20px;">Cartas</h3><div class="fifa-grid">'+lista.map(function(e){return cartaFifa('e:'+e.id);}).join('')+'</div>';
+        h+='<h3 class="section-title" style="margin-top:20px;">Cartas</h3><div class="fifa-grid">'+lista.filter(veCompleto).map(function(e){return cartaFifa('e:'+e.id);}).join('')+'</div>';
       }
       return h+'</div>';
     }
@@ -4072,8 +4120,14 @@ function soyCoordinador(rid){
   if(MSG.yo.rol==='coordinador' && MSG.yo.rama_id===rid) return true;
   return !!S.ramaCoord[rid] && normNombre(S.ramaCoord[rid])===normNombre(MSG.yo.nombre_pedagogico);
 }
-// Jefatura ve a todos; coordinación, a los de su rama; un miembro, a los que tiene a su cargo
-function veEducando(e){ return soyCoordinador(e.rama) || soyResponsableDe(e); }
+// Contacto, carta y progresos: Jefatura, la coordinación de la rama y quien lleva al educando
+function veCompleto(e){ return soyCoordinador(e.rama) || soyResponsableDe(e); }
+// Nombre, rama y encargado: además, todo el equipo de la rama
+function veEducando(e){ return veCompleto(e) || (esKraalReal() && esMiembro(zonaInfo('coord_'+e.rama))); }
+function puedeFicha(eid){
+  var e=S.educandos.find(function(x){return x.id===eid;});
+  return !!e && veCompleto(e);
+}
 // A un espacio entran sus miembros y Jefatura
 function puedeEntrar(zid){ return esJefaturaReal() || (esKraalReal() && esMiembro(zonaInfo(zid))); }
 function ajustarActor(){
@@ -4111,6 +4165,7 @@ var PERMISO_ACCION={
   'apuntar':function(){ return esKraalReal(); },
   'nuevo-educando':function(){ return RAMAS.some(function(r){ return puedeRama(r.id); }); },
   'nuevo-educando-rama':function(id){ return puedeRama(id); },
+  'editar-educando':puedeFicha,
   'borrar-educando':puedeEducando,
   'codigo-familia':puedeEducando,
   'codigo-familia-nuevo':puedeEducando,
@@ -4121,7 +4176,7 @@ var PERMISO_FORM={
     var id=d.get('editId'), n=id && S.notas.find(function(x){return x.id===id;});
     return id ? (!!n && puedeEditar(n)) : !!publicarComo;
   },
-  educando:function(d){ return puedeRama(d.get('rama')||filtroRama||'castores'); },
+  educando:function(d){ return d.get('editId') ? puedeFicha(d.get('editId')) : puedeRama(d.get('rama')||filtroRama||'castores'); },
   slot:function(){ return !slotSel || puedeRama(slotSel.rid); },
   patrulla:function(){ return !patSel || puedeRama(patSel.rid); },
   progreso:function(){
@@ -4543,6 +4598,11 @@ if(act==='fl-link'){
         abrirModal('Nuevo educando', '<div class="field"><label>Nombre</label><input name="nombre" required></div>'+campoRama+'<div class="field"><label>Contacto</label><input name="contacto"></div>', 'educando');
         return;
       }
+      if(act==='editar-educando'){
+        var edE=S.educandos.find(function(x){return x.id===id;});
+        abrirModal('Editar educando', '<input type="hidden" name="editId" value="'+esc(id)+'"><div class="field"><label>Nombre</label><input name="nombre" required value="'+esc(edE.nombre)+'"></div><div class="field"><label>Contacto</label><input name="contacto" value="'+esc(edE.contacto)+'"></div>', 'educando');
+        return;
+      }
       if(act==='nueva-nota'){ abrirModal('📌 Pinchar nueva nota', camposNota(), 'nota'); return; }
       if(act==='menu-nota'){ menuAbierto=(menuAbierto===id?'':id); render(); return; }
       if(act==='editar-nota'){
@@ -4754,7 +4814,7 @@ if(act==='codigo-copiar'){
           c.width=lado; c.height=lado;
           var m=Math.min(img.width,img.height), sx=(img.width-m)/2, sy=(img.height-m)/2;
           c.getContext('2d').drawImage(img,sx,sy,m,m,0,0,lado,lado);
-          getPerfil(perfilKey).foto=c.toDataURL('image/jpeg',0.8);
+          duenoFoto(perfilKey).foto=c.toDataURL('image/jpeg',0.8);
           guardar(); pintarPerfil();
         };
         img.src=rd.result;
@@ -4792,8 +4852,7 @@ if(act==='codigo-copiar'){
   var ptsM={}; DIMS.forEach(function(x){ ptsM[x.id]=Math.min(100,Math.max(0,parseInt(d.get('p_'+x.id),10)||0)); });
   var nuevaM={id:uid(), texto:(d.get('texto')||'').trim(), descripcion:(d.get('descripcion')||'').trim(),
     alcance_tipo:alc.slice(0,sepA), alcance_id:alc.slice(sepA+1), fecha_fin:fFin, puntos:ptsM, aprobadas:[], creada_por:publicarComo};
-  // Un responsable no ve a todos los educandos de la rama: en ese alcance no se puede saber desde aquí
-  if(nuevaM.alcance_tipo!=='rama' && !destinatarios(nuevaM).length){ toast('Ese alcance no tiene destinatarios todavía',true); return; }
+  if(!destinatarios(nuevaM).length){ toast('Ese alcance no tiene destinatarios todavía',true); return; }
   S.misiones.unshift(nuevaM);
   toast('Misión enviada');
 }
@@ -4833,7 +4892,11 @@ if(tipoForm==='tarea'){
   }
   toast('Tarea guardada');
 }
-      if(tipoForm==='educando'){
+      if(tipoForm==='educando' && d.get('editId')){
+        var edF=S.educandos.find(function(x){return x.id===d.get('editId');});
+        edF.nombre=d.get('nombre'); edF.contacto=d.get('contacto');
+        toast('Ficha actualizada');
+      } else if(tipoForm==='educando'){
         S.educandos.push({id:uid(), nombre:d.get('nombre'), rama:d.get('rama')||filtroRama||'castores', contacto:d.get('contacto')});
         toast('Educando añadido');
       }
