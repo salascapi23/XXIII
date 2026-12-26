@@ -3460,8 +3460,8 @@ async function darClave(id){
   var r=await db.rpc('dar_contrasena',{p_id:id});
   if(r.error){ toast('Error: '+r.error.message,true); return; }
   modalRoot.innerHTML='<div class="modal-backdrop"><div class="modal"><h2 class="modal-title">🔑 Contraseña para una sola vez</h2>'
-    +'<p style="font-size:13px;margin:0 0 12px;">Dásela en persona. No se vuelve a mostrar.</p>'
-    +'<div id="clave-dada" style="font-family:ui-monospace,Consolas,monospace; font-size:24px; font-weight:800; text-align:center; padding:14px; background:var(--gris-100); border-radius:12px;">'+esc(r.data)+'</div>'
+    +'<p style="font-size:13px;margin:0 0 12px;">Dásela en persona. No se vuelve a mostrar. Entra con el nombre <b id="clave-usuario">'+esc(r.data.usuario)+'</b>.</p>'
+    +'<div id="clave-dada" style="font-family:ui-monospace,Consolas,monospace; font-size:24px; font-weight:800; text-align:center; padding:14px; background:var(--gris-100); border-radius:12px;">'+esc(r.data.clave)+'</div>'
     +'<div class="modal-actions"><button type="button" class="btn-primary" data-act="cerrar">Cerrar</button></div></div></div>';
 }
 
