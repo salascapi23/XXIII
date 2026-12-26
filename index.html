@@ -1257,10 +1257,10 @@ function filaAMision(r){
   };
 }
 function educandoAFila(e){ return {id:e.id, nombre:e.nombre, rama:e.rama, responsable:e.responsable||'', foto:e.foto||''}; }
-// El contacto va en otra tabla porque no lo ve todo el equipo de la rama
+// El contacto y los progresos van en otra tabla porque no los ve todo el equipo de la rama
 function educandosPrivadoAFilas(){
-  return S.educandos.filter(function(e){ return e.contacto || NUBE.educandos_privado[e.id]; })
-    .map(function(e){ return {educando_id:e.id, contacto:e.contacto||''}; });
+  return S.educandos.filter(function(e){ return veCompleto(e) && (e.contacto || S.progresos[e.id] || NUBE.educandos_privado[e.id]); })
+    .map(function(e){ return {educando_id:e.id, contacto:e.contacto||'', progresos:S.progresos[e.id]||{}}; });
 }
 function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contacto:'', responsable:r.responsable||'', foto:r.foto||''}; }
     function perfilesAFilas(){
@@ -1290,6 +1290,9 @@ function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contac
       function pendientes(tabla,lista,aFila){ return (lista||[]).filter(function(x){ return filasCambiadas(tabla,[aFila(x)]).length; }); }
       S.notas=pendientes('notas',S.notas,notaAFila);
       S.misiones=pendientes('misiones',S.misiones,misionAFila);
+      var progs={};
+      filasCambiadas('educandos_privado',educandosPrivadoAFilas()).forEach(function(f){ progs[f.educando_id]=f.progresos; });
+      S.progresos=progs;
       S.educandos=pendientes('educandos',S.educandos,educandoAFila);
       var quedan=filasCambiadas('perfiles',perfilesAFilas()).map(claveFila), ps={};
       quedan.forEach(function(k){ ps[k]=S.perfiles[k]; });
@@ -1346,7 +1349,7 @@ function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contac
         var rN=await db.from('notas').select('*');
         var rM=await db.from('misiones').select('*');
         var rE=await db.from('educandos').select('*');
-        var rC=await db.from('educandos_privado').select('educando_id,contacto');
+        var rC=await db.from('educandos_privado').select('educando_id,contacto,progresos');
         var rP=await db.from('perfiles').select('*');
         if(rN.error) throw rN.error;
         if(rM.error) throw rM.error;
@@ -1362,7 +1365,11 @@ function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contac
         else if(S.misiones.length){ subirLocal=true; }
         if(rE.data.length){
           var contactos={};
-          rC.data.forEach(function(c){ contactos[c.educando_id]=c.contacto; });
+          rC.data.forEach(function(c){
+            contactos[c.educando_id]=c.contacto;
+            // Si la nube aún no tiene progresos, se conservan los de este dispositivo y se suben al arrancar
+            if(Object.keys(c.progresos).length || !S.progresos[c.educando_id]){ S.progresos[c.educando_id]=c.progresos; }
+          });
           S.educandos=rE.data.map(filaAEducando);
           S.educandos.forEach(function(e){ e.contacto=contactos[e.id]||''; });
         }
@@ -4005,7 +4012,7 @@ catch(err){
       q=(q||'').trim(); MSG.busqueda=q;
       if(q.length<2){ MSG.resultados=[]; pintarResultadosMsg(); return; }
       try{
-        var qb=db.from('usuarios_perfiles').select('id,nombre_pedagogico,rol').neq('id',MSG.yo.id).ilike('nombre_pedagogico','%'+q.replace(/[%_\\]/g,'')+'%').limit(8);
+        var qb=db.from('usuarios_perfiles').select('id,nombre_pedagogico,rol').neq('id',MSG.yo.id).in('rol',['jefatura','coordinador','monitor','miembro']).ilike('nombre_pedagogico','%'+q.replace(/[%_\\]/g,'')+'%').limit(8);
         if(MSG.yo.grupo_id){ qb=qb.eq('grupo_id',MSG.yo.grupo_id); }
         var r=await qb;
         if(r.error) throw r.error;
@@ -5153,6 +5160,7 @@ document.addEventListener('pointercancel',soltarNodo);
     Promise.all([cargarDatosNube(),cargarMiembrosNube()]).then(function(){
   return asegurarYo().catch(function(e){ console.error(e); });
 }).then(function(){
+   if(filasCambiadas('educandos_privado',educandosPrivadoAFilas()).length){ guardar(); }
    limpiarVencidas();
   render();
   cargarSolicitudes();
