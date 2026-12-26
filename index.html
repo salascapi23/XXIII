@@ -1329,7 +1329,7 @@ function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contac
     // ---- Eventos, comisiones, tareas y patrullas (tablas de supabase/espacios.sql) ----
     // S._nube es la última copia sincronizada de cada fila. Comparando con ella se envía solo
     // lo que ha cambiado aquí, así nadie pisa lo de otro, y lo que falle se reintenta después.
-    var TABLAS_ESP=['espacio_eventos','espacio_comisiones','espacio_tareas','espacio_enlaces','espacio_patrullas'];
+    var TABLAS_ESP=['espacio_eventos','espacio_comisiones','espacio_tareas','espacio_enlaces','patrullas'];
     var espListo=false, espCola=Promise.resolve(), espAvisado=false, espPintar=false;
 
     function filasEspacios(){
@@ -1344,14 +1344,16 @@ function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contac
           var id=e.de+'>'+e.a; f.espacio_enlaces[id]={id:id, zona:z, de:e.de, a:e.a};
         });
       });
+      // patrullas tiene una fila por cargo. El alias va en la del guía, y una fila sin educando es un hueco añadido
       Object.keys(S.patrullas).forEach(function(rid){
         (S.patrullas[rid]||[]).forEach(function(p,i){
           if(!p) return;
-          var id=rid+':'+(p.id||('p'+(i+1))), cargos={};
-          Object.keys(p.cargos||{}).sort().forEach(function(k){ if(p.cargos[k]) cargos[k]=p.cargos[k]; });
-          var enNube=S._nube && S._nube.espacio_patrullas[id];
-          if(!enNube && !p.alias && !(p.nslots>1) && !Object.keys(cargos).length) return; // patrulla sin tocar
-          f.espacio_patrullas[id]={id:id, alias:p.alias||'', nslots:p.nslots||1, cargos:cargos};
+          var pid=p.id||('p'+(i+1)), c=p.cargos||{}, hay=p.alias||p.nslots>1||CARGOS_PATRULLA.some(function(x){ return c[x.id]; });
+          if(!hay) return; // patrulla sin tocar
+          CARGOS_PATRULLA.forEach(function(x,n){
+            if(n>0 && !c[x.id] && !(n>1 && n<=(p.nslots||1))) return;
+            f.patrullas[rid+':'+pid+':'+x.id]={rama:rid, patrulla:pid, cargo:x.id, educando_id:c[x.id]||null, alias:n===0&&p.alias||null};
+          });
         });
       });
       return f;
@@ -1365,7 +1367,7 @@ function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contac
       var f=filasEspacios(), n=0, l=TABLAS_ESP.map(function(t){
         var base=(S._nube||{})[t]||{};
         var c={tabla:t,
-          subir:Object.keys(f[t]).filter(function(id){ return base[id]!==JSON.stringify(f[t][id]); }).map(function(id){ return f[t][id]; }),
+          subir:Object.keys(f[t]).filter(function(id){ return base[id]!==JSON.stringify(f[t][id]); }).map(function(id){ return {id:id, fila:f[t][id]}; }),
           borrar:Object.keys(base).filter(function(id){ return !f[t][id]; })};
         n+=c.subir.length+c.borrar.length;
         return c;
@@ -1384,23 +1386,35 @@ function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contac
         for(var i=0;i<cambios.tablas.length;i++){
           var c=cambios.tablas[i], r;
           // Las tareas de una comisión rechazada tampoco se suben: quedarían sueltas
-          var sueltas=c.subir.filter(function(x){ return sinPermiso[x.zona]; });
-          sueltas.forEach(function(x){ copia[c.tabla][x.id]=JSON.stringify(x); });
-          c.subir=c.subir.filter(function(x){ return !sinPermiso[x.zona]; });
+          var sueltas=c.subir.filter(function(x){ return sinPermiso[x.fila.zona]; });
+          sueltas.forEach(function(x){ copia[c.tabla][x.id]=JSON.stringify(x.fila); });
+          c.subir=c.subir.filter(function(x){ return !sinPermiso[x.fila.zona]; });
           // Un envío por espacio: si uno se rechaza por permisos, los demás entran
           var lotes={};
-          c.subir.forEach(function(x){ var k=x.zona||(x.cargos?x.id:''); (lotes[k]=lotes[k]||[]).push(x); });
+          c.subir.forEach(function(x){ var k=x.fila.zona||x.fila.rama||''; (lotes[k]=lotes[k]||[]).push(x); });
           for(var k in lotes){
             // La primera vez se aporta lo que solo estaba en este navegador, sin pisar lo que ya haya en la nube
-            r=await db.from(c.tabla).upsert(lotes[k],{onConflict:'grupo_id,id', ignoreDuplicates:primera});
+            r=await db.from(c.tabla).upsert(lotes[k].map(function(x){ return Object.assign({grupo_id:MSG.yo.grupo_id},x.fila); }),
+              {onConflict:c.tabla==='patrullas'?'grupo_id,rama,patrulla,cargo':'grupo_id,id', ignoreDuplicates:primera});
             if(r.error && r.error.code!=='42501') throw r.error;
             if(r.error){ denegado=true; if(c.tabla==='espacio_comisiones'){ lotes[k].forEach(function(x){ sinPermiso[x.id]=1; }); } }
-            lotes[k].forEach(function(x){ copia[c.tabla][x.id]=JSON.stringify(x); });
+            lotes[k].forEach(function(x){ copia[c.tabla][x.id]=JSON.stringify(x.fila); });
           }
           if(c.borrar.length){
-            r=await db.from(c.tabla).delete().in('id',c.borrar).select('id');
-            if(r.error && r.error.code!=='42501') throw r.error;
-            if(r.error || !r.data.length){ denegado=true; }
+            var borradas=0;
+            if(c.tabla==='patrullas'){
+              for(var j=0;j<c.borrar.length;j++){
+                var pk=c.borrar[j].split(':');
+                r=await db.from('patrullas').delete().match({rama:pk[0], patrulla:pk[1], cargo:pk[2]}).select('cargo');
+                if(r.error) throw r.error;
+                borradas+=r.data.length;
+              }
+            } else {
+              r=await db.from(c.tabla).delete().in('id',c.borrar).select('id');
+              if(r.error) throw r.error;
+              borradas=r.data.length;
+            }
+            if(!borradas){ denegado=true; }
             c.borrar.forEach(function(id){ delete copia[c.tabla][id]; });
           }
         }
@@ -1425,7 +1439,7 @@ function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contac
     // Trae lo de la nube. Devuelve true si ha cambiado algo
     async function traerEspacios(){
       try{
-        var rs=await Promise.all(TABLAS_ESP.map(function(t){ return db.from(t).select('*').order('creado_en').order('id'); }));
+        var rs=await Promise.all(TABLAS_ESP.map(function(t){ var q=db.from(t).select('*'); return t==='patrullas' ? q : q.order('creado_en').order('id'); }));
         rs.forEach(function(r){ if(r.error) throw r.error; });
         if(!S._nube || drag || cambiosEspacios().n) return false; // hay algo a medias aquí: se trae la próxima vez
         var antes=JSON.stringify(copiaEspacios());
@@ -1457,14 +1471,16 @@ function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contac
       d[3].forEach(function(r){ flujoDe(r.zona).enlaces.push({de:r.de, a:r.a}); });
       S.patrullas={};
       d[4].forEach(function(r){
-        var k=r.id.split(':'), i=parseInt(k[1].slice(1),10)-1;
-        if(!(i>=0 && i<50)) return;
-        var p={id:k[1], cargos:r.cargos||{}, nslots:r.nslots};
+        var m=/^p(\d{1,2})$/.exec(r.patrulla), n=CARGOS_PATRULLA.findIndex(function(x){ return x.id===r.cargo; });
+        if(!m || m[1]<1 || n<0) return;
+        var l=S.patrullas[r.rama]=S.patrullas[r.rama]||[], p=l[m[1]-1]=l[m[1]-1]||{id:r.patrulla, cargos:{}};
         if(r.alias){ p.alias=r.alias; }
-        (S.patrullas[k[0]]=S.patrullas[k[0]]||[])[i]=p;
+        if(r.educando_id){ p.cargos[r.cargo]=r.educando_id; }
+        else if(n>1){ p.nslots=Math.max(p.nslots||1,n); }
       });
     }
     async function cargarEspacios(){
+      try{ await asegurarYo(); }catch(e){ console.error(e); avisarEspacios(); return; }
       if(!S._nube){
         // Primera vez en este navegador: copia de seguridad de lo que había
         try{
@@ -2257,6 +2273,7 @@ function htmlTareasDe(key){
 }
 
 /* Miembros de espacios en la nube */
+var plazasOtras=[];
 function filasMiembros(){
   var f=[];
   CARGOS.forEach(function(c){ c.miembros.forEach(function(n){ f.push({zona:c.id,nombre:n,es_coord:false,evento:''}); }); });
@@ -2265,6 +2282,8 @@ function filasMiembros(){
     S.ramaResp[r].forEach(function(n){ f.push({zona:'coord_'+r,nombre:n,es_coord:S.ramaCoord[r]===n,evento:''}); });
   });
   RESERVA.miembros.forEach(function(n){ f.push({zona:'reserva',nombre:n,es_coord:false,evento:''}); });
+  // guardar_miembros borra lo que no recibe: se devuelven las plazas de comisiones que aquí aún no se conocen
+  plazasOtras.forEach(function(r){ if(!f.some(function(x){ return x.zona===r.zona && x.nombre===r.nombre; })) f.push(r); });
   return f;
 }
 async function guardarMiembrosNube(){
@@ -2281,7 +2300,7 @@ function aplicarMiembros(filas){
   RESERVA.miembros=[];
   CARGOS.forEach(function(c){ c.miembros=[]; });
   COMISIONES.forEach(function(c){ c.miembros=[]; });
-  S.ramaResp={}; S.ramaCoord={};
+  S.ramaResp={}; S.ramaCoord={}; plazasOtras=[];
   filas.forEach(function(r){
     if(r.zona==='reserva'){ RESERVA.miembros.push(r.nombre); return; }
     var c=CARGOS.find(function(x){return x.id===r.zona;})||COMISIONES.find(function(x){return x.id===r.zona;});
@@ -2290,7 +2309,7 @@ function aplicarMiembros(filas){
     if(m){
       (S.ramaResp[m[1]]=S.ramaResp[m[1]]||[]).push(r.nombre);
       if(r.es_coord){ S.ramaCoord[m[1]]=r.nombre; }
-    }
+    } else { plazasOtras.push({zona:r.zona, nombre:r.nombre, es_coord:!!r.es_coord, evento:r.evento||''}); }
   });
   S.cargosMiembros={}; S.comisionesMiembros={};
   CARGOS.forEach(function(c){ S.cargosMiembros[c.id]=c.miembros; });
@@ -2300,7 +2319,7 @@ function aplicarMiembros(filas){
 async function cargarMiembrosNube(){
   try{
     await asegurarYo();
-    var r=await db.from('espacio_miembros').select('zona,nombre,es_coord');
+    var r=await db.from('espacio_miembros').select('zona,nombre,es_coord,evento');
     if(r.error) throw r.error;
     if(r.data.length){ aplicarMiembros(r.data); }
     else if(MSG.yo.rol==='jefatura'){ guardarMiembrosNube(); }

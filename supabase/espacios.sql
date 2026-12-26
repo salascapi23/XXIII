@@ -2,8 +2,9 @@
 --
 -- Cómo aplicarlo: Supabase → SQL Editor → pegar todo → Run.
 -- Aplicar ANTES de publicar la versión de index.html que lo usa.
--- Necesita las tablas usuarios_perfiles y espacio_miembros, que la app ya usa.
--- Solo crea cosas nuevas: no modifica ni borra ninguna tabla existente.
+-- Se apoya en lo que ya existe (mi_grupo, es_jefatura, es_kraal, mi_rol, norm_nombre,
+-- puede_espacio, espacio_miembros). Crea cuatro tablas y una función, y añade reglas a la
+-- tabla patrullas, que ya existía. No borra ni modifica nada de lo que hay.
 -- Va en una transacción: si algo falla, no se aplica nada.
 --
 -- Quién puede hacer qué (siempre dentro de su propio grupo y con la cuenta activa):
@@ -13,34 +14,11 @@
 --   · Patrullas: las ve todo el kraal; las cambian Jefatura y los responsables de esa rama.
 --   · Eventos y comisiones: los ve todo el kraal; los crea, cambia y borra solo Jefatura.
 --   · Educandos, familias y cuentas pendientes: nada.
---
--- Ser «miembro de un espacio» se mira igual que en la app: el nombre pedagógico de la cuenta
--- tiene que coincidir con el que figura en espacio_miembros (sin contar mayúsculas ni tildes).
 
 begin;
 
--- Grupo del usuario conectado, solo si es del kraal y está activo (si no, null)
-create function public.espacio_mi_grupo() returns text
-language sql stable security definer set search_path = '' as $$
-  select p.grupo_id::text from public.usuarios_perfiles p
-  where p.id = auth.uid() and p.estado = 'activo'
-    and p.rol in ('monitor','miembro','coordinador','jefatura');
-$$;
-
-create function public.espacio_soy_jefatura() returns boolean
-language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.usuarios_perfiles p
-    where p.id = auth.uid() and p.estado = 'activo' and p.rol = 'jefatura');
-$$;
-
-create function public.espacio_normaliza(t text) returns text
-language sql immutable set search_path = '' as $$
-  select lower(btrim(regexp_replace(normalize(coalesce(t, ''), NFD), '[\u0300-\u036f]', '', 'g')));
-$$;
-
--- grupo_id lo pone la base de datos, no la app
 create table public.espacio_eventos (
-  grupo_id  text not null default public.espacio_mi_grupo(),
+  grupo_id  uuid not null default public.mi_grupo() references public.grupos(id),
   id        text not null,
   nombre    text not null,
   sub       text not null default '',
@@ -50,7 +28,7 @@ create table public.espacio_eventos (
 );
 
 create table public.espacio_comisiones (
-  grupo_id  text not null default public.espacio_mi_grupo(),
+  grupo_id  uuid not null default public.mi_grupo() references public.grupos(id),
   id        text not null,
   evento    text not null,
   nombre    text not null,
@@ -58,9 +36,9 @@ create table public.espacio_comisiones (
   primary key (grupo_id, id)
 );
 
--- zona = espacio al que pertenece la tarea (una comisión, un cargo, una rama…)
+-- zona = espacio al que pertenece la tarea, igual que en espacio_miembros
 create table public.espacio_tareas (
-  grupo_id  text not null default public.espacio_mi_grupo(),
+  grupo_id  uuid not null default public.mi_grupo() references public.grupos(id),
   id        text not null,
   zona      text not null,
   titulo    text not null,
@@ -76,7 +54,7 @@ create table public.espacio_tareas (
 
 -- Flechas del flujo: la tarea «a» va después de la tarea «de»
 create table public.espacio_enlaces (
-  grupo_id  text not null default public.espacio_mi_grupo(),
+  grupo_id  uuid not null default public.mi_grupo() references public.grupos(id),
   id        text not null,
   zona      text not null,
   de        text not null,
@@ -85,64 +63,47 @@ create table public.espacio_enlaces (
   primary key (grupo_id, id)
 );
 
--- id = rama:patrulla (por ejemplo scouts:p1); cargos = {"guia": "<id del educando>", …}
-create table public.espacio_patrullas (
-  grupo_id  text not null default public.espacio_mi_grupo(),
-  id        text not null,
-  alias     text not null default '',
-  nslots    integer not null default 1,
-  cargos    jsonb not null default '{}',
-  creado_en timestamptz not null default clock_timestamp(),
-  primary key (grupo_id, id)
-);
-
--- ¿Puede el usuario conectado trabajar en este espacio?
+-- ¿Puede el usuario conectado trabajar en las tareas de este espacio?
+-- Amplía puede_espacio (que mira cargos_asignados) con espacio_miembros, que es lo que usa la app.
+-- Las plazas sin cuenta vinculada se comparan por nombre, como hace la app.
 create function public.espacio_tengo_acceso(p_zona text) returns boolean
-language sql stable security definer set search_path = '' as $$
-  with yo as (
-    select p.grupo_id::text as grupo, p.rol, public.espacio_normaliza(p.nombre_pedagogico) as nombre
-    from public.usuarios_perfiles p
-    where p.id = auth.uid() and p.estado = 'activo'
-      and p.rol in ('monitor','miembro','coordinador','jefatura')
-  ), miembros as (
-    -- to_jsonb: sirve tanto si espacio_miembros tiene las columnas grupo_id y evento como si no
-    select m.zona, nullif(to_jsonb(m)->>'evento', '') as evento, public.espacio_normaliza(m.nombre) as nombre
-    from public.espacio_miembros m, yo
-    where coalesce(to_jsonb(m)->>'grupo_id', yo.grupo) = yo.grupo
+language sql stable security definer set search_path = 'public' as $$
+  with mias as (
+    select m.zona, m.evento from espacio_miembros m
+    where m.grupo_id = mi_grupo()
+      and (m.usuario_id = auth.uid()
+        or (m.usuario_id is null and norm_nombre(m.nombre) = (
+              select norm_nombre(p.nombre_pedagogico) from usuarios_perfiles p
+              where p.id = auth.uid() and norm_nombre(p.nombre_pedagogico) <> '')))
   ), eventos as (
     -- a qué evento pertenece cada comisión
-    select zona, evento from miembros where evento is not null
+    select zona, evento from espacio_miembros where grupo_id = mi_grupo() and evento <> ''
     union
-    select c.id, c.evento from public.espacio_comisiones c, yo where c.grupo_id = yo.grupo
+    select id, evento from espacio_comisiones where grupo_id = mi_grupo()
   )
-  select exists (
-    select 1 from yo where yo.nombre <> '' and (
-      yo.rol = 'jefatura'
-      or exists (select 1 from miembros m where m.nombre = yo.nombre and m.zona = p_zona)
-      or (yo.rol = 'coordinador' and exists (
-        select 1 from miembros m
-        join eventos mio on mio.zona = m.zona
-        join eventos esta on esta.evento = mio.evento
-        where m.nombre = yo.nombre and esta.zona = p_zona))
-    ));
+  select puede_espacio(p_zona)
+    or (es_kraal() and exists (select 1 from mias where zona = p_zona))
+    or (es_kraal() and mi_rol() = 'coordinador' and exists (
+          select 1 from mias
+          join eventos mio on mio.zona = mias.zona
+          join eventos esta on esta.evento = mio.evento
+          where esta.zona = p_zona));
 $$;
-
-revoke all on function public.espacio_mi_grupo(), public.espacio_soy_jefatura(),
-  public.espacio_normaliza(text), public.espacio_tengo_acceso(text) from public, anon;
-grant execute on function public.espacio_mi_grupo(), public.espacio_soy_jefatura(),
-  public.espacio_tengo_acceso(text) to authenticated;
+revoke all on function public.espacio_tengo_acceso(text) from public, anon;
+grant execute on function public.espacio_tengo_acceso(text) to authenticated;
 
 do $$
-declare t text; ve text; escribe text;
+declare
+  t text; escribe text;
+  kraal constant text := 'grupo_id = (select public.mi_grupo()) and (select public.es_kraal())';
+  ve text;
 begin
-  foreach t in array array['espacio_eventos','espacio_comisiones','espacio_tareas','espacio_enlaces','espacio_patrullas'] loop
-    ve := 'grupo_id = (select public.espacio_mi_grupo())';
+  foreach t in array array['espacio_eventos','espacio_comisiones','espacio_tareas','espacio_enlaces'] loop
     if t in ('espacio_eventos','espacio_comisiones') then
-      escribe := ve || ' and (select public.espacio_soy_jefatura())';
-    elsif t = 'espacio_patrullas' then
-      escribe := ve || ' and public.espacio_tengo_acceso(''coord_'' || split_part(id, '':'', 1))';
+      ve := kraal;
+      escribe := kraal || ' and (select public.es_jefatura())';
     else
-      ve := ve || ' and public.espacio_tengo_acceso(zona)';
+      ve := kraal || ' and public.espacio_tengo_acceso(zona)';
       escribe := ve;
     end if;
     execute format('alter table public.%I enable row level security', t);
@@ -155,10 +116,20 @@ begin
   end loop;
 end $$;
 
+-- patrullas ya tiene la regla «kraal_todo» (todo el kraal lee y escribe). Estas son restrictivas:
+-- se suman a ella y dejan los cambios solo a Jefatura y a los responsables de la rama.
+create policy espacio_crear on public.patrullas as restrictive for insert to authenticated
+  with check (public.espacio_tengo_acceso('coord_' || rama));
+create policy espacio_cambiar on public.patrullas as restrictive for update to authenticated
+  using (public.espacio_tengo_acceso('coord_' || rama)) with check (public.espacio_tengo_acceso('coord_' || rama));
+create policy espacio_borrar on public.patrullas as restrictive for delete to authenticated
+  using (public.espacio_tengo_acceso('coord_' || rama));
+
 commit;
 
--- Para deshacerlo todo (borra los datos de estas tablas):
---   drop table public.espacio_eventos, public.espacio_comisiones, public.espacio_tareas,
---              public.espacio_enlaces, public.espacio_patrullas;
---   drop function public.espacio_mi_grupo(), public.espacio_soy_jefatura(),
---              public.espacio_tengo_acceso(text), public.espacio_normaliza(text);
+-- Para deshacerlo todo (borra los datos de las cuatro tablas nuevas; patrullas se conserva):
+--   drop policy espacio_crear on public.patrullas;
+--   drop policy espacio_cambiar on public.patrullas;
+--   drop policy espacio_borrar on public.patrullas;
+--   drop table public.espacio_eventos, public.espacio_comisiones, public.espacio_tareas, public.espacio_enlaces;
+--   drop function public.espacio_tengo_acceso(text);
