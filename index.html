@@ -1083,17 +1083,21 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       + '<main class="main-panel" style="max-width:860px; margin:0 auto;"><h1 class="page-title">Hola, ' + e(nombre) + '</h1>'
       + '<p class="page-subtitle">Aquí ves solo lo de tu familia.</p>'
       + '<div id="fam-contenido">' + vacio('Cargando…') + '</div>'
+      + '<section id="fam-chat" class="card" style="display:none;"><div class="card-header"><h2 class="card-title" id="fam-chat-t"></h2><button type="button" class="btn-secondary" id="fam-chat-cerrar">Cerrar</button></div>'
+      + '<p class="msg-vacio" style="padding:0 0 10px;">Lo leen los responsables de su rama, Relaciones, Jefatura y las demás cuentas de su familia.</p>'
+      + '<div class="zona-chat-box"><div class="msg-hist" id="fam-hist"></div><form id="fam-chat-form" class="msg-form"><input id="fam-texto" aria-label="Mensaje" placeholder="Escribe un mensaje…" maxlength="2000" autocomplete="off" required><button type="submit" class="btn-primary">Enviar</button></form></div></section>'
       + '<form id="fam-form" class="card"><h2 class="card-title" style="margin-bottom:10px;">Añadir otro hijo o hija</h2>'
       + '<div class="field"><label for="fam-codigo">Código de familia</label><input id="fam-codigo" required autocomplete="off" placeholder="XXXX-XXXX"></div>'
       + '<button type="submit" class="btn-primary">Añadir</button><p id="fam-msg" role="status" style="font-size:13px; font-weight:700; margin:10px 0 0;"></p></form></main>';
 
+    const botonChat = h => '<button type="button" class="btn-primary" style="margin-top:12px;" data-fam-chat="' + e(h.educando_id) + '" data-nombre="' + e(h.nombre) + '">💬 Escribir a sus responsables</button>';
     function htmlHijo(h) {
       const ins = Array.isArray(h.insignias) ? h.insignias : [];
       const vientos = Object.keys(VIENTO).filter(v => ins.includes('viento:' + v));
       const puntos = h.puntos || {}, misiones = h.misiones || [];
       const foto = /^data:image\//.test(h.foto || '') ? '<img src="' + e(h.foto) + '" alt="" style="width:56px; height:56px; border-radius:50%; object-fit:cover; margin-right:12px;">' : '';
       const cab = '<section class="card"><div class="card-header"><div style="display:flex; align-items:center;">' + foto + '<h2 class="card-title">' + e(h.nombre) + '</h2></div><span class="tag">' + e(RAMA[h.rama] || h.rama) + '</span></div>';
-      if (!h.insignias) return cab + vacio('Su ficha no está disponible ahora mismo.') + '</section>';
+      if (!h.insignias) return cab + vacio('Su ficha no está disponible ahora mismo.') + botonChat(h) + '</section>';
       return cab
         + '<p style="font-size:14px; margin:0 0 6px;"><b>Responsable de seguimiento:</b> ' + e(h.responsable || 'sin asignar todavía') + '</p>'
         + '<p style="font-size:14px; margin:0;"><b>Rosa de los vientos:</b> ' + vientos.length + ' de 6'
@@ -1103,7 +1107,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
         + '<h3 style="font-size:15px; margin:14px 0 4px;">🎯 Misiones</h3>'
         + (misiones.map(m => '<div style="border-top:1px solid var(--gris-100); padding:8px 0; font-size:14px;"><b>' + e(m.titulo) + '</b> · ' + (m.aprobada ? '✅ Conseguida' : 'En marcha')
           + (m.fecha_fin ? ' · hasta el ' + e(fecha(m.fecha_fin)) : '') + (m.descripcion ? '<br>' + e(m.descripcion) : '') + '</div>').join('') || vacio('No tiene misiones activas.'))
-        + '</section>';
+        + botonChat(h) + '</section>';
     }
     function htmlNota(n) {
       const d = String(n.destino || '');
@@ -1145,6 +1149,92 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
         + '<section class="card"><h2 class="card-title">🔔 Avisos</h2>' + (avisos.map(htmlNota).join('') || vacio('No hay avisos.')) + '</section>';
     }
 
+    // Chat privado de cada hijo con los responsables de su rama y Relaciones
+    let miId = '', chat = null; // chat = {id, mensajes, nombres, canal}
+    function pintarChat() {
+      const caja = document.getElementById('fam-hist');
+      caja.innerHTML = chat.mensajes.map(m => {
+        const mio = m.emisor_id === miId;
+        return '<div class="msg-burbuja' + (mio ? ' mio' : '') + '">' + (mio ? '' : '<div class="msg-meta"><b>' + e(chat.nombres[m.emisor_id] || 'Alguien') + '</b></div>')
+          + '<div class="msg-texto">' + e(m.texto) + '</div><div class="msg-hora">' + e(new Date(m.creado_en).toLocaleString('es-ES', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })) + '</div></div>';
+      }).join('') || vacio('Aún no hay mensajes. ¡Escribe el primero!');
+      caja.scrollTop = caja.scrollHeight;
+    }
+    async function cargarMensajesFam() {
+      const este = chat;
+      if (!este) return;
+      const [rM, rN] = await Promise.all([
+        db.from('mensajes').select('id,emisor_id,texto,creado_en').eq('chat_id', este.id).order('creado_en', { ascending: false }).limit(200),
+        db.rpc('nombres_chat_familia', { p_chat: este.id })
+      ]);
+      if (chat !== este) return; // se ha cerrado o cambiado de chat mientras cargaba
+      if (rM.error) {
+        console.error('Error al cargar los mensajes:', rM.error);
+        document.getElementById('fam-hist').innerHTML = vacio('No se han podido cargar los mensajes.');
+        return;
+      }
+      (rN.data || []).forEach(u => { este.nombres[u.id] = u.nombre; });
+      este.mensajes = rM.data.reverse();
+      pintarChat();
+    }
+    function cerrarChat() {
+      if (chat) db.removeChannel(chat.canal);
+      chat = null;
+      document.getElementById('fam-chat').style.display = 'none';
+    }
+    document.getElementById('fam-contenido').addEventListener('click', async ev => {
+      const btn = ev.target.closest('[data-fam-chat]');
+      if (!btn) return;
+      btn.disabled = true;
+      const { data: { session } } = await db.auth.getSession();
+      const r = await db.rpc('abrir_chat_familia', { p_educando: btn.dataset.famChat });
+      btn.disabled = false;
+      if (r.error || !session) {
+        console.error('Error al abrir el chat:', r.error);
+        btn.insertAdjacentHTML('afterend', '<p role="alert" style="font-size:13px; color:var(--rojo);">No se pudo abrir el chat. Inténtalo más tarde.</p>');
+        return;
+      }
+      cerrarChat();
+      miId = session.user.id;
+      chat = { id: r.data, mensajes: [], nombres: {}, canal: null };
+      chat.canal = db.channel('familia-' + r.data)
+        .on('postgres_changes', { event:'INSERT', schema:'public', table:'mensajes', filter:'chat_id=eq.' + r.data }, cargarMensajesFam)
+        .subscribe();
+      document.getElementById('fam-chat-t').textContent = '💬 Chat sobre ' + btn.dataset.nombre;
+      document.getElementById('fam-hist').innerHTML = vacio('Cargando…');
+      const caja = document.getElementById('fam-chat');
+      caja.style.display = 'block';
+      caja.scrollIntoView({ block:'start' });
+      cargarMensajesFam();
+    });
+    document.getElementById('fam-chat-cerrar').addEventListener('click', cerrarChat);
+    document.getElementById('fam-chat-form').addEventListener('submit', async ev => {
+      ev.preventDefault();
+      const campo = document.getElementById('fam-texto'), btn = ev.target.querySelector('button'), texto = campo.value.trim();
+      if (!texto || !chat || btn.disabled) return;
+      btn.disabled = true;
+      const r = await db.from('mensajes').insert({ chat_id: chat.id, emisor_id: miId, texto: texto });
+      btn.disabled = false;
+      if (r.error) {
+        console.error('Error al enviar el mensaje:', r.error);
+        alertaChat('No se pudo enviar. Inténtalo de nuevo.');
+        return;
+      }
+      alertaChat('');
+      campo.value = '';
+      cargarMensajesFam();
+    });
+    function alertaChat(t) {
+      let p = document.getElementById('fam-chat-error');
+      if (!p) {
+        p = document.createElement('p');
+        p.id = 'fam-chat-error'; p.setAttribute('role', 'alert');
+        p.style.cssText = 'font-size:13px; font-weight:700; color:var(--rojo); margin:8px 0 0;';
+        document.getElementById('fam-chat').appendChild(p);
+      }
+      p.textContent = t;
+    }
+
     document.getElementById('fam-salir').addEventListener('click', async () => {
       await db.auth.signOut();
       location.reload();
@@ -1161,7 +1251,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       if (ok) { campo.value = ''; await cargar(); }
       btn.disabled = false;
     });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) cargar(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { cargar(); cargarMensajesFam(); } });
     cargar();
   }
 
@@ -3858,7 +3948,7 @@ function vPadres(){
       var fs=FAM.lista.filter(function(f){ return f.educando_id===e.id; });
       h+='<tr><td>'+esc(e.nombre)+'</td><td>'
         +(fs.length?fs.map(function(f){ return '<div style="margin:2px 0;">'+esc(f.nombre)+(esJefaturaReal()?' <button class="btn-danger" data-act="familia-quitar" data-id="'+esc(e.id)+'" data-usuario="'+esc(f.usuario_id)+'">Desvincular</button>':'')+'</div>'; }).join(''):'<span style="color:var(--gris-500);">Sin familia vinculada</span>')
-        +'</td><td><button class="btn-secondary" data-act="codigo-familia" data-id="'+esc(e.id)+'">🔑 Código</button></td></tr>';
+        +'</td><td>'+(fs.length?'<button class="btn-secondary" data-act="familia-chat" data-id="'+esc(e.id)+'">💬 Chat</button> ':'')+'<button class="btn-secondary" data-act="codigo-familia" data-id="'+esc(e.id)+'">🔑 Código</button></td></tr>';
     });
     h+='</tbody></table></div>';
   });
@@ -3922,7 +4012,10 @@ function vPadres(){
           }
         }
       }
-      MSG.chats=lista;
+      // Chats con familias: la base solo devuelve los que me corresponden
+      r=await db.from('chats').select('*').eq('tipo','zona').like('zona','fam_%').order('nombre');
+      if(r.error) throw r.error;
+      MSG.chats=lista.concat(r.data||[]);
     }
 
     async function cargarMensajes(){
@@ -4320,6 +4413,11 @@ if(zs.length){
     h+='<button class="msg-item'+(activo?' active':'')+'" data-act="msg-zona" data-id="'+esc(z.id)+'"><span>'+z.icono+' '+esc(z.nombre)+'</span></button>';
   });
 }
+      var familias=MSG.chats.filter(function(c){return String(c.zona||'').indexOf('fam_')===0;});
+      if(familias.length){
+        h+='<div class="msg-grupo">FAMILIAS</div>';
+        familias.forEach(function(c){ h+=itemChat(c,'👨‍👩‍👧 '+nombreChat(c)); });
+      }
       var directos=MSG.chats.filter(function(c){return c.tipo==='directo';});
       if(directos.length){
         h+='<div class="msg-grupo">DIRECTOS</div>';
@@ -4730,6 +4828,14 @@ if(act==='codigo-familia'){ mostrarCodigoFamilia(id,false); return; }
 if(act==='codigo-familia-nuevo'){
   if(!confirm('Las familias ya vinculadas no se ven afectadas, pero el código anterior dejará de servir para nuevas familias. ¿Generar uno nuevo?')) return;
   mostrarCodigoFamilia(id,true); return;
+}
+if(act==='familia-chat'){
+  db.rpc('abrir_chat_familia',{p_educando:id}).then(function(r){
+    if(r.error){ console.error('abrir_chat_familia:',r.error); toast('No se pudo abrir el chat',true); return; }
+    MSG.zonaEstado=null; MSG.chatId=r.data; MSG.mensajes=[];
+    return abrirMensajes().then(function(){ if(MSG.chatId===r.data) suscribirChat(r.data); });
+  });
+  return;
 }
 if(act==='familia-quitar'){
   if(!confirm('Esta familia dejará de ver los datos del educando y su código actual dejará de servir. ¿Desvincular?')) return;

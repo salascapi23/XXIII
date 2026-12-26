@@ -6,6 +6,10 @@
 --   1. fichas_hijos(): la ficha y las misiones de los hijos de quien pregunta.
 --   2. desvincular_familia(): para que Jefatura pueda quitar un vínculo.
 --   3. Una regla: las familias dejan de ver la lista de cuentas del grupo.
+--   4. Un chat privado por educando: su familia, los responsables de su rama, Relaciones y Jefatura.
+--
+-- Orden: aplicar antes permisos_por_rol.sql. Sin él, quien está en Relaciones o en una rama
+-- solo por su nombre (sin cuenta vinculada) no podría entrar en estos chats.
 --
 -- Va en una transacción: si algo falla, no se aplica nada.
 
@@ -53,8 +57,71 @@ create policy familias_solo_su_perfil on public.usuarios_perfiles as restrictive
   for select to authenticated
   using (id = auth.uid() or not public.es_padre_activo());
 
+-- 4) Chat de familia. Es un chat de tipo 'zona' con zona 'fam_<id del educando>'.
+create function public.puede_chat_familia(p_zona text) returns boolean
+language sql stable security definer set search_path = 'public' as $$
+  select exists (
+    select 1 from public.educandos e
+    where p_zona = 'fam_' || e.id and e.grupo_id = public.mi_grupo()
+      and (
+        public.es_jefatura()
+        or (public.es_kraal() and (
+              public.mi_rama() = e.rama
+              or public.tiene_cargo('coord_' || e.rama)
+              or public.tiene_cargo('relaciones')
+              or exists (select 1 from public.espacio_miembros m
+                         where m.usuario_id = auth.uid() and m.grupo_id = e.grupo_id
+                           and m.zona in ('coord_' || e.rama, 'relaciones'))))
+        or (public.es_padre_activo() and exists (
+              select 1 from public.familias_educandos f
+              where f.usuario_id = auth.uid() and f.educando_id = e.id))
+      ))
+$$;
+
+create function public.abrir_chat_familia(p_educando text) returns uuid
+language plpgsql security definer set search_path = 'public' as $$
+declare v_zona text := 'fam_' || p_educando; v_chat uuid;
+begin
+  if not public.puede_chat_familia(v_zona) then raise exception 'No perteneces a este chat'; end if;
+  insert into public.chats (tipo, zona, grupo_id, nombre)
+  select 'zona', v_zona, e.grupo_id, left('Familia de ' || e.nombre, 80)
+  from public.educandos e where e.id = p_educando
+  on conflict (zona) where zona is not null do nothing;
+  select id into v_chat from public.chats where zona = v_zona and grupo_id = public.mi_grupo();
+  return v_chat;
+end $$;
+
+-- Las familias no ven la lista de cuentas: esto les da solo los nombres de quienes han escrito
+create function public.nombres_chat_familia(p_chat uuid) returns table (id uuid, nombre text)
+language sql stable security definer set search_path = 'public' as $$
+  select distinct u.id, u.nombre_pedagogico
+  from public.chats c
+  join public.mensajes m on m.chat_id = c.id
+  join public.usuarios_perfiles u on u.id = m.emisor_id
+  where c.id = p_chat and c.zona like 'fam\_%' and public.puede_chat_familia(c.zona)
+$$;
+
+create policy chat_familia_ver on public.chats for select to authenticated
+  using (zona like 'fam\_%' and public.puede_chat_familia(zona));
+create policy chat_familia_leer on public.mensajes for select to authenticated
+  using (exists (select 1 from public.chats c
+                 where c.id = mensajes.chat_id and c.zona like 'fam\_%' and public.puede_chat_familia(c.zona)));
+create policy chat_familia_escribir on public.mensajes for insert to authenticated
+  with check (emisor_id = auth.uid() and exists (
+    select 1 from public.chats c
+    where c.id = mensajes.chat_id and c.zona like 'fam\_%' and public.puede_chat_familia(c.zona)));
+
+revoke all on function public.puede_chat_familia(text), public.abrir_chat_familia(text),
+  public.nombres_chat_familia(uuid) from public, anon;
+grant execute on function public.puede_chat_familia(text), public.abrir_chat_familia(text),
+  public.nombres_chat_familia(uuid) to authenticated;
+
 commit;
 
--- Para deshacerlo:
+-- Para deshacerlo (los mensajes ya escritos se conservan):
+--   drop policy chat_familia_ver on public.chats;
+--   drop policy chat_familia_leer on public.mensajes;
+--   drop policy chat_familia_escribir on public.mensajes;
+--   drop function public.abrir_chat_familia(text), public.nombres_chat_familia(uuid), public.puede_chat_familia(text);
 --   drop policy familias_solo_su_perfil on public.usuarios_perfiles;
 --   drop function public.fichas_hijos(), public.desvincular_familia(uuid, text);
