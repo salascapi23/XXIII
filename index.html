@@ -889,6 +889,19 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     </div>
   </div>
 
+    <!-- Segundo paso de Jefatura: enlazar el móvil, escribir su código o usar el de rescate -->
+    <div id="paso2-screen" style="display:none; position:fixed; inset:0; background:var(--azul-900); z-index:10000; align-items:center; justify-content:center; padding:20px; overflow-y:auto;">
+    <form id="form-paso2" style="background:white; padding:32px; border-radius:16px; max-width:440px; width:100%; margin:auto; box-shadow:0 10px 25px rgba(0,0,0,0.5);">
+      <h2 id="paso2-titulo" style="font-family:var(--font-display); color:var(--azul-800); margin:0 0 10px 0;"></h2>
+      <div id="paso2-texto" style="color:var(--gris-700); font-size:14px; margin-bottom:16px;"></div>
+      <div class="field" id="paso2-campo"><label for="paso2-codigo" id="paso2-etiqueta"></label><input type="text" id="paso2-codigo" autocomplete="one-time-code"></div>
+      <button type="submit" id="paso2-seguir" class="btn-primary" style="width:100%; padding:12px; font-size:16px;"></button>
+      <button type="button" id="paso2-otro" class="btn-secondary" style="width:100%; margin-top:10px; padding:12px;"></button>
+      <button type="button" id="paso2-salir" class="btn-secondary" style="width:100%; margin-top:10px; padding:12px;">Salir</button>
+      <p id="paso2-msg" role="status" style="margin:15px 0 0; font-size:13px; font-weight:bold; color:var(--rojo);"></p>
+    </form>
+  </div>
+
     <div id="pendiente-screen" style="display:none; position:fixed; inset:0; background:var(--azul-900); z-index:10000; align-items:center; justify-content:center; padding:20px;">
     <div style="background:white; padding:40px; border-radius:16px; max-width:420px; width:100%; text-align:center; box-shadow:0 10px 25px rgba(0,0,0,0.5);">
       <div style="font-size:48px; margin-bottom:15px;">⏳</div>
@@ -1038,6 +1051,133 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     authMsg.textContent = texto;
   }
 
+  // ==========================================
+  // SEGUNDO PASO DE JEFATURA: el código que cambia cada 30 segundos en su móvil.
+  // La base no le deja ver ni cambiar nada hasta que lo escribe en esta sesión.
+  // ==========================================
+  let paso2 = null; // { modo, factor, alTerminar }: el último, solo si se abre desde el menú
+  const paso2El = id => document.getElementById('paso2-' + id);
+  async function pintarPaso2(modo, alTerminar) {
+    // «alta» enlaza el primer móvil; «otro», uno más desde el menú; «perdido» pide el código de rescate
+    paso2 = { modo: modo, factor: null, alTerminar: alTerminar };
+    const T = {
+      alta: ['Enlaza tu móvil', 'Código de 6 cifras', 'Enlazar y seguir', ''],
+      otro: ['Enlaza otro móvil', 'Código de 6 cifras', 'Enlazar', ''],
+      codigo: ['Código del móvil', 'Código de 6 cifras de tu app', 'Entrar', 'He perdido el móvil'],
+      perdido: ['Código de rescate', 'Código de rescate', 'Quitar el móvil perdido', 'Volver'],
+      rescate: ['Guarda tu código de rescate', '', 'Ya lo he guardado', '']
+    }[modo];
+    const texto = paso2El('texto'), campo = paso2El('codigo');
+    loginScreen.style.display = 'none';
+    paso2El('titulo').textContent = T[0];
+    paso2El('etiqueta').textContent = T[1];
+    paso2El('seguir').textContent = T[2];
+    paso2El('seguir').disabled = false;
+    paso2El('otro').textContent = T[3];
+    paso2El('otro').style.display = T[3] ? '' : 'none';
+    paso2El('salir').textContent = modo === 'otro' ? 'Cancelar' : 'Salir';
+    paso2El('salir').style.display = modo === 'rescate' ? 'none' : '';
+    paso2El('campo').style.display = T[1] ? '' : 'none';
+    paso2El('msg').textContent = '';
+    campo.value = '';
+    campo.required = !!T[1];
+    campo.inputMode = modo === 'perdido' ? 'text' : 'numeric';
+    texto.textContent = modo === 'codigo' ? 'Abre en el móvil la app de códigos y escribe el de ScoutPath.'
+      : modo === 'perdido' ? 'Escribe el código que guardaste al enlazar el móvil. Después enlazarás el nuevo. Si no lo tienes, otra persona de Jefatura puede quitar tu móvil desde su menú.' : 'Preparando…';
+    paso2El('screen').style.display = 'flex';
+    if (modo === 'alta' || modo === 'otro') await prepararMovil(texto);
+    if (modo === 'rescate') await prepararRescate(texto);
+  }
+  async function prepararMovil(texto) {
+    paso2El('seguir').disabled = true;
+    try {
+      // Un intento anterior sin terminar no debe estorbar
+      const lista = await db.auth.mfa.listFactors();
+      if (lista.error) throw lista.error;
+      for (const f of lista.data.all) if (f.status !== 'verified') await db.auth.mfa.unenroll({ factorId: f.id });
+      const { data, error } = await db.auth.mfa.enroll({ factorType: 'totp', issuer: 'ScoutPath', friendlyName: 'Móvil ' + new Date().toISOString() });
+      if (error) throw error;
+      paso2.factor = data.id;
+      texto.innerHTML = '<ol style="margin:0 0 12px; padding-left:20px;"><li>Instala en el móvil una app de códigos, como Google Authenticator o Microsoft Authenticator.</li>'
+        + '<li>Escanea este dibujo con ella.</li><li>Escribe aquí el código que te enseña.</li></ol>'
+        + '<img id="paso2-qr" alt="Código QR para enlazar el móvil" width="180" height="180" style="display:block; margin:0 auto 10px; background:#fff;">'
+        + '<p style="margin:0; font-size:12px; text-align:center;">¿Estás en el propio móvil? <a id="paso2-enlace">Ábrelo en tu app</a> o copia esta clave:<br><code id="paso2-clave" style="word-break:break-all;"></code></p>';
+      const svg = data.totp.qr_code;
+      paso2El('qr').src = 'data:image/svg+xml,' + encodeURIComponent(svg.slice(svg.indexOf('<')));
+      paso2El('enlace').href = data.totp.uri;
+      paso2El('clave').textContent = data.totp.secret;
+      paso2El('seguir').disabled = false;
+    } catch (err) {
+      texto.textContent = '';
+      paso2El('msg').textContent = 'No se ha podido preparar. Recarga la página. ' + err.message;
+    }
+  }
+  async function prepararRescate(texto) {
+    const r = await db.rpc('crear_codigo_rescate');
+    if (r.error) {
+      texto.textContent = '';
+      paso2El('msg').textContent = 'No se ha podido crear el código. Recarga la página. ' + r.error.message;
+      paso2El('seguir').disabled = true;
+      return;
+    }
+    texto.innerHTML = '<p style="margin:0 0 12px;">Si pierdes el móvil, solo podrás entrar con este código. Apúntalo en papel y guárdalo lejos del móvil. <b>No se vuelve a enseñar</b> y sirve una vez.</p>'
+      + '<div id="paso2-rescate" style="font-family:ui-monospace,Consolas,monospace; font-size:20px; font-weight:800; text-align:center; padding:14px; background:var(--gris-100); border-radius:12px;"></div>';
+    paso2El('rescate').textContent = r.data;
+  }
+  function cerrarPaso2() {
+    // El dibujo y los códigos no se quedan en la página
+    paso2 = null;
+    paso2El('texto').textContent = '';
+    paso2El('screen').style.display = 'none';
+  }
+  // Puede haber dos móviles enlazados: vale el código de cualquiera
+  async function comprobarCodigo(codigo) {
+    let ids = [paso2.factor];
+    if (!paso2.factor) {
+      const lista = await db.auth.mfa.listFactors();
+      if (lista.error) return lista.error;
+      ids = lista.data.totp.map(f => f.id);
+    }
+    let fallo = new Error('No hay ningún móvil enlazado');
+    for (const id of ids) {
+      const { error } = await db.auth.mfa.challengeAndVerify({ factorId: id, code: codigo });
+      if (!error) return null;
+      fallo = error;
+    }
+    return fallo;
+  }
+  document.getElementById('form-paso2').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const modo = paso2.modo, codigo = paso2El('codigo').value.replace(/\s/g, ''), btn = paso2El('seguir');
+    btn.disabled = true;
+    paso2El('msg').textContent = '';
+    let fallo = '';
+    try {
+      if (modo === 'perdido') {
+        const r = await db.rpc('usar_codigo_rescate', { p_codigo: codigo });
+        if (r.error) throw r.error;
+        if (r.data !== 'ok') fallo = r.data === 'bloqueado' ? 'Demasiados intentos. Espera 15 minutos' : 'Ese código de rescate no es correcto';
+      } else if (modo === 'rescate') {
+        const r = await db.rpc('guardar_codigo_rescate');
+        if (r.error) throw r.error;
+      } else {
+        const error = await comprobarCodigo(codigo);
+        if (error) fallo = error.code === 'mfa_verification_failed' ? 'Ese código no es correcto. Espera al siguiente y comprueba que la hora del móvil está en automático' : 'Error: ' + error.message;
+      }
+    } catch (err) { fallo = 'Error: ' + err.message; }
+    btn.disabled = false;
+    if (fallo) { paso2El('msg').textContent = fallo; return; }
+    const seguir = paso2.alTerminar || checkUser;
+    cerrarPaso2();
+    await seguir();
+  });
+  paso2El('otro').addEventListener('click', () => pintarPaso2(paso2.modo === 'codigo' ? 'perdido' : 'codigo'));
+  paso2El('salir').addEventListener('click', () => {
+    const dentro = paso2 && paso2.modo === 'otro';
+    cerrarPaso2();
+    if (!dentro) db.auth.signOut({ scope: 'local' });
+  });
+
        async function checkUser() {
     if (window.appIniciada) return;
     const pend = document.getElementById('pendiente-screen');
@@ -1058,9 +1198,22 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       pend.style.display = 'flex';
       if (!window.pollPend) { window.pollPend = setInterval(checkUser, 15000); }
     } else {
+      if (r.data.rol === 'jefatura') {
+        const p2 = await db.rpc('segundo_paso');
+        // PGRST202: la base aún no tiene esta parte
+        if (p2.error && p2.error.code !== 'PGRST202') { loginScreen.style.display = 'flex'; mostrarMsg('Error: ' + p2.error.message, true); return; }
+        if (p2.data && p2.data !== 'nada') {
+          pend.style.display = 'none';
+          // Supabase repite SIGNED_IN al volver a la pestaña: no se cambia el dibujo a medio enlazar
+          if (!paso2) await pintarPaso2(p2.data);
+          return;
+        }
+      }
+      document.getElementById('paso2-screen').style.display = 'none';
       if (window.pollPend) { clearInterval(window.pollPend); window.pollPend = null; }
       loginScreen.style.display = 'none';
       pend.style.display = 'none';
+      if (window.appIniciada) return; // otra llamada ha llegado antes
       window.appIniciada = true;
       if (r.data.rol === 'padre' || r.data.rol === 'educando') borrarCopiaAntigua(); // sus pantallas no la usan
       if (r.data.rol === 'padre') {
@@ -1644,6 +1797,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       setTimeout(checkUser, 0); // fuera del callback, como recomienda Supabase
     } else if (event === 'SIGNED_OUT') {
       document.getElementById('pendiente-screen').style.display = 'none';
+      cerrarPaso2();
       loginScreen.style.display = 'flex';
       document.getElementById('root').innerHTML = '';
       if (window.appIniciada) {
@@ -3612,11 +3766,19 @@ document.addEventListener('click',function(ev){
       +CURSOS.map(function(c){ return '<option'+(c===S.curso?' selected':'')+'>'+esc(c)+'</option>'; }).join('')
       +'</select></div>'
       +(esJefaturaReal()?'<button class="hoja-item" data-act="invitar"><span class="icon">🤝</span>Dar de alta con un QR</button>':'')
+      +(esJefaturaReal()?'<button class="hoja-item" data-act="paso2-menu"><span class="icon">📱</span>Código del móvil</button>':'')
       +'<button class="hoja-item" data-act="cerrar-sesion"><span class="icon">🚪</span>Cerrar sesión</button>'
       +'<div class="modal-actions"><button type="button" class="btn-secondary" data-act="cerrar">Cerrar</button></div></div></div>';
     return;
   }
   if(act==='invitar'){ abrirInvitacion(); return; }
+  if(act==='paso2-menu'){ abrirPaso2(); return; }
+  if(act==='paso2-otro'){ cerrarModal(); pintarPaso2('otro',function(){ toast('Móvil enlazado'); }); return; }
+  if(act==='paso2-rescate'){
+    if(confirm('El código de rescate que tienes apuntado dejará de valer. ¿Crear otro?')){ cerrarModal(); pintarPaso2('rescate',function(){ toast('Código guardado'); }); }
+    return;
+  }
+  if(act==='paso2-quitar'){ quitarMovil(el.getAttribute('data-id')); return; }
   if(act==='cerrar-sesion'){
     if(haySinGuardar() && !confirm('Hay cambios que no se han podido guardar en la nube. Si sales, se pierden. ¿Salir igualmente?')) return;
     cerrarModal(); db.auth.signOut();
@@ -3664,6 +3826,24 @@ async function vigilarInvitacion(caja,antes,fin){
     await cargarSolicitudes();
     if(caja.isConnected && SOL.lista.some(function(s){ return antes.indexOf(s.id)<0; })){ abrirSolicitudes(); return; }
   }
+}
+
+async function abrirPaso2(){
+  var r=await db.from('usuarios_perfiles').select('id,nombre_pedagogico').eq('rol','jefatura').eq('estado','activo');
+  if(r.error){ toast('Error: '+r.error.message,true); return; }
+  var otras=r.data.filter(function(u){ return !MSG.yo || u.id!==MSG.yo.id; });
+  modalRoot.innerHTML='<div class="modal-backdrop"><div class="modal"><h2 class="modal-title">📱 Código del móvil</h2>'
+    +'<button class="hoja-item" data-act="paso2-otro"><span class="icon">➕</span>Enlazar otro móvil</button>'
+    +'<button class="hoja-item" data-act="paso2-rescate"><span class="icon">🛟</span>Crear otro código de rescate</button>'
+    +(otras.length?'<p style="font-size:13px;margin:12px 0 4px;">Si otra persona de Jefatura pierde su móvil, quítaselo aquí. Compruébalo antes con ella en persona. Enlazará el nuevo al entrar.</p>'
+      +otras.map(function(u){ return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;"><b>'+esc(u.nombre_pedagogico)+'</b><button type="button" class="btn-danger" data-act="paso2-quitar" data-id="'+esc(u.id)+'">Quitar su móvil</button></div>'; }).join(''):'')
+    +'<div class="modal-actions"><button type="button" class="btn-secondary" data-act="cerrar">Cerrar</button></div></div></div>';
+}
+async function quitarMovil(id){
+  if(!confirm('Su móvil dejará de valer y se cerrarán sus sesiones. ¿Seguir?')) return;
+  var r=await db.rpc('quitar_segundo_paso',{p_id:id});
+  if(r.error || r.data!=='ok'){ toast(r.error?'Error: '+r.error.message:'No tienes permiso para hacer esto',true); return; }
+  cerrarModal(); toast('Móvil quitado');
 }
 
 document.addEventListener('change',function(ev){
