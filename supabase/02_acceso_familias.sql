@@ -31,6 +31,8 @@ language sql stable security definer set search_path = 'public' as $$
                   ) order by m.fecha_fin)
            from public.misiones m
            where m.grupo_id = e.grupo_id
+             -- Las propuestas sin enviar no se enseñan (columna «estado», de permisos_ajuste_2.sql; sin ella, todas están enviadas)
+             and coalesce(to_jsonb(m)->>'estado', 'enviada') = 'enviada'
              and ((m.alcance_tipo = 'rama' and m.alcance_id = e.rama)
                or (m.alcance_tipo = 'personal' and m.alcance_id = 'e:' || e.id)
                or (m.alcance_tipo = 'patrulla' and exists (
