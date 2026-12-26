@@ -172,7 +172,7 @@ begin
 end $function$;
 
 drop table public.biblioteca_registro;
-drop function public.bib_eliminar(uuid), public.bib_vaciar(uuid), public.bib_descargar(uuid),
+drop function public.bib_caducados(), public.bib_eliminar(uuid), public.bib_vaciar(uuid), public.bib_descargar(uuid),
   public.bib_objeto_visible(text), public.bib_objeto_borrable(text), public.bib_objeto_subible(text),
   public.bib_registrar_cambio(), public.bib_anotar(public.biblioteca_nodos, text), public.bib_permisos(text),
   public.bib_puede_subir(text), public.bib_puede_ver(text), public.bib_coordina(text), public.bib_espacio_valido(text);

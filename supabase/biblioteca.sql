@@ -364,6 +364,18 @@ begin
   delete from biblioteca_nodos where id = p_id;
 end $$;
 
+-- Lo que lleva más de 30 días en la papelera y esta cuenta puede borrar. La app de coordinación y Jefatura
+-- lo borra al abrirse, porque un archivo solo se puede quitar por la API del almacén, no desde la base.
+create function public.bib_caducados() returns setof uuid
+language sql stable security definer set search_path to 'public' as $$
+  select n.id from biblioteca_nodos n
+  left join biblioteca_nodos p on p.id = n.padre_id
+  where n.grupo_id = mi_grupo() and n.borrado < now() - interval '30 days'
+    and (p.id is null or p.borrado is null or p.borrado >= now() - interval '30 days')
+    and bib_coordina(n.espacio)
+  limit 200
+$$;
+
 -- 6. Quién puede llamar a cada cosa ------------------------------------------------
 revoke all on public.biblioteca_nodos from public, anon, authenticated;
 grant select on public.biblioteca_nodos to authenticated;
@@ -374,12 +386,12 @@ revoke execute on function
 revoke execute on function
   public.bib_coordina(text), public.bib_puede_ver(text), public.bib_puede_subir(text), public.bib_permisos(text),
   public.bib_objeto_visible(text), public.bib_objeto_borrable(text), public.bib_objeto_subible(text),
-  public.bib_descargar(uuid), public.bib_vaciar(uuid), public.bib_eliminar(uuid)
+  public.bib_descargar(uuid), public.bib_vaciar(uuid), public.bib_eliminar(uuid), public.bib_caducados()
   from public, anon;
 grant execute on function
   public.bib_coordina(text), public.bib_puede_ver(text), public.bib_puede_subir(text), public.bib_permisos(text),
   public.bib_objeto_visible(text), public.bib_objeto_borrable(text), public.bib_objeto_subible(text),
-  public.bib_descargar(uuid), public.bib_vaciar(uuid), public.bib_eliminar(uuid)
+  public.bib_descargar(uuid), public.bib_vaciar(uuid), public.bib_eliminar(uuid), public.bib_caducados()
   to authenticated;
 
 commit;

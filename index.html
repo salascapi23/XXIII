@@ -219,6 +219,7 @@ button.bib-nombre{cursor:pointer;} button.bib-nombre:hover b{text-decoration:und
 .bib-miga{font-size:13px; margin:0 0 10px;} .bib-miga button{border:none; background:none; padding:6px 2px; color:var(--azul-700); font:inherit; font-weight:700; cursor:pointer;}
 .bib-aviso{font-size:12.5px; color:var(--gris-700); background:var(--gris-100); border-radius:var(--radius-sm); padding:8px 10px; margin:0 0 10px;}
 .bib-pie{font-size:11.5px; color:var(--gris-700); margin:10px 0 0;}
+.caja-codigo{font-family:ui-monospace,monospace; font-size:18px; font-weight:700; text-align:center; background:var(--gris-100); border-radius:var(--radius-sm); padding:14px; user-select:all; overflow-wrap:anywhere;}
 .bib-reservada{border:2px solid var(--gris-700);}
 .cal-item small{display:block; color:var(--gris-500); font-size:11.5px;}
 
@@ -3640,7 +3641,7 @@ function htmlBiblioteca(esp){
   if(enPap.length||BIB.perm.coordina) ps+=pest('ver-papelera','🗑️ Papelera ('+enPap.length+')',BIB.modo==='papelera');
   if(BIB.perm.coordina) ps+=pest('registro','🧾 Registro',BIB.modo==='registro');
   if(BIB.modo!=='archivos' || ps.split('<button').length>2) h+='<div class="ew-tabs">'+ps+'</div>';
-  if(res) h+='<p class="bib-aviso">Solo la coordinación de este espacio y Jefatura ven lo que hay aquí. Cada descarga queda apuntada en el registro.</p>';
+  if(res) h+='<p class="bib-aviso">Solo la coordinación de este espacio y Jefatura ven lo que hay aquí. Cada descarga queda apuntada en el registro. No subas datos de salud, DNI ni direcciones.</p>';
   else if(esp==='kraal') h+='<p class="bib-aviso">Lo lee todo el Kraal. Solo Jefatura añade y cambia documentos.</p>';
   if(BIB.modo==='registro'){
     if(!BIB.registro) return h+'<p class="msg-vacio" style="padding:0;">Cargando…</p></div>';
@@ -3651,6 +3652,7 @@ function htmlBiblioteca(esp){
   if(BIB.modo==='papelera'){
     // Solo la raíz de cada borrado: restaurar o borrar una carpeta arrastra lo que tenía dentro
     var tops=enPap.filter(function(n){ var p=n.padre_id&&bibNodo(n.padre_id); return !p||!p.borrado; }).sort(function(a,b){ return a.borrado<b.borrado?1:-1; });
+    h+='<p class="bib-aviso">Lo que lleva 30 días aquí se borra para siempre.</p>';
     return h+(tops.length?tops.map(bibFila).join(''):'<p class="msg-vacio" style="padding:0;">La papelera está vacía.</p>')+'</div>';
   }
   var miga=[], x=BIB.carpeta&&bibNodo(BIB.carpeta); while(x){ miga.unshift(x); x=x.padre_id&&bibNodo(x.padre_id); }
@@ -3666,6 +3668,7 @@ function vBiblioteca(){
   if(BIB.resumen===null){ BIB.resumen={}; bibCargarResumen(); }
   var h='<h1 class="page-title">Biblioteca</h1><p class="page-subtitle">Los documentos del grupo y de tus espacios.</p><div class="ew" data-rama="kraal">'+htmlBiblioteca('kraal')+'</div>';
   var es=Object.keys(BIB.resumen||{}).filter(function(e){ return e!=='kraal' && !(e.indexOf('res__')===0 && BIB.resumen[e.slice(5)]); }).sort(function(a,b){ return bibNombreEspacio(a).localeCompare(bibNombreEspacio(b),'es'); });
+  h+=htmlCaja();
   h+='<div class="card"><div class="card-header"><h2 class="card-title">🗂️ Espacios con documentos</h2></div>';
   if(BIB.resumen===false) return h+'<p class="msg-vacio" style="padding:0;">No se ha podido cargar la lista.</p></div>';
   if(!es.length) return h+'<p class="msg-vacio" style="padding:0;">Ningún espacio tuyo tiene documentos todavía. Se suben desde la pestaña Biblioteca de cada espacio.</p></div>';
@@ -3677,18 +3680,40 @@ function vBibliotecaSuelta(){ // espacio que ya no existe en la app: solo le que
 }
 var bibSuelta='';
 
+// Dice por qué no se admite un archivo, o nada si está bien
+async function bibRevisar(f){
+  var ext=bibExt(f.name), t=BIB_TIPOS[ext];
+  if(!t) return 'tipo de archivo no admitido';
+  if(!f.size) return 'está vacío';
+  if(f.size>BIB_MAX) return 'supera los 10 MB';
+  try{
+    var firma=Array.from(new Uint8Array(await f.slice(0,4).arrayBuffer())).map(function(b){ return ('0'+b.toString(16)).slice(-2); }).join('');
+    return firma.indexOf(t[1])===0?'':'el contenido no es un .'+ext;
+  }catch(e){ return 'no se pudo leer'; }
+}
+function bibRecortar(n){ var e=bibExt(n); return n.length>80?n.slice(0,79-e.length)+'.'+e:n; }
+function bibFallos(fallos){ modalRoot.innerHTML='<div class="modal-backdrop"><div class="modal"><h2 class="modal-title">No se han guardado</h2><ul>'+fallos.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul><div class="modal-actions"><button type="button" class="btn-primary" data-act="cerrar">Entendido</button></div></div></div>'; }
+function bibElegir(hacer){
+  var inp=document.createElement('input'); inp.type='file'; inp.multiple=true; inp.accept=Object.keys(BIB_TIPOS).map(function(x){return '.'+x;}).join(',');
+  inp.style.display='none';
+  inp.addEventListener('change',function(){ var l=Array.from(inp.files); inp.remove(); if(l.length) hacer(l); });
+  inp.addEventListener('cancel',function(){ inp.remove(); });
+  document.body.appendChild(inp); inp.click();
+}
+function bibGuardarEnDispositivo(blob,nombre){
+  var u=URL.createObjectURL(blob), l=document.createElement('a');
+  l.href=u; l.download=nombre; document.body.appendChild(l); l.click(); l.remove();
+  setTimeout(function(){ URL.revokeObjectURL(u); },60000);
+}
 async function bibSubir(archivos){
   var esp=BIB.esp, carpeta=BIB.carpeta, bien=0, fallos=[];
   for(var i=0;i<archivos.length;i++){
-    var f=archivos[i], ext=bibExt(f.name), t=BIB_TIPOS[ext];
+    var f=archivos[i], t=BIB_TIPOS[bibExt(f.name)];
     BIB.subiendo='Subiendo '+(i+1)+' de '+archivos.length+'…'; render();
-    if(!t){ fallos.push(f.name+': tipo de archivo no admitido'); continue; }
-    if(!f.size){ fallos.push(f.name+': está vacío'); continue; }
-    if(f.size>BIB_MAX){ fallos.push(f.name+': supera los 10 MB'); continue; }
+    var mal=await bibRevisar(f);
+    if(mal){ fallos.push(f.name+': '+mal); continue; }
     try{
-      var firma=Array.from(new Uint8Array(await f.slice(0,4).arrayBuffer())).map(function(b){ return ('0'+b.toString(16)).slice(-2); }).join('');
-      if(firma.indexOf(t[1])!==0){ fallos.push(f.name+': el contenido no es un .'+ext); continue; }
-      var id=crypto.randomUUID(), nombre=f.name.length>80?f.name.slice(0,79-ext.length)+'.'+ext:f.name;
+      var id=crypto.randomUUID(), nombre=bibRecortar(f.name);
       var r=await db.rpc('bib_registrar_archivo',{p_id:id,p_espacio:esp,p_padre:carpeta,p_nombre:nombre,p_mime:t[0],p_tamano:f.size});
       if(r.error) throw r.error;
       var s=await db.storage.from('biblioteca').upload(r.data,new Blob([f],{type:t[0]}),{contentType:t[0],upsert:false});
@@ -3698,7 +3723,7 @@ async function bibSubir(archivos){
   }
   BIB.subiendo='';
   if(bien) toast(bien===1?'Archivo subido':bien+' archivos subidos');
-  if(fallos.length) modalRoot.innerHTML='<div class="modal-backdrop"><div class="modal"><h2 class="modal-title">No se han subido</h2><ul>'+fallos.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul><div class="modal-actions"><button type="button" class="btn-primary" data-act="cerrar">Entendido</button></div></div></div>';
+  if(fallos.length) bibFallos(fallos);
   await bibRefrescar(esp);
 }
 // Vuelve a leer el espacio, salvo que mientras tanto se haya abierto otro
@@ -3709,17 +3734,26 @@ async function bibDescargar(n){
   if(r.error){ bibError(r.error,'No se pudo descargar'); return; }
   var a=await db.storage.from('biblioteca').download(r.data);
   if(a.error){ bibError(a.error,'No se pudo descargar'); return; }
-  var u=URL.createObjectURL(a.data), l=document.createElement('a');
-  l.href=u; l.download=n.nombre; document.body.appendChild(l); l.click(); l.remove();
-  setTimeout(function(){ URL.revokeObjectURL(u); },60000);
+  bibGuardarEnDispositivo(a.data,n.nombre);
+}
+async function bibBorrarDelTodo(id){
+  var r=await db.rpc('bib_vaciar',{p_id:id}); if(r.error) throw r.error;
+  for(var i=0;i<r.data.length;i+=100){ var d=await db.storage.from('biblioteca').remove(r.data.slice(i,i+100)); if(d.error) throw d.error; }
+  var f=await db.rpc('bib_eliminar',{p_id:id}); if(f.error) throw f.error;
+}
+// La base solo devuelve lo que lleva más de 30 días en la papelera y esta cuenta puede borrar
+async function bibPurgar(){
+  var r=await db.rpc('bib_caducados');
+  if(r.error){ console.error('Biblioteca:',r.error); return; }
+  for(var i=0;i<(r.data||[]).length;i++){
+    try{ await bibBorrarDelTodo(r.data[i]); }catch(e){ console.error('Biblioteca:',e); } // se reintenta al volver a abrir
+  }
 }
 async function bibEliminar(n){
   var esp=BIB.esp;
   if(!confirm('¿Borrar «'+n.nombre+'» para siempre? No se podrá recuperar.')) return;
   try{
-    var r=await db.rpc('bib_vaciar',{p_id:n.id}); if(r.error) throw r.error;
-    for(var i=0;i<r.data.length;i+=100){ var d=await db.storage.from('biblioteca').remove(r.data.slice(i,i+100)); if(d.error) throw d.error; }
-    var f=await db.rpc('bib_eliminar',{p_id:n.id}); if(f.error) throw f.error;
+    await bibBorrarDelTodo(n.id);
     toast('Borrado para siempre');
   }catch(e){ bibError(e,'No se pudo borrar del todo'); }
   await bibRefrescar(esp);
@@ -3745,13 +3779,7 @@ document.addEventListener('click',function(ev){
   if(act==='ver-papelera'){ BIB.modo='papelera'; render(); return; }
   if(act==='registro'){ bibCargarRegistro(); return; }
   if(act==='abrir'){ BIB.carpeta=id||null; render(); return; }
-  if(act==='subir'){
-    var inp=document.createElement('input'); inp.type='file'; inp.multiple=true; inp.accept=Object.keys(BIB_TIPOS).map(function(x){return '.'+x;}).join(',');
-    inp.id='bib-input'; inp.style.display='none';
-    inp.addEventListener('change',function(){ var l=Array.from(inp.files); inp.remove(); if(l.length) bibSubir(l); });
-    inp.addEventListener('cancel',function(){ inp.remove(); });
-    document.body.appendChild(inp); inp.click(); return;
-  }
+  if(act==='subir'){ bibElegir(bibSubir); return; }
   if(act==='carpeta'){ abrirModal('Nueva carpeta','<div class="field"><label>Nombre</label><input name="nombre" maxlength="80" required></div>','bib-carpeta'); return; }
   if(!n) return;
   if(act==='descargar'){ render(); bibDescargar(n); return; }
@@ -3787,6 +3815,188 @@ document.addEventListener('submit',function(ev){
   if(t==='bib-carpeta') bibHacer('bib_crear_carpeta',{p_espacio:BIB.esp,p_padre:BIB.carpeta,p_nombre:nombre},'Carpeta creada');
   else if(t==='bib-renombrar') bibHacer('bib_renombrar',{p_id:d.get('id'),p_nombre:nombre},'Nombre cambiado');
   else bibHacer('bib_mover',{p_id:d.get('id'),p_destino:d.get('destino')||null},'Movido');
+},true);
+/* ===== MÓDULO: CAJA FUERTE PERSONAL =====
+   Todo se cifra aquí, antes de subirlo. La contraseña y el código de recuperación nunca salen del dispositivo;
+   la clave abierta vive solo en memoria y se olvida al bloquear. */
+var CAJA={estado:'',fila:null,clave:null,docs:[],ocupado:'',reloj:null};
+var CAJA_VUELTAS=600000, CAJA_ESPERA=5*60*1000;
+function cajaB64(b){ var s=''; new Uint8Array(b).forEach(function(x){ s+=String.fromCharCode(x); }); return btoa(s); }
+function cajaBytes(t){ return Uint8Array.from(atob(t),function(c){ return c.charCodeAt(0); }); }
+function cajaAzar(n){ return crypto.getRandomValues(new Uint8Array(n)); }
+async function cajaCifrar(clave,datos,etiqueta){
+  var iv=cajaAzar(12), c=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv,additionalData:new TextEncoder().encode(etiqueta)},clave,datos);
+  var r=new Uint8Array(12+c.byteLength); r.set(iv); r.set(new Uint8Array(c),12); return r;
+}
+function cajaDescifrar(clave,datos,etiqueta){
+  return crypto.subtle.decrypt({name:'AES-GCM',iv:datos.slice(0,12),additionalData:new TextEncoder().encode(etiqueta)},clave,datos.slice(12));
+}
+async function cajaDerivar(secreto,sal,vueltas){
+  var k=await crypto.subtle.importKey('raw',new TextEncoder().encode(secreto.normalize('NFKC')),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:sal,iterations:vueltas},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+// Envuelve la clave de la caja con un secreto (contraseña o código)
+async function cajaEnvolver(bruta,secreto,vueltas,etiqueta){
+  var sal=cajaAzar(16), k=await cajaDerivar(secreto,sal,vueltas);
+  return {sal:cajaB64(sal),clave:cajaB64(await cajaCifrar(k,bruta,etiqueta))};
+}
+// Devuelve la clave de la caja, o null si el secreto no es el correcto
+async function cajaDesenvolver(secreto,conCodigo){
+  var f=CAJA.fila, k=await cajaDerivar(secreto,cajaBytes(conCodigo?f.rec_sal:f.sal),f.vueltas);
+  try{ return new Uint8Array(await cajaDescifrar(k,cajaBytes(conCodigo?f.rec_clave:f.clave),(conCodigo?'codigo:':'clave:')+f.usuario_id)); }
+  catch(e){ return null; }
+}
+function cajaImportar(bruta){ return crypto.subtle.importKey('raw',bruta,'AES-GCM',false,['encrypt','decrypt']); }
+function cajaNuevoCodigo(){
+  var L='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 letras sin las que se confunden: 5 bits cada una
+  return Array.from(cajaAzar(32)).map(function(b,i){ return (i&&i%4===0?'-':'')+L[b&31]; }).join('');
+}
+function cajaLimpiarCodigo(t){ return t.toUpperCase().replace(/[^A-Z0-9]/g,''); }
+
+async function cajaCargar(){
+  CAJA.estado='cargando';
+  try{
+    var r=await db.from('cajas').select('usuario_id,sal,clave,rec_sal,rec_clave,vueltas').maybeSingle();
+    if(r.error) throw r.error;
+    CAJA.fila=r.data; CAJA.estado='ok';
+  }catch(e){ console.error('Caja fuerte:',e); CAJA.estado='error'; }
+  render();
+}
+async function cajaLeerDocs(){
+  var r=await db.from('caja_documentos').select('id,ficha,tamano,creado').order('creado',{ascending:false});
+  if(r.error) throw r.error;
+  var clave=CAJA.clave; if(!clave) return;
+  var docs=await Promise.all((r.data||[]).map(async function(d){
+    var f={nombre:'Documento ilegible',roto:true};
+    try{ f=JSON.parse(new TextDecoder().decode(await cajaDescifrar(clave,cajaBytes(d.ficha),'ficha:'+d.id))); }catch(e){ console.error('Caja fuerte:',e); }
+    return {id:d.id,tamano:d.tamano,creado:d.creado,nombre:f.nombre,mime:f.mime,roto:f.roto};
+  }));
+  if(CAJA.clave===clave) CAJA.docs=docs; // si se bloqueó mientras tanto, no se guarda nada
+}
+function cajaBloquear(){
+  clearTimeout(CAJA.reloj); CAJA.clave=null; CAJA.docs=[];
+  if(modalRoot.querySelector('form[data-tipo^="caja-"]')) cerrarModal();
+}
+function cajaActividad(){
+  if(!CAJA.clave) return;
+  clearTimeout(CAJA.reloj);
+  CAJA.reloj=setTimeout(function(){ if(CAJA.ocupado){ cajaActividad(); return; } cajaBloquear(); toast('Caja fuerte bloqueada por inactividad'); render(); },CAJA_ESPERA);
+}
+['pointerdown','keydown'].forEach(function(t){ document.addEventListener(t,cajaActividad,true); });
+
+function cajaFormulario(titulo,campos,tipo,boton){ abrirModal(titulo,campos,tipo); modalRoot.querySelector('button[type=submit]').textContent=boton; }
+var CAJA_NUEVA='<div class="field"><label>Contraseña nueva (12 caracteres como mínimo)</label><input type="password" name="nueva" minlength="12" maxlength="200" autocomplete="off" required></div><div class="field"><label>Repítela</label><input type="password" name="repetida" autocomplete="off" required></div>';
+function htmlCaja(){
+  if(!CAJA.estado){ CAJA.estado='cargando'; setTimeout(cajaCargar,0); }
+  var h='<div class="card bib bib-reservada"><div class="card-header"><h2 class="card-title">🔐 Mi caja fuerte</h2>'+(CAJA.clave?'<button class="btn-secondary" data-act="caja-bloquear">Bloquear</button>':'')+'</div>';
+  if(CAJA.estado==='cargando') return h+'<p class="msg-vacio" style="padding:0;">Cargando…</p></div>';
+  if(CAJA.estado==='error') return h+'<p class="msg-vacio" style="padding:0 0 12px;">No se ha podido cargar.</p><button class="btn-secondary" data-act="caja-recargar">Reintentar</button></div>';
+  if(!CAJA.fila) return h+'<p class="bib-aviso">Un sitio solo para ti. Los documentos se cifran con tu contraseña antes de subirse: nadie más puede abrirlos, tampoco Jefatura.</p><button class="btn-primary" data-act="caja-crear">Crear mi caja fuerte</button></div>';
+  if(!CAJA.clave) return h+'<p class="bib-aviso">Está cerrada. Solo se abre con tu contraseña personal.</p><div class="bib-botones"><button class="btn-primary" data-act="caja-abrir">Abrir</button><button class="btn-secondary" data-act="caja-olvido">He olvidado la contraseña</button></div></div>';
+  h+='<p class="bib-aviso">Abierta. Se bloquea sola tras 5 minutos sin usar la app.</p>'
+    +'<div class="bib-botones"><button class="btn-primary" data-act="caja-subir"'+(CAJA.ocupado?' disabled':'')+'>'+(CAJA.ocupado?esc(CAJA.ocupado):'⬆️ Guardar documentos')+'</button><button class="btn-secondary" data-act="caja-cambiar">Cambiar contraseña</button></div>';
+  h+=CAJA.docs.length?CAJA.docs.map(function(d){
+    return '<div class="bib-fila"><span class="bib-ico" aria-hidden="true">'+bibIcono({tipo:'archivo',nombre:d.nombre})+'</span><button class="bib-nombre" data-act="caja-descargar" data-id="'+esc(d.id)+'"><b>'+esc(d.nombre)+'</b><small>'+esc(bibTamano(d.tamano)+' · '+bibFecha(d.creado))+'</small></button>'
+      +'<button class="bib-mas" data-act="caja-borrar" data-id="'+esc(d.id)+'" aria-label="Borrar '+esc(d.nombre)+'">🗑️</button></div>'; }).join(''):'<p class="msg-vacio" style="padding:0;">Todavía no hay documentos.</p>';
+  return h+'<p class="bib-pie">Es para tus documentos, no para datos de educandos. Caben 50 de hasta 10 MB: PDF, Word, Excel, PowerPoint, texto e imágenes.</p></div>';
+}
+
+async function cajaSubir(archivos){
+  var clave=CAJA.clave, bien=0, fallos=[];
+  for(var i=0;i<archivos.length;i++){
+    CAJA.ocupado='Cifrando '+(i+1)+' de '+archivos.length+'…'; render();
+    var f=archivos[i], mal=await bibRevisar(f);
+    if(mal){ fallos.push(f.name+': '+mal); continue; }
+    try{
+      var id=crypto.randomUUID(), nombre=bibRecortar(f.name);
+      var ficha=await cajaCifrar(clave,new TextEncoder().encode(JSON.stringify({nombre:nombre,mime:BIB_TIPOS[bibExt(nombre)][0]})),'ficha:'+id);
+      var datos=await cajaCifrar(clave,await f.arrayBuffer(),'archivo:'+id);
+      var r=await db.rpc('caja_registrar',{p_id:id,p_ficha:cajaB64(ficha),p_tamano:f.size}); if(r.error) throw r.error;
+      var s=await db.storage.from('caja-fuerte').upload(r.data,new Blob([datos],{type:'application/octet-stream'}),{contentType:'application/octet-stream',upsert:false});
+      if(s.error){ await db.rpc('caja_quitar',{p_id:id}); throw s.error; }
+      bien++;
+    }catch(e){ console.error('Caja fuerte:',e); fallos.push(f.name+': '+(e.code==='P0001'?e.message:'no se pudo guardar')); }
+  }
+  CAJA.ocupado='';
+  if(bien) toast(bien===1?'Documento guardado':bien+' documentos guardados');
+  if(fallos.length) bibFallos(fallos);
+  try{ await cajaLeerDocs(); }catch(e){ bibError(e,'No se pudo actualizar la lista'); }
+  render();
+}
+async function cajaDescargar(d){
+  var clave=CAJA.clave; toast('Descifrando…');
+  var a=await db.storage.from('caja-fuerte').download(CAJA.fila.usuario_id+'/'+d.id);
+  if(a.error){ bibError(a.error,'No se pudo descargar'); return; }
+  try{ bibGuardarEnDispositivo(new Blob([await cajaDescifrar(clave,new Uint8Array(await a.data.arrayBuffer()),'archivo:'+d.id)],{type:d.mime||'application/octet-stream'}),d.nombre); }
+  catch(e){ bibError(e,'El documento está dañado y no se puede abrir'); }
+}
+async function cajaBorrarDocs(ids){
+  for(var i=0;i<ids.length;i++){
+    var s=await db.storage.from('caja-fuerte').remove([CAJA.fila.usuario_id+'/'+ids[i]]); if(s.error) throw s.error;
+    var r=await db.rpc('caja_quitar',{p_id:ids[i]}); if(r.error) throw r.error;
+  }
+}
+async function cajaDestruir(){
+  try{
+    var r=await db.from('caja_documentos').select('id'); if(r.error) throw r.error;
+    await cajaBorrarDocs((r.data||[]).map(function(d){ return d.id; }));
+    var x=await db.rpc('caja_destruir'); if(x.error) throw x.error;
+    cajaBloquear(); toast('Caja fuerte borrada');
+  }catch(e){ bibError(e,'No se pudo borrar del todo'); }
+  cajaCargar();
+}
+document.addEventListener('click',function(ev){
+  var el=ev.target.closest('[data-act^="caja-"]'); if(!el) return;
+  ev.stopImmediatePropagation();
+  var act=el.getAttribute('data-act').slice(5), d=CAJA.docs.find(function(x){ return x.id===el.getAttribute('data-id'); });
+  if(act==='recargar'){ cajaCargar(); render(); return; }
+  if(act==='bloquear'){ cajaBloquear(); render(); return; }
+  if(act==='crear'){ cajaFormulario('Crear mi caja fuerte','<p class="bib-aviso">Usa una contraseña distinta de la de tu cuenta. Nadie puede verla ni cambiártela.</p>'+CAJA_NUEVA,'caja-crear','Crear'); return; }
+  if(act==='abrir'){ cajaFormulario('Abrir la caja fuerte','<div class="field"><label>Contraseña de la caja</label><input type="password" name="clave" autocomplete="off" required></div>','caja-abrir','Abrir'); return; }
+  if(act==='olvido'){ cajaFormulario('Recuperar la caja fuerte','<div class="field"><label>Código de recuperación</label><input name="codigo" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-…" required></div>'+CAJA_NUEVA+'<p class="bib-pie">¿Tampoco tienes el código? Entonces no se puede abrir. <button type="button" class="btn-secondary" data-act="caja-destruir">Borrarla y empezar de cero</button></p>','caja-olvido','Recuperar'); return; }
+  if(act==='destruir'){ cerrarModal(); if(confirm('Se borrarán para siempre todos los documentos de tu caja fuerte. ¿Continuar?')) cajaDestruir(); return; }
+  if(!CAJA.clave) return;
+  if(act==='cambiar'){ cajaFormulario('Cambiar contraseña','<div class="field"><label>Contraseña actual</label><input type="password" name="clave" autocomplete="off" required></div>'+CAJA_NUEVA,'caja-cambiar','Cambiar'); return; }
+  if(act==='subir'){ bibElegir(cajaSubir); return; }
+  if(!d) return;
+  if(act==='descargar'){ cajaDescargar(d); return; }
+  if(act==='borrar' && confirm('¿Borrar «'+d.nombre+'» para siempre? No hay papelera.')){
+    cajaBorrarDocs([d.id]).then(function(){ toast('Borrado para siempre'); }).catch(function(e){ bibError(e,'No se pudo borrar'); }).then(cajaLeerDocs).catch(function(e){ console.error(e); }).then(render);
+  }
+});
+document.addEventListener('submit',async function(ev){
+  var f=ev.target, t=f.getAttribute&&f.getAttribute('data-tipo')||'';
+  if(t.indexOf('caja-')!==0) return;
+  ev.preventDefault(); ev.stopImmediatePropagation();
+  var b=f.querySelector('button[type=submit]'); if(b.disabled) return;
+  var d=new FormData(f), nueva=d.get('nueva'), txt=b.textContent;
+  if(t!=='caja-abrir' && nueva!==d.get('repetida')){ toast('Las contraseñas no coinciden',true); return; }
+  if(t!=='caja-abrir' && nueva.length<12){ toast('La contraseña necesita 12 caracteres como mínimo',true); return; }
+  b.disabled=true; b.textContent='Un momento…';
+  try{
+    var bruta, codigo='';
+    if(t==='caja-crear'){
+      var yo=(await db.auth.getSession()).data.session.user.id;
+      bruta=cajaAzar(32); codigo=cajaNuevoCodigo();
+      var a=await cajaEnvolver(bruta,nueva,CAJA_VUELTAS,'clave:'+yo), c=await cajaEnvolver(bruta,cajaLimpiarCodigo(codigo),CAJA_VUELTAS,'codigo:'+yo);
+      var r=await db.rpc('caja_crear',{p_sal:a.sal,p_clave:a.clave,p_rec_sal:c.sal,p_rec_clave:c.clave,p_vueltas:CAJA_VUELTAS}); if(r.error) throw r.error;
+      CAJA.fila={usuario_id:yo,sal:a.sal,clave:a.clave,rec_sal:c.sal,rec_clave:c.clave,vueltas:CAJA_VUELTAS};
+    }else{
+      bruta=t==='caja-olvido'?await cajaDesenvolver(cajaLimpiarCodigo(d.get('codigo')),true):await cajaDesenvolver(d.get('clave'),false);
+      if(!bruta){ toast(t==='caja-olvido'?'El código no es correcto':'La contraseña no es correcta',true); return; }
+      if(t!=='caja-abrir'){
+        var n=await cajaEnvolver(bruta,nueva,CAJA.fila.vueltas,'clave:'+CAJA.fila.usuario_id);
+        var u=await db.rpc('caja_cambiar_clave',{p_sal:n.sal,p_clave:n.clave}); if(u.error) throw u.error;
+        CAJA.fila.sal=n.sal; CAJA.fila.clave=n.clave; toast('Contraseña cambiada');
+      }
+    }
+    CAJA.clave=await cajaImportar(bruta); bruta.fill(0);
+    if(f.isConnected) cerrarModal();
+    if(codigo) modalRoot.innerHTML='<div class="modal-backdrop"><div class="modal"><h2 class="modal-title">Apunta tu código de recuperación</h2><p>Es la única forma de entrar si olvidas la contraseña. No se volverá a mostrar. Guárdalo en papel o en un gestor de contraseñas.</p><p class="caja-codigo">'+codigo+'</p><div class="modal-actions"><button type="button" class="btn-primary" data-act="cerrar">Lo he apuntado</button></div></div></div>';
+    cajaActividad(); await cajaLeerDocs();
+  }catch(e){ bibError(e,'No se pudo completar'); }
+  finally{ b.disabled=false; b.textContent=txt; }
+  render();
 },true);
 /* ===== MÓDULO v7: PROGRESOS (rosa de los vientos) ===== */
 var VIENTOS=[
@@ -5936,6 +6146,7 @@ document.addEventListener('pointercancel',soltarNodo);
    limpiarVencidas();
   render();
   cargarSolicitudes();
+  bibPurgar();
   setInterval(cargarSolicitudes,60000);
   setInterval(refrescarEspacios,60000);
   document.addEventListener('visibilitychange',function(){ if(!document.hidden){ cargarSolicitudes(); refrescarEspacios(); } });
