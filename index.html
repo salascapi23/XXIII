@@ -1795,7 +1795,7 @@ function htmlFichasReunion(rid){
     var c=String(a.fecha||'9999').localeCompare(String(b.fecha||'9999'));
     return pasada(a)?-c:c;
   });
-  var h='<h3 class="section-title">Fichas de reunión ('+lista.length+')</h3>';
+  var h='<h3 class="card-title" style="font-size:14px;">Fichas de reunión ('+lista.length+')</h3>';
   if(!lista.length){ return h+'<p class="msg-vacio" style="padding:0;">Todavía no hay reuniones. Crea una nota de tipo «Reunión» en el Corcho.</p>'; }
   lista.forEach(function(n){
     var det=[n.fecha?fechaES(n.fecha):'Sin fecha'];
