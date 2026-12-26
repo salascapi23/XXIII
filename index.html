@@ -869,6 +869,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
 
       
       <div class="field"><label id="reg-codigo-txt" for="reg-codigo">Código del grupo</label><input type="password" id="reg-codigo" required autocomplete="off" placeholder="Te lo da la Jefatura en persona"></div>
+      <div class="field" id="reg-invita-campo"><label for="reg-invita">Código del QR (si lo tienes)</label><input type="text" id="reg-invita" autocomplete="off" placeholder="XXXX-XXXX-XXXX"></div>
 
       <div id="reg-info-familia" style="display:none; background:var(--gris-50); border:1px solid var(--gris-300); border-radius:10px; padding:12px; margin-bottom:15px; font-size:12px; color:var(--gris-700);">
         Jefatura tiene que confirmar tu cuenta. Después verás solo lo de tu hijo o hija y, si tienes más en el grupo, podrás añadirlos con su código.
@@ -877,6 +878,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
         Tu código es solo tuyo: no lo compartas. Tu nombre ya está en tu ficha. Jefatura tiene que confirmar tu cuenta, con el permiso de tu familia.
       </div>
       <div id="reg-info-grupo" style="background:var(--gris-50); border:1px solid var(--gris-300); border-radius:10px; padding:12px; margin-bottom:15px; font-size:12px; color:var(--gris-700);">
+        Si estás con Jefatura, pide que te enseñe el QR de alta y escanéalo con la cámara del móvil. Si no, deja vacío el código del QR.
         Te registras como <b>Miembro</b>. Si tu cargo es Coordinador/a o Jefatura, pide a la Jefatura del grupo que te asigne el rol desde el panel.
       </div>
 
@@ -988,7 +990,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     authMsg.style.display = 'none';
   });
 
-  // Registro: miembro del grupo (código del grupo), educando (su código) o familia (código de su hijo/a)
+  // Registro: miembro del grupo (código del grupo y, en persona, el QR de Jefatura), educando (su código) o familia (código de su hijo/a)
   const regTipo = document.getElementById('reg-tipo');
   function pintarTipoRegistro() {
     const fam = regTipo.value === 'familia', edu = regTipo.value === 'educando';
@@ -1000,12 +1002,26 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     const cod = document.getElementById('reg-codigo');
     cod.type = fam || edu ? 'text' : 'password';
     cod.placeholder = fam || edu ? 'XXXX-XXXX' : 'Te lo da la Jefatura en persona';
+    document.getElementById('reg-invita-campo').style.display = fam || edu ? 'none' : 'block';
     document.getElementById('reg-info-familia').style.display = fam ? 'block' : 'none';
     document.getElementById('reg-info-educando').style.display = edu ? 'block' : 'none';
     document.getElementById('reg-info-grupo').style.display = fam || edu ? 'none' : 'block';
   }
   regTipo.addEventListener('change', pintarTipoRegistro);
   pintarTipoRegistro(); // el navegador puede recordar la opción al recargar
+
+  // El QR abre esta página con #invita=CÓDIGO: se rellena y se quita de la dirección y del historial
+  function leerInvitacion() {
+    const m = /^#invita=([A-Za-z0-9-]+)$/.exec(location.hash);
+    if (!m) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    document.getElementById('tab-register').click();
+    regTipo.value = 'grupo';
+    pintarTipoRegistro();
+    document.getElementById('reg-invita').value = m[1];
+    mostrarMsg('QR leído. Rellena tus datos y el código del grupo antes de 10 minutos', false);
+  }
+  window.addEventListener('hashchange', leerInvitacion);
 
   // Quien ya tiene sesión solo escribe el nombre y el código
   function pedirCuenta(si) {
@@ -1074,7 +1090,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
   });
 
      // ==========================================
-  // REGISTRO: código de grupo + email como identificador (sin verificación)
+  // REGISTRO: código del grupo (con o sin QR) o código de familia + email como identificador (sin verificación)
   // ==========================================
   formRegister.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -1084,6 +1100,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     const nombre = document.getElementById('reg-nombre').value.trim();
     const codigo = document.getElementById('reg-codigo').value.trim();
     const esFam = regTipo.value === 'familia', esEdu = regTipo.value === 'educando';
+    const invita = esFam || esEdu ? '' : document.getElementById('reg-invita').value.trim();
     if ((!nombre && !esEdu) || !codigo) { mostrarMsg(esEdu ? 'Escribe tu código' : 'Rellena tu nombre y el código', true); return; }
     btn.disabled = true;
     mostrarMsg('Enviando solicitud...', false);
@@ -1102,10 +1119,12 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       }
       // 2. Pedir entrar al grupo: el código se comprueba en el servidor
       const r = esEdu ? await db.rpc('unirse_como_educando', { p_codigo: codigo })
+        : invita ? await db.rpc('unirse_con_invitacion', { p_codigo: invita, p_clave: codigo, p_nombre: nombre })
         : await db.rpc(esFam ? 'unirse_como_familia' : 'unirse_con_codigo', { p_codigo: codigo, p_nombre: nombre });
       if (r.error) throw r.error;
       const TEXTOS = {
         codigo_incorrecto: 'Código de grupo incorrecto',
+        invitacion_no_vale: 'Ese QR no vale o ha caducado. Pide otro a Jefatura',
         bloqueado: 'Demasiados intentos. Espera 15 minutos',
         grupo_no_existe: 'El grupo no existe',
         nombre_invalido: 'Escribe un nombre válido (entre 2 y 40 letras)'
@@ -1638,6 +1657,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
   document.getElementById('btn-comprobar').addEventListener('click', () => checkUser());
   document.getElementById('btn-salir-pendiente').addEventListener('click', () => db.auth.signOut());
 
+  leerInvitacion();
   // Arrancamos comprobando si hay sesión
   checkUser().catch(err => {
     document.getElementById('root').innerHTML = '<div style="padding:20px;color:red;">No se ha podido abrir ScoutPath. Recarga la página.</div>';
@@ -3591,15 +3611,60 @@ document.addEventListener('click',function(ev){
       +'<div class="field"><label for="curso-menu">Curso</label><select id="curso-menu">'
       +CURSOS.map(function(c){ return '<option'+(c===S.curso?' selected':'')+'>'+esc(c)+'</option>'; }).join('')
       +'</select></div>'
+      +(esJefaturaReal()?'<button class="hoja-item" data-act="invitar"><span class="icon">🤝</span>Dar de alta con un QR</button>':'')
       +'<button class="hoja-item" data-act="cerrar-sesion"><span class="icon">🚪</span>Cerrar sesión</button>'
       +'<div class="modal-actions"><button type="button" class="btn-secondary" data-act="cerrar">Cerrar</button></div></div></div>';
     return;
   }
+  if(act==='invitar'){ abrirInvitacion(); return; }
   if(act==='cerrar-sesion'){
     if(haySinGuardar() && !confirm('Hay cambios que no se han podido guardar en la nube. Si sales, se pierden. ¿Salir igualmente?')) return;
     cerrarModal(); db.auth.signOut();
   }
 });
+
+// Alta en persona: Jefatura enseña el QR, la otra persona lo escanea y su solicitud aparece aquí para aceptarla
+function cargarQr(){
+  if(window.qrcode) return Promise.resolve();
+  return new Promise(function(bien,mal){
+    var x=document.createElement('script');
+    x.src='lib/qrcode-2.0.4.js'; // copia de dist/qrcode.js de qrcode-generator (MIT)
+    x.integrity="sha384-e9EFD6BGC90bkW9aDV5xbbBfzwN7G8YImHao2lfLVKV/hPB0E0go+H3I64h7oHtA";
+    x.onload=bien; x.onerror=function(){ mal(new Error('no se ha podido cargar el dibujo')); };
+    document.head.appendChild(x);
+  });
+}
+async function abrirInvitacion(){
+  try{
+    await cargarQr();
+    var r=await db.rpc('crear_invitacion');
+    if(r.error) throw r.error;
+    var q=qrcode(0,'M'); q.addData(location.origin+location.pathname+'#invita='+r.data); q.make();
+    var antes=SOL.lista.map(function(s){ return s.id; }), fin=Date.now()+10*60*1000;
+    modalRoot.innerHTML='<div class="modal-backdrop"><div class="modal" id="invitacion"><h2 class="modal-title">🤝 Alta en persona</h2>'
+      +'<p style="font-size:13px;margin:0 0 12px;">Que lo escanee con la cámara de su móvil. Vale para una sola persona.</p>'
+      +'<img id="invitacion-qr" alt="Código QR de invitación" src="'+q.createDataURL(8,32)+'" style="display:block;margin:0 auto;width:min(280px,100%);image-rendering:pixelated;">'
+      +'<div id="invitacion-codigo" style="font-family:ui-monospace,Consolas,monospace; font-size:20px; font-weight:800; text-align:center; padding:10px;">'+esc(r.data)+'</div>'
+      +'<p id="invitacion-estado" role="status" style="font-size:13px;text-align:center;margin:0 0 12px;"></p>'
+      +'<div class="modal-actions"><button type="button" class="btn-secondary" data-act="invitar">Crear otro</button><button type="button" class="btn-primary" data-act="cerrar">Cerrar</button></div></div></div>';
+    vigilarInvitacion(document.getElementById('invitacion'),antes,fin);
+  }catch(err){
+    console.error('Error al crear la invitación:',err);
+    toast(err.code==='PGRST202'?'Falta activar las invitaciones en la base':'No se pudo crear el QR: '+err.message,true);
+  }
+}
+// Mientras el QR está en pantalla, mira si ha llegado una solicitud nueva
+async function vigilarInvitacion(caja,antes,fin){
+  while(caja.isConnected){
+    var quedan=Math.ceil((fin-Date.now())/60000);
+    document.getElementById('invitacion-estado').textContent=quedan>0?'Esperando a que lo escanee. Caduca en '+quedan+(quedan===1?' minuto':' minutos'):'Ha caducado. Crea otro';
+    if(quedan<=0){ document.getElementById('invitacion-qr').style.opacity='.15'; return; }
+    await new Promise(function(ok){ setTimeout(ok,3000); });
+    if(!caja.isConnected) return;
+    await cargarSolicitudes();
+    if(caja.isConnected && SOL.lista.some(function(s){ return antes.indexOf(s.id)<0; })){ abrirSolicitudes(); return; }
+  }
+}
 
 document.addEventListener('change',function(ev){
   if(ev.target.id!=='curso-menu') return;
