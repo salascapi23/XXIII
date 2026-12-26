@@ -19,7 +19,8 @@ begin;
 create function public.fichas_hijos()
 returns table (educando_id text, responsable text, foto text, puntos jsonb, insignias jsonb, misiones jsonb)
 language sql stable security definer set search_path = 'public' as $$
-  select e.id, e.responsable, p.foto,
+  -- La foto pasa de perfiles a educandos con permisos_ajuste_1.sql; así vale antes y después de aplicarlo
+  select e.id, e.responsable, coalesce(nullif(to_jsonb(e)->>'foto', ''), p.foto),
          coalesce(p.puntos, '{}'::jsonb), coalesce(p.insignias, '[]'::jsonb),
          coalesce((
            select jsonb_agg(jsonb_build_object(

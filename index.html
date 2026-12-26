@@ -3863,7 +3863,7 @@ async function mostrarCodigoFamilia(eid,regenerar){
       else {
         h+='<table class="tabla"><thead><tr><th>Nombre</th><th>Rama</th><th>Contacto</th><th></th></tr></thead><tbody>';
         lista.forEach(function(e){
-          h+='<tr><td><button class="link-nombre" data-act="perfil" data-id="e:'+esc(e.id)+'">'+esc(e.nombre)+'</button></td><td>'+esc(e.rama)+'</td><td>'+esc(e.contacto)+'</td><td>'+(puedeRama(e.rama)?'<button class="btn-secondary" data-act="codigo-familia" data-id="'+esc(e.id)+'">🔑 Código</button> <button class="btn-danger" data-act="borrar-educando" data-id="'+esc(e.id)+'">Borrar</button>':'')+'</td></tr>';
+          h+='<tr><td><button class="link-nombre" data-act="perfil" data-id="e:'+esc(e.id)+'">'+esc(e.nombre)+'</button></td><td>'+esc(e.rama)+'</td><td>'+esc(e.contacto)+'</td><td>'+(puedeRama(e.rama)?'<button class="btn-secondary" data-act="codigo-familia" data-id="'+esc(e.id)+'">🔑 Código</button><button class="btn-danger" data-act="borrar-educando" data-id="'+esc(e.id)+'">Borrar</button>':'')+'</td></tr>';
         });
         h+='</tbody></table>';
         h+='<h3 class="section-title" style="margin-top:20px;">Cartas</h3><div class="fifa-grid">'+lista.map(function(e){return cartaFifa('e:'+e.id);}).join('')+'</div>';
