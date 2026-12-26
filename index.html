@@ -1170,7 +1170,7 @@ function educandosLibres(rid,actual){
     var zona='';
 var zonaOrigen='corcho';
     var TABS=[{id:'todo',txt:'Todo',icon:'📌'},{id:'aviso',txt:'Avisos',icon:'🔔'},{id:'evento',txt:'Eventos',icon:'📅'},{id:'actividad',txt:'Actividades',icon:'🧭'}];
-    var TIPOS={aviso:'Aviso',evento:'Evento',actividad:'Actividad'};
+    var TIPOS={aviso:'Aviso',evento:'Evento',actividad:'Actividad',reunion:'Reunión'};
     var tabCorcho='todo';
     var tabRama='resumen';
 var chatEv='grupo', flLink=null, drag=null;
@@ -1180,7 +1180,7 @@ var TABS_EV=[{id:'resumen',txt:'🗺️ Resumen'},{id:'equipo',txt:'👥 Equipo'
     var publicarComo='jefatura';
     var menuAbierto='';
     var MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
-    var ICONOS_TIPO={aviso:'🔔',evento:'📅',actividad:'🧭'};
+    var ICONOS_TIPO={aviso:'🔔',evento:'📅',actividad:'🧭',reunion:'👥'};
     function iso(y,m,d){ return y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'); }
     var hoyD=new Date();
     var calAnio=hoyD.getFullYear(), calMes=hoyD.getMonth(), calDia=iso(hoyD.getFullYear(),hoyD.getMonth(),hoyD.getDate());
@@ -1777,6 +1777,38 @@ async function abrirChatRama(rid,sub){
   }
   return h+'</div>';
 }
+// Fichas de reunión: salen de las propias notas, así se ven en todos los dispositivos y cambian al editarlas o borrarlas
+function ramaDeReunion(n){
+  var p=String(n.destino||'').split(':');
+  return n.rama || (p[0]==='rama'?p[1]:'') || (p[0]==='comision'?'ninguna':'todas');
+}
+function htmlFichasReunion(rid){
+  var hoy=new Date(), hoyISO=iso(hoy.getFullYear(),hoy.getMonth(),hoy.getDate());
+  var lista=(S.notas||[]).filter(function(n){
+    if(n.tipo!=='reunion' || !veNotaCal(n)) return false;
+    var r=ramaDeReunion(n);
+    return r===rid || r==='todas';
+  });
+  function pasada(n){ return !!n.fecha && n.fecha<hoyISO; }
+  lista.sort(function(a,b){
+    if(pasada(a)!==pasada(b)) return pasada(a)?1:-1;
+    var c=String(a.fecha||'9999').localeCompare(String(b.fecha||'9999'));
+    return pasada(a)?-c:c;
+  });
+  var h='<h3 class="section-title">Fichas de reunión ('+lista.length+')</h3>';
+  if(!lista.length){ return h+'<p class="msg-vacio" style="padding:0;">Todavía no hay reuniones. Crea una nota de tipo «Reunión» en el Corcho.</p>'; }
+  lista.forEach(function(n){
+    var det=[n.fecha?fechaES(n.fecha):'Sin fecha'];
+    if(n.hora) det.push(n.hora);
+    if(n.lugar) det.push(n.lugar);
+    if(ramaDeReunion(n)==='todas') det.push('Todas las ramas');
+    if(pasada(n)) det.push('Ya celebrada');
+    h+='<div class="cal-item"><span>'+ICONOS_TIPO.reunion+'</span><div><b>'+esc(n.titulo)+'</b><small>'+esc(det.join(' · '))+'</small>'
+      +(n.fecha_limite_confirmacion?'<small>Confirmar antes del '+esc(fechaES(n.fecha_limite_confirmacion))+'</small>':'')
+      +(n.mensaje?'<div style="margin-top:4px;white-space:pre-line;">'+esc(n.mensaje)+'</div>':'')+'</div></div>';
+  });
+  return h;
+}
 function vEspacioRama(z){
   var r=RAMAS.find(function(x){return x.id===z.rama;}), rid=r.id, zid='coord_'+rid;
   var puede=puedeGestionar(z), co=S.ramaCoord[rid], g=GRUPOS_RAMA[rid];
@@ -1834,7 +1866,7 @@ var pendientes=misiones.filter(function(m){return pendientesDe(m)>0;});
   }
 
   else if(tabRama==='biblioteca'){
-  h+='<div class="card"><div class="card-header"><h2 class="card-title">📚 Biblioteca de '+esc(r.nombre)+'</h2></div><p class="msg-vacio" style="padding:0;">Próximamente: carpetas y archivos de la rama.</p></div>';
+  h+='<div class="card"><div class="card-header"><h2 class="card-title">📚 Biblioteca de '+esc(r.nombre)+'</h2></div>'+htmlFichasReunion(rid)+'<p class="msg-vacio" style="padding:12px 0 0;">Próximamente: carpetas y archivos de la rama.</p></div>';
 }
  else if(tabRama==='progresos'){
     h+=htmlProgresos(r,edus,ms,puede);
@@ -2125,8 +2157,6 @@ document.addEventListener('click',function(ev){
     if(act==='nota-grupo'){
       if(!puedeEditarFlujo(zonaInfo(zona))) return;
       abrirModal('📌 Nueva nota del grupo', camposNota({destino:'comision:'+zona}), 'nota');
-      var sel=modalRoot.querySelector('select[name="destino"]');
-      if(sel){ sel.insertAdjacentHTML('afterbegin','<option value="comision:'+esc(zona)+'">'+esc(etiquetaZona(zona))+'</option>'); sel.value='comision:'+zona; }
       return;
     }
     if(act==='mi-carta'){
@@ -3269,6 +3299,7 @@ document.addEventListener('click',function(ev){
       if(n.lugar) h+='<div class="postit-dato">📍 <b>Lugar:</b> '+esc(n.lugar)+'</div>';
       if(n.fecha) h+='<div class="postit-dato">📅 <b>Fecha:</b> '+esc(fechaES(n.fecha))+'</div>';
       if(n.hora) h+='<div class="postit-dato">🕐 <b>Hora:</b> '+esc(n.hora)+'</div>';
+      if(n.tipo==='reunion' && n.fecha_limite_confirmacion) h+='<div class="postit-dato">⏳ <b>Confirmar antes del:</b> '+esc(fechaES(n.fecha_limite_confirmacion))+'</div>';
       var ven=['Kraal']; if(n.verPadres) ven.push('Padres'); if(n.verLobos) ven.push('Viejos Lobos');
       h+='<div class="postit-ven">👁️ Lo ven: '+ven.join(' · ')+'</div>';
       if(n.tipo==='evento'){
@@ -3300,6 +3331,8 @@ document.addEventListener('click',function(ev){
        function camposNota(n){
       n=n||{};
       var dest=n.destino||'grupo';
+      // Cargos principales y comisiones de eventos no salen en la lista: se añade el destino actual para no perderlo al editar
+      var destFuera=dest.indexOf('comision:')===0 && !CARGOS.some(function(c){return !c.principal && 'comision:'+c.id===dest;});
       function opD(v,t){ return '<option value="'+v+'"'+(v===dest?' selected':'')+'>'+t+'</option>'; }
       function opT(v,t){ return '<option value="'+v+'"'+(v===n.tipo?' selected':'')+'>'+t+'</option>'; }
       var h='';
@@ -3309,7 +3342,7 @@ document.addEventListener('click',function(ev){
       h+='<div class="field"><label>Tipo de nota</label><select name="tipo" id="nota-tipo">'+opT('aviso','Aviso / Noticia')+opT('evento','Evento fechado')+opT('actividad','Actividad')+opT('reunion','Reunión')+'<option value="sondeo" disabled>Sondeo (próximamente)</option></select></div>';
       
       // Destino (¿de quién trata?)
-      h+='<div class="field"><label>Destino (¿de quién trata?)</label><select name="destino">'+opD('grupo','Todo el grupo')+'<optgroup label="Ramas">'+RAMAS.map(function(r){return opD('rama:'+r.id,r.nombre);}).join('')+'</optgroup><optgroup label="Comisiones">'+CARGOS.filter(function(c){return !c.principal;}).map(function(c){return opD('comision:'+c.id,c.nombre);}).join('')+'</optgroup></select></div>';
+      h+='<div class="field"><label>Destino (¿de quién trata?)</label><select name="destino">'+(destFuera?opD(esc(dest),esc(nombreDestino(dest))):'')+opD('grupo','Todo el grupo')+'<optgroup label="Ramas">'+RAMAS.map(function(r){return opD('rama:'+r.id,r.nombre);}).join('')+'</optgroup><optgroup label="Comisiones">'+CARGOS.filter(function(c){return !c.principal;}).map(function(c){return opD('comision:'+c.id,c.nombre);}).join('')+'</optgroup></select></div>';
       
       // ¿Quién la ve?
       h+='<div class="field"><label>¿Quién la ve?</label><label class="check"><input type="checkbox" checked disabled> 🧑‍🤝‍🧑 Kraal (siempre)</label><label class="check"><input type="checkbox" name="verPadres"'+(n.verPadres?' checked':'')+'> 👨‍👩‍👧 Padres</label><label class="check"><input type="checkbox" name="verLobos"'+(n.verLobos?' checked':'')+'> 🐺 Viejos Lobos</label></div>';
@@ -4355,6 +4388,14 @@ if(act==='fl-link'){
   return;
 }
 }    if(act==='tab-corcho'){ tabCorcho=id; render(); return; }
+      if(act==='nota-rama'){ abrirModal('📌 Nueva nota de rama', camposNota({destino:'rama:'+id}), 'nota'); return; }
+      if(act==='nuevo-educando' || act==='nuevo-educando-rama'){
+        var campoRama=act==='nuevo-educando-rama'
+          ? '<input type="hidden" name="rama" value="'+esc(id)+'">'
+          : '<div class="field"><label>Rama</label><select name="rama">'+RAMAS.map(function(r){return '<option value="'+r.id+'"'+(r.id===filtroRama?' selected':'')+'>'+esc(r.nombre)+'</option>';}).join('')+'</select></div>';
+        abrirModal('Nuevo educando', '<div class="field"><label>Nombre</label><input name="nombre" required></div>'+campoRama+'<div class="field"><label>Contacto</label><input name="contacto"></div>', 'educando');
+        return;
+      }
       if(act==='nueva-nota'){ abrirModal('📌 Pinchar nueva nota', camposNota(), 'nota'); return; }
       if(act==='menu-nota'){ menuAbierto=(menuAbierto===id?'':id); render(); return; }
       if(act==='editar-nota'){
@@ -4659,6 +4700,7 @@ if(tipoForm==='tarea'){
           fecha_limite_confirmacion: d.get('fecha_limite_confirmacion') || null, // <--- NUEVO
           rama: d.get('rama') || null // <--- NUEVO
         };
+        if(datos.tipo!=='reunion'){ datos.fecha_limite_confirmacion=null; datos.rama=null; }
         var editId=d.get('editId');
         if(editId){
           var notaMod=S.notas.find(function(x){return x.id===editId;});
@@ -4669,24 +4711,6 @@ if(tipoForm==='tarea'){
           toast('Nota publicada');
         }
       }
-        // Si es una reunión, creamos su ficha en la biblioteca
-       if (datos.tipo === 'reunion') {
-          S.fichas = S.fichas || [];
-                    var ramaFicha = datos.rama || (zonaInfo(zona).rama) || 'general';
-          
-          S.fichas.push({
-            id: uid(),
-            nota_id: datos.id,
-            rama_id: ramaFicha, 
-            titulo: datos.titulo,
-            fecha: datos.fecha,
-            lugar: datos.lugar,
-            materiales: [], 
-            comentarios: [], 
-            asistencia: {} 
-          });
-          toast('Ficha de reunión creada en la biblioteca');
-        }
 if(tipoForm==='patrulla' && patSel){
   var ptN=patrullasDe(patSel.rid).find(function(x){return x.id===patSel.pid;});
   var nuevoN=String(d.get('nombre')||'').trim();
