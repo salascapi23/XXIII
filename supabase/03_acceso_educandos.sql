@@ -1,6 +1,5 @@
 -- ScoutPath · Acceso de los educandos
--- SIN APLICAR en la base real. Va después de permisos_definitivos y ANTES de publicar la app
--- que lo usa: la app guarda la columna «ver_educandos», que se crea aquí.
+-- APLICADO en la base real el 26 de diciembre de 2026. No volver a lanzarlo.
 --
 --   1. Código personal de cada educando, de un solo uso, desde la rama Rangers («scouts»).
 --      La cuenta llega unida a su ficha y Jefatura la acepta. En Rangers y Pioneros, solo
