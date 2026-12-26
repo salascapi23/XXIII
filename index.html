@@ -841,14 +841,18 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
 
     <!-- Formulario de Registro -->
        <form id="form-register" style="display:none; text-align:left;">
+      <div class="field"><label for="reg-tipo">¿Quién eres?</label><select id="reg-tipo"><option value="grupo">Miembro del grupo</option><option value="familia">Familia de un educando</option></select></div>
       <div class="field"><label>Email</label><input type="email" id="reg-email" required placeholder="tucorreo@ejemplo.com"></div>
       <div class="field"><label>Contraseña</label><input type="password" id="reg-pass" required placeholder="Mínimo 6 caracteres"></div>
-      <div class="field"><label>Nombre Pedagógico</label><input type="text" id="reg-nombre" required placeholder="Ej: Ibero"></div>
+      <div class="field"><label id="reg-nombre-txt" for="reg-nombre">Nombre Pedagógico</label><input type="text" id="reg-nombre" required placeholder="Ej: Ibero"></div>
 
       
-      <div class="field"><label>Código del grupo</label><input type="password" id="reg-codigo" required autocomplete="off" placeholder="Te lo da la Jefatura en persona"></div>
+      <div class="field"><label id="reg-codigo-txt" for="reg-codigo">Código del grupo</label><input type="password" id="reg-codigo" required autocomplete="off" placeholder="Te lo da la Jefatura en persona"></div>
 
-      <div style="background:var(--gris-50); border:1px solid var(--gris-300); border-radius:10px; padding:12px; margin-bottom:15px; font-size:12px; color:var(--gris-700);">
+      <div id="reg-info-familia" style="display:none; background:var(--gris-50); border:1px solid var(--gris-300); border-radius:10px; padding:12px; margin-bottom:15px; font-size:12px; color:var(--gris-700);">
+        Jefatura tiene que confirmar tu cuenta. Después verás solo lo de tu hijo o hija y, si tienes más en el grupo, podrás añadirlos con su código.
+      </div>
+      <div id="reg-info-grupo" style="background:var(--gris-50); border:1px solid var(--gris-300); border-radius:10px; padding:12px; margin-bottom:15px; font-size:12px; color:var(--gris-700);">
         Te registras como <b>Miembro</b>. Si tu cargo es Coordinador/a o Jefatura, pide a la Jefatura del grupo que te asigne el rol desde el panel.
       </div>
 
@@ -943,6 +947,22 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     authMsg.style.display = 'none';
   });
 
+  // Registro: miembro del grupo (código del grupo) o familia (código de su hijo/a)
+  const regTipo = document.getElementById('reg-tipo');
+  function pintarTipoRegistro() {
+    const fam = regTipo.value === 'familia';
+    document.getElementById('reg-nombre-txt').textContent = fam ? 'Tu nombre y apellidos' : 'Nombre Pedagógico';
+    document.getElementById('reg-nombre').placeholder = fam ? 'Ej: Ana García' : 'Ej: Ibero';
+    document.getElementById('reg-codigo-txt').textContent = fam ? 'Código de familia' : 'Código del grupo';
+    const cod = document.getElementById('reg-codigo');
+    cod.type = fam ? 'text' : 'password';
+    cod.placeholder = fam ? 'XXXX-XXXX' : 'Te lo da la Jefatura en persona';
+    document.getElementById('reg-info-familia').style.display = fam ? 'block' : 'none';
+    document.getElementById('reg-info-grupo').style.display = fam ? 'none' : 'block';
+  }
+  regTipo.addEventListener('change', pintarTipoRegistro);
+  pintarTipoRegistro(); // el navegador puede recordar la opción al recargar
+
   function mostrarMsg(texto, error) {
     authMsg.style.display = 'block';
     authMsg.style.color = error ? 'var(--rojo)' : 'var(--verde-700)';
@@ -954,14 +974,14 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     const pend = document.getElementById('pendiente-screen');
     const { data: { session } } = await db.auth.getSession();
     if (!session) { pend.style.display = 'none'; loginScreen.style.display = 'flex'; return; }
-       const r = await db.from('usuarios_perfiles').select('estado,grupo_id').eq('id', session.user.id).maybeSingle();
+       const r = await db.from('usuarios_perfiles').select('estado,grupo_id,rol,nombre_pedagogico').eq('id', session.user.id).maybeSingle();
     if (r.error) { loginScreen.style.display = 'flex'; mostrarMsg('Error: ' + r.error.message, true); return; }
     if (!r.data || !r.data.grupo_id) {
       // Cuenta sin perfil: falta el código del grupo
       pend.style.display = 'none';
       loginScreen.style.display = 'flex';
       document.getElementById('tab-register').click();
-      mostrarMsg('Introduce el código del grupo para terminar tu registro', true);
+      mostrarMsg('Introduce tu código para terminar el registro', true);
        } else if (r.data.estado !== 'activo') {
       // Perfil creado, esperando a que Jefatura lo acepte
       loginScreen.style.display = 'none';
@@ -972,6 +992,13 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       loginScreen.style.display = 'none';
       pend.style.display = 'none';
       window.appIniciada = true;
+      if (r.data.rol === 'padre') {
+        // Si antes entró alguien del Kraal en esta pestaña, se recarga para no dejar nada suyo en memoria
+        if (window.kraalIniciado) { location.reload(); return; }
+        iniciarFamilia(r.data.nombre_pedagogico);
+        return;
+      }
+      window.kraalIniciado = true;
       iniciarApp();
     }
   }
@@ -996,7 +1023,8 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     const pass = document.getElementById('reg-pass').value;
     const nombre = document.getElementById('reg-nombre').value.trim();
     const codigo = document.getElementById('reg-codigo').value.trim();
-    if (!nombre || !codigo) { mostrarMsg('Rellena tu nombre y el código del grupo', true); return; }
+    const esFam = regTipo.value === 'familia';
+    if (!nombre || !codigo) { mostrarMsg('Rellena tu nombre y el código', true); return; }
     btn.disabled = true;
     mostrarMsg('Enviando solicitud...', false);
     window.registrando = true; // evita arrancar la app a mitad del registro
@@ -1009,7 +1037,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
         if (!authData.session) throw new Error('Desactiva "Confirm email" en Supabase (Authentication → Sign In / Providers → Email).');
       }
       // 2. Pedir entrar al grupo: el código se comprueba en el servidor
-      const r = await db.rpc('unirse_con_codigo', { p_codigo: codigo, p_nombre: nombre });
+      const r = await db.rpc(esFam ? 'unirse_como_familia' : 'unirse_con_codigo', { p_codigo: codigo, p_nombre: nombre });
       if (r.error) throw r.error;
       const TEXTOS = {
         codigo_incorrecto: 'Código de grupo incorrecto',
@@ -1018,7 +1046,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
         nombre_invalido: 'Escribe un nombre válido (entre 2 y 40 letras)'
       };
       if (r.data !== 'ok' && r.data !== 'ya_registrado') {
-        mostrarMsg(TEXTOS[r.data] || 'No se pudo completar el registro', true);
+        mostrarMsg((esFam ? TEXTOS_FAMILIA : TEXTOS)[r.data] || 'No se pudo completar el registro', true);
         return;
       }
       // 3. Muestra «pendiente de aprobación» o entra, según el estado del perfil
@@ -1030,6 +1058,229 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       btn.disabled = false;
     }
   });
+
+  // ==========================================
+  // FAMILIAS: pantalla propia, separada de la app del Kraal.
+  // No usa los datos locales del Kraal. El servidor filtra por los hijos vinculados:
+  // mis_hijos(), fichas_hijos() y la regla «padres_ven_notas» de la tabla notas.
+  // ==========================================
+  const TEXTOS_FAMILIA = {
+    codigo_incorrecto: 'Código de familia incorrecto. Comprueba que es el último que os han dado',
+    bloqueado: 'Demasiados intentos. Espera 15 minutos',
+    nombre_invalido: 'Escribe un nombre válido (entre 2 y 40 letras)'
+  };
+  function iniciarFamilia(nombre) {
+    const RAMA = { castores:'🦫 Castores', lobatos:'🐺 Lobatos', scouts:'🧭 Rangers', pioneros:'🏕️ Pioneros', rutas:'🥾 Rutas' };
+    const VIENTO = { siroco:'Siroco', garbino:'Garbino', poniente:'Poniente', levante:'Levante', mistral:'Mistral', gregal:'Gregal' };
+    // Los tres objetivos de cada viento, en el mismo orden en que se guardan
+    const OBJETIVOS = {
+      siroco:['Salud', 'Autonomía', 'Carácter'], garbino:['Destreza', 'Habilidades sociales', 'Interiorización'],
+      poniente:['Ciudadanía', 'Servicio', 'Comunión'], levante:['Diversidad', 'Compromiso', 'Comunidad'],
+      mistral:['Naturaleza', 'Vocación', 'Moral cristiana'], gregal:['Sabiduría', 'Fraternidad', 'Oración']
+    };
+    const ESTADO = ['Sin trabajar', 'En proceso', 'Conseguido'];
+    const PUNTOS = { fisico:'💪 Físico', intelectual:'🧠 Intelectual', emocional:'❤️ Emocional', social:'🤝 Social', espiritual:'🙏 Espiritual', personalidad:'🧭 Personalidad' };
+    const TIPO = { aviso:'Aviso', evento:'Evento', actividad:'Actividad', reunion:'Reunión' };
+    const e = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+    const fecha = f => String(f).slice(0, 10).split('-').reverse().join('/');
+    const vacio = t => '<p class="msg-vacio" style="padding:0;">' + t + '</p>';
+
+    root.innerHTML = '<header class="header"><div class="logo"><div class="logo-icon">🍃</div><span>ScoutPath</span><span class="logo-sub">FAMILIAS</span></div>'
+      + '<div class="header-right"><button type="button" class="btn-secondary" id="fam-salir">Cerrar sesión</button></div></header>'
+      + '<main class="main-panel" style="max-width:860px; margin:0 auto;"><h1 class="page-title">Hola, ' + e(nombre) + '</h1>'
+      + '<p class="page-subtitle">Aquí ves solo lo de tu familia.</p>'
+      + '<div id="fam-contenido">' + vacio('Cargando…') + '</div>'
+      + '<section id="fam-chat" class="card" style="display:none; scroll-margin-top:80px;"><div class="card-header"><h2 class="card-title" id="fam-chat-t"></h2><button type="button" class="btn-secondary" id="fam-chat-cerrar">Cerrar</button></div>'
+      + '<p class="msg-vacio" id="fam-chat-quien" style="padding:0 0 10px;"></p>'
+      + '<div class="zona-chat-box"><div class="msg-hist" id="fam-hist"></div><form id="fam-chat-form" class="msg-form"><input id="fam-texto" style="min-width:0;" aria-label="Mensaje" placeholder="Escribe un mensaje…" maxlength="2000" autocomplete="off" required><button type="submit" class="btn-primary">Enviar</button></form></div></section>'
+      + '<form id="fam-form" class="card"><h2 class="card-title" style="margin-bottom:10px;">Añadir otro hijo o hija</h2>'
+      + '<div class="field"><label for="fam-codigo">Código de familia</label><input id="fam-codigo" required autocomplete="off" placeholder="XXXX-XXXX"></div>'
+      + '<button type="submit" class="btn-primary">Añadir</button><p id="fam-msg" role="status" style="font-size:13px; font-weight:700; margin:10px 0 0;"></p></form></main>';
+
+    const GRUPO = { castores:'Madriguera', lobatos:'Seisena', scouts:'Patrulla', pioneros:'Equipo', rutas:'Equipo' };
+    function htmlProgresosFam(progresos) {
+      return Object.keys(VIENTO).map(v => {
+        const p = (progresos || {})[v];
+        if (!p || !((p.o || []).some(x => x > 0) || p.como || p.mejorar)) return '';
+        return '<div style="border-top:1px solid var(--gris-100); padding:8px 0; font-size:14px;"><b>' + VIENTO[v] + '</b>'
+          + OBJETIVOS[v].map((o, i) => ' · ' + o + ': ' + (ESTADO[(p.o || [])[i]] || ESTADO[0])).join('')
+          + (p.como ? '<br><b>Cómo se encuentra:</b> ' + e(p.como) : '') + (p.mejorar ? '<br><b>Cómo podría mejorarlo:</b> ' + e(p.mejorar) : '') + '</div>';
+      }).join('') || vacio('Aún no hay progresos anotados.');
+    }
+    function htmlHijo(h) {
+      const ins = Array.isArray(h.insignias) ? h.insignias : [];
+      const vientos = Object.keys(VIENTO).filter(v => ins.includes('viento:' + v));
+      const puntos = h.puntos || {}, misiones = h.misiones || [];
+      const foto = /^data:image\//.test(h.foto || '') ? '<img src="' + e(h.foto) + '" alt="" style="width:56px; height:56px; border-radius:50%; object-fit:cover; margin-right:12px;">' : '';
+      const cab = '<section class="card"><div class="card-header"><div style="display:flex; align-items:center;">' + foto + '<h2 class="card-title">' + e(h.nombre) + '</h2></div><span class="tag">' + e(RAMA[h.rama] || h.rama) + '</span></div>';
+      if (!h.insignias) return cab + vacio('Su ficha no está disponible ahora mismo.') + '</section>';
+      const grupo = String(h.patrulla || '').replace(/^p(\d+)$/, (GRUPO[h.rama] || 'Patrulla') + ' $1');
+      return cab
+        + '<p style="font-size:14px; margin:0 0 6px;"><b>Contacto guardado:</b> ' + e(h.contacto || 'sin rellenar') + '</p>'
+        + (grupo ? '<p style="font-size:14px; margin:0 0 6px;"><b>' + (GRUPO[h.rama] || 'Patrulla') + ':</b> ' + e(grupo) + '</p>' : '')
+        + '<p style="font-size:14px; margin:0 0 6px;"><b>Responsable de seguimiento:</b> ' + e(h.responsable || 'sin asignar todavía') + '</p>'
+        + '<p style="font-size:14px; margin:0;"><b>Rosa de los vientos:</b> ' + vientos.length + ' de 6'
+        + (vientos.length ? ' · ' + vientos.map(v => '🏅 ' + VIENTO[v]).join(' · ') : '')
+        + (ins.includes('rosa') ? ' · 🌟 Paso de rama' : '') + '</p>'
+        + '<p style="font-size:14px; margin:6px 0 0;"><b>Puntos:</b> ' + Object.keys(PUNTOS).map(k => PUNTOS[k] + ' ' + (Number(puntos[k]) || 0)).join(' · ') + '</p>'
+        + '<h3 style="font-size:15px; margin:14px 0 4px;">🧭 Progresos</h3>' + htmlProgresosFam(h.progresos)
+        + '<h3 style="font-size:15px; margin:14px 0 4px;">🎯 Misiones</h3>'
+        + (misiones.map(m => '<div style="border-top:1px solid var(--gris-100); padding:8px 0; font-size:14px;"><b>' + e(m.titulo) + '</b> · ' + (m.veces > 1 ? '✅ Conseguida ' + Number(m.veces) + ' veces' : m.veces ? '✅ Conseguida' : 'En marcha')
+          + (m.fecha_fin ? ' · hasta el ' + e(fecha(m.fecha_fin)) : '') + (m.descripcion ? '<br>' + e(m.descripcion) : '') + '</div>').join('') || vacio('No tiene misiones activas.')) + '</section>';
+    }
+    // Los grupos de familias: el general y el de cada rama donde tiene hijos. La base solo devuelve los suyos
+    function htmlGrupos(grupos) {
+      if (!grupos.length) return '';
+      return '<section class="card"><h2 class="card-title">💬 Grupos de familias</h2><div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">'
+        + grupos.map(g => '<button type="button" class="btn-primary" data-fam-chat="' + e(g.id) + '" data-rama="' + e(g.rama_id || '') + '">'
+          + e(g.rama_id ? (RAMA[g.rama_id] || g.rama_id) : '👨‍👩‍👧 Todo el grupo') + '</button>').join('') + '</div></section>';
+    }
+    function htmlNota(n) {
+      const d = String(n.destino || '');
+      const rama = n.rama || (d.startsWith('rama:') ? d.slice(5) : '');
+      return '<article style="border-top:1px solid var(--gris-100); padding:12px 0;"><div><span class="tag">' + e(TIPO[n.tipo] || n.tipo) + '</span> <span class="tag">' + e(rama ? (RAMA[rama] || rama) : 'Todo el grupo') + '</span></div>'
+        + '<h3 style="font-size:15px; margin:6px 0 2px;">' + e(n.titulo) + '</h3>'
+        + (n.fecha ? '<p style="font-size:13px; margin:0;">📅 ' + e(fecha(n.fecha)) + (n.hora ? ' · 🕐 ' + e(String(n.hora).slice(0, 5)) : '') + '</p>' : '')
+        + (n.lugar ? '<p style="font-size:13px; margin:0;">📍 ' + e(n.lugar) + '</p>' : '')
+        + (n.fecha_limite_confirmacion ? '<p style="font-size:13px; margin:0;">⏳ Confirmar antes del ' + e(fecha(n.fecha_limite_confirmacion)) + '</p>' : '')
+        + (n.mensaje ? '<p style="font-size:14px; margin:6px 0 0; white-space:pre-wrap;">' + e(n.mensaje) + '</p>' : '') + '</article>';
+    }
+    async function cargar() {
+      const caja = document.getElementById('fam-contenido');
+      if (!caja) return;
+      const [rH, rF, rN, rC] = await Promise.all([
+        db.rpc('mis_hijos'),
+        db.rpc('fichas_hijos'),
+        db.from('notas').select('id,tipo,titulo,mensaje,destino,rama,lugar,fecha,hora,creada,fecha_limite_confirmacion').order('creada', { ascending: false }),
+        db.from('chats').select('id,tipo,subtipo,rama_id,zona')
+      ]);
+      if (rH.error || rN.error) {
+        console.error('Error al cargar la familia:', rH.error || rN.error);
+        caja.innerHTML = '<div class="card">' + vacio('No se han podido cargar los datos. Comprueba la conexión y vuelve a abrir la página.') + '</div>';
+        return;
+      }
+      if (rF.error) console.error('Error al cargar las fichas:', rF.error); // se muestra lo básico
+      if (rC.error) console.error('Error al cargar los grupos:', rC.error);
+      const grupos = (rC.data || []).filter(c => c.zona === 'familias' || (c.tipo === 'rama' && c.subtipo === 'padres'))
+        .sort((a, b) => (a.rama_id ? 1 : 0) - (b.rama_id ? 1 : 0));
+      const hijos = (rH.data || []).map(h => Object.assign({}, h, (rF.data || []).find(x => x.educando_id === h.educando_id)));
+      const notas = (rN.data || []).filter(n => !n.rama || hijos.some(h => h.rama === n.rama));
+      if (!hijos.length) {
+        caja.innerHTML = '<div class="card">' + vacio('Tu cuenta aún no está vinculada a ningún educando. Escribe abajo el código de familia que te haya dado la Jefatura.') + '</div>';
+        return;
+      }
+      const d = new Date();
+      const hoy = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      const cita = n => n.fecha + ' ' + (n.hora || '');
+      const citas = notas.filter(n => n.fecha && n.fecha >= hoy).sort((a, b) => cita(a).localeCompare(cita(b)));
+      const avisos = notas.filter(n => !n.fecha).slice(0, 20);
+      caja.innerHTML = hijos.map(htmlHijo).join('') + htmlGrupos(grupos)
+        + '<section class="card"><h2 class="card-title">📅 Próximas fechas</h2>' + (citas.map(htmlNota).join('') || vacio('No hay fechas próximas.')) + '</section>'
+        + '<section class="card"><h2 class="card-title">🔔 Avisos</h2>' + (avisos.map(htmlNota).join('') || vacio('No hay avisos.')) + '</section>';
+    }
+
+    // Chat del grupo de familias elegido
+    let miId = '', chat = null; // chat = {id, mensajes, nombres, canal}
+    function pintarChat() {
+      const caja = document.getElementById('fam-hist');
+      caja.innerHTML = chat.mensajes.map(m => {
+        const mio = m.emisor_id === miId;
+        return '<div class="msg-burbuja' + (mio ? ' mio' : '') + '">' + (mio ? '' : '<div class="msg-meta"><b>' + e(chat.nombres[m.emisor_id] || 'Alguien') + '</b></div>')
+          + '<div class="msg-texto">' + e(m.texto) + '</div><div class="msg-hora">' + e(new Date(m.creado_en).toLocaleString('es-ES', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })) + '</div></div>';
+      }).join('') || vacio('Aún no hay mensajes. ¡Escribe el primero!');
+      caja.scrollTop = caja.scrollHeight;
+    }
+    async function cargarMensajesFam() {
+      const este = chat;
+      if (!este) return;
+      const [rM, rN] = await Promise.all([
+        db.from('mensajes').select('id,emisor_id,texto,creado_en').eq('chat_id', este.id).order('creado_en', { ascending: false }).limit(200),
+        db.rpc('nombres_grupo_familias', { p_chat: este.id })
+      ]);
+      if (chat !== este) return; // se ha cerrado o cambiado de chat mientras cargaba
+      if (rM.error) {
+        console.error('Error al cargar los mensajes:', rM.error);
+        document.getElementById('fam-hist').innerHTML = vacio('No se han podido cargar los mensajes.');
+        return;
+      }
+      (rN.data || []).forEach(u => { este.nombres[u.id] = u.nombre; });
+      este.mensajes = rM.data.reverse();
+      pintarChat();
+    }
+    function cerrarChat() {
+      if (chat) db.removeChannel(chat.canal);
+      chat = null;
+      document.getElementById('fam-chat').style.display = 'none';
+    }
+    document.getElementById('fam-contenido').addEventListener('click', async ev => {
+      const btn = ev.target.closest('[data-fam-chat]');
+      if (!btn) return;
+      const { data: { session } } = await db.auth.getSession();
+      if (!session) return;
+      cerrarChat();
+      miId = session.user.id;
+      const id = btn.dataset.famChat, rama = btn.dataset.rama;
+      chat = { id: id, mensajes: [], nombres: {}, canal: null };
+      chat.canal = db.channel('familia-' + id)
+        .on('postgres_changes', { event:'INSERT', schema:'public', table:'mensajes', filter:'chat_id=eq.' + id }, cargarMensajesFam)
+        .subscribe();
+      document.getElementById('fam-chat-t').textContent = '💬 ' + (rama ? 'Familias de ' + (RAMA[rama] || rama) : 'Familias de todo el grupo');
+      document.getElementById('fam-chat-quien').textContent = rama
+        ? 'Lo leen las familias de la rama, sus responsables y Jefatura.'
+        : 'Lo leen todas las familias, Relaciones externas y Jefatura.';
+      document.getElementById('fam-hist').innerHTML = vacio('Cargando…');
+      const caja = document.getElementById('fam-chat');
+      caja.style.display = 'block';
+      caja.scrollIntoView({ block:'start' });
+      cargarMensajesFam();
+    });
+    document.getElementById('fam-chat-cerrar').addEventListener('click', cerrarChat);
+    document.getElementById('fam-chat-form').addEventListener('submit', async ev => {
+      ev.preventDefault();
+      const campo = document.getElementById('fam-texto'), btn = ev.target.querySelector('button'), texto = campo.value.trim();
+      if (!texto || !chat || btn.disabled) return;
+      btn.disabled = true;
+      const r = await db.from('mensajes').insert({ chat_id: chat.id, emisor_id: miId, texto: texto });
+      btn.disabled = false;
+      if (r.error) {
+        console.error('Error al enviar el mensaje:', r.error);
+        alertaChat('No se pudo enviar. Inténtalo de nuevo.');
+        return;
+      }
+      alertaChat('');
+      campo.value = '';
+      cargarMensajesFam();
+    });
+    function alertaChat(t) {
+      let p = document.getElementById('fam-chat-error');
+      if (!p) {
+        p = document.createElement('p');
+        p.id = 'fam-chat-error'; p.setAttribute('role', 'alert');
+        p.style.cssText = 'font-size:13px; font-weight:700; color:var(--rojo); margin:8px 0 0;';
+        document.getElementById('fam-chat').appendChild(p);
+      }
+      p.textContent = t;
+    }
+
+    document.getElementById('fam-salir').addEventListener('click', async () => {
+      await db.auth.signOut();
+      location.reload();
+    });
+    document.getElementById('fam-form').addEventListener('submit', async ev => {
+      ev.preventDefault();
+      const btn = ev.target.querySelector('button'), campo = document.getElementById('fam-codigo'), msg = document.getElementById('fam-msg');
+      btn.disabled = true;
+      const r = await db.rpc('vincular_hijo', { p_codigo: campo.value.trim() });
+      const ok = !r.error && r.data === 'ok';
+      if (r.error) console.error('Error al añadir con código:', r.error);
+      msg.style.color = ok ? 'var(--verde-700)' : 'var(--rojo)';
+      msg.textContent = ok ? 'Añadido' : (TEXTOS_FAMILIA[r.data] || 'No se pudo añadir. Inténtalo de nuevo');
+      if (ok) { campo.value = ''; await cargar(); }
+      btn.disabled = false;
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { cargar(); cargarMensajesFam(); } });
+    cargar();
+  }
 
            db.auth.onAuthStateChange((event, session) => {
     if (event === 'SIGNED_IN') {
@@ -2110,8 +2361,15 @@ async function abrirChatRama(rid,sub){
       var rm=RAMAS.find(function(x){return x.id===rid;});
       var zid=(sub==='monitores')?base:base+':'+sub;
       var nombre=(sub==='monitores')?etiquetaZona(base):((rm?rm.nombre:rid)+' · '+SUB_NOMBRE[sub]);
-      var rz=await db.rpc('abrir_chat_zona',{p_zona:zid, p_nombre:nombre});
+      var rz;
+      if(sub==='padres'){ // el grupo de familias de la rama, el mismo que ven ellas
+        rz=await db.from('chats').select('id').eq('tipo','rama').eq('rama_id',rid).eq('subtipo','padres').maybeSingle();
+        if(rz.data) rz.data=rz.data.id;
+      } else {
+        rz=await db.rpc('abrir_chat_zona',{p_zona:zid, p_nombre:nombre});
+      }
       if(rz.error) throw rz.error;
+      if(!rz.data){ est.estado='nochat'; if(chatRamaEstado===est) render(); return; }
       if(chatRamaEstado!==est) return;
       MSG.zonaChats[rz.data]={zid:zid, nombre:nombre};
       MSG.chatId=rz.data; MSG.mensajes=[];
@@ -4073,7 +4331,47 @@ function vKraal(){
   }).join('')+panelNuevoEvento()+'</div>';
 
   return h+'</div>';
-}function vPadres(){ return '<h1 class="page-title">Padres</h1><p class="page-subtitle">Representantes de familias.</p><div class="card empty-state"><div class="icon">👨‍👩‍👧</div><p>No hay familias registradas.</p></div>'; }
+}
+// ===== PADRES: qué familias están vinculadas a cada educando =====
+var FAM={estado:'', lista:[]};
+async function cargarFamilias(){
+  FAM.estado='cargando';
+  try{
+    var r=await db.from('familias_educandos').select('usuario_id,educando_id');
+    if(r.error) throw r.error;
+    var ids=r.data.map(function(f){ return f.usuario_id; }), nombres={};
+    if(ids.length){
+      var rn=await db.from('usuarios_perfiles').select('id,nombre_pedagogico').in('id',ids);
+      if(rn.error) throw rn.error;
+      rn.data.forEach(function(u){ nombres[u.id]=u.nombre_pedagogico; });
+    }
+    // Las cuentas pendientes no se ven en usuarios_perfiles hasta que Jefatura las acepta
+    FAM.lista=r.data.map(function(f){ return {usuario_id:f.usuario_id, educando_id:f.educando_id, nombre:nombres[f.usuario_id]||'Cuenta pendiente de aceptar'}; });
+    FAM.estado='ok';
+  }catch(err){ console.error('Error al cargar las familias:',err); FAM.estado='error'; }
+  if(vista==='padres'){ render(); }
+}
+function vPadres(){
+  var h='<h1 class="page-title">Padres</h1><p class="page-subtitle">Familias vinculadas a cada educando.</p>';
+  if(!FAM.estado){ cargarFamilias(); }
+  if(FAM.estado==='cargando'){ return h+'<div class="card empty-state"><p>Cargando…</p></div>'; }
+  if(FAM.estado==='error'){ return h+'<div class="card empty-state"><div class="icon">⚠️</div><p>No se han podido cargar las familias.</p><button class="btn-primary" data-act="vista" data-id="padres">Reintentar</button></div>'; }
+  if(!S.educandos.length){ return h+'<div class="card empty-state"><div class="icon">👨‍👩‍👧</div><p>No tienes educandos a tu cargo.</p></div>'; }
+  h+='<p style="font-size:13px;color:var(--gris-700);">Entrega a cada familia su código en persona. Se registran con él, Jefatura acepta la cuenta en la 🔔 y solo ven los datos de su hijo o hija y las notas marcadas para Padres.</p>';
+  RAMAS.forEach(function(r){
+    var edus=S.educandos.filter(function(e){ return e.rama===r.id; });
+    if(!edus.length) return;
+    h+='<div class="card"><h2 class="card-title" style="margin-bottom:10px;">'+r.icon+' '+esc(r.nombre)+'</h2><table class="tabla"><thead><tr><th>Educando</th><th>Familia</th><th></th></tr></thead><tbody>';
+    edus.forEach(function(e){
+      var fs=FAM.lista.filter(function(f){ return f.educando_id===e.id; });
+      h+='<tr><td>'+esc(e.nombre)+'</td><td>'
+        +(fs.length?fs.map(function(f){ return '<div style="margin:2px 0;">'+esc(f.nombre)+(esJefaturaReal()?' <button class="btn-danger" data-act="familia-quitar" data-id="'+esc(e.id)+'" data-usuario="'+esc(f.usuario_id)+'">Desvincular</button>':'')+'</div>'; }).join(''):'<span style="color:var(--gris-500);">Sin familia vinculada</span>')
+        +'</td><td>'+(puedeRama(e.rama)?'<button class="btn-secondary" data-act="codigo-familia" data-id="'+esc(e.id)+'">🔑 Código</button>':'')+'</td></tr>';
+    });
+    h+='</tbody></table></div>';
+  });
+  return h;
+}
     // ==========================================
     // MENSAJERÍA
     // ==========================================
@@ -4083,9 +4381,8 @@ function vKraal(){
 
     function subtiposPermitidos(p){
       var rol=p.rol||'';
-      if(['monitor','miembro','coordinador','jefatura'].indexOf(rol)>-1){ return ['monitores','educandos','padres']; }
+      if(['monitor','miembro','coordinador','jefatura'].indexOf(rol)>-1){ return ['monitores','educandos']; }
       if(rol==='educando'){ return ['educandos']; }
-      if(rol==='padre' || rol==='padres'){ return ['padres']; }
       return [];
     }
     function fmtHoraMsg(iso){
@@ -4132,7 +4429,13 @@ function vKraal(){
           }
         }
       }
-      MSG.chats=lista;
+      // Grupos de familias, el de cada rama y el general: la base solo devuelve los que me corresponden
+      r=await Promise.all([
+        db.from('chats').select('*').eq('tipo','rama').eq('subtipo','padres'),
+        db.from('chats').select('*').eq('tipo','zona').eq('zona','familias')
+      ]);
+      r.forEach(function(x){ if(x.error) throw x.error; });
+      MSG.chats=lista.concat(r[0].data||[], r[1].data||[]);
     }
 
     async function cargarMensajes(){
@@ -4535,7 +4838,14 @@ async function cargarSolicitudes(){
     if(!esJefaturaReal()){ SOL.lista=[]; actualizarCampana(); return; }
     var r=await db.rpc('solicitudes_pendientes');
     if(r.error) throw r.error;
-    SOL.lista=r.data||[];
+    var lista=r.data||[];
+    if(lista.length){
+      // Quien se registró con un código de familia ya trae su educando vinculado
+      var rf=await db.from('familias_educandos').select('usuario_id,educando_id').in('usuario_id',lista.map(function(s){return s.id;}));
+      if(rf.error) throw rf.error;
+      lista.forEach(function(s){ s.hijos=rf.data.filter(function(f){return f.usuario_id===s.id;}).map(function(f){return f.educando_id;}); });
+    }
+    SOL.lista=lista;
   }catch(err){ console.error('Error al cargar solicitudes:',err); }
   actualizarCampana();
 }
@@ -4557,13 +4867,14 @@ function abrirSolicitudes(){
   if(!SOL.lista.length){ h+='<p class="msg-vacio">No hay solicitudes pendientes.</p>'; }
   SOL.lista.forEach(function(s){
     var id=esc(s.id);
+    var hijos=S.educandos.filter(function(e){ return (s.hijos||[]).indexOf(e.id)>-1; }), esFam=!!(s.hijos||[]).length;
     h+='<div class="card sol-card" data-sid="'+id+'" style="background:var(--gris-50);">'
       +'<div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start;">'
-        +'<div><b>'+esc(s.nombre_pedagogico)+'</b><small style="display:block; color:var(--gris-500);">'+esc(s.email||'')+'</small></div>'
+        +'<div><b>'+esc(s.nombre_pedagogico)+'</b><small style="display:block; color:var(--gris-500);">'+esc(s.email||'')+'</small>'+(esFam?'<small style="display:block;">👨‍👩‍👧 Se registró con el código de '+esc(hijos.map(function(e){return e.nombre;}).join(', ')||'un educando')+'</small>':'')+'</div>'
         +'<button class="btn-danger" data-act="sol-rechazar" data-id="'+id+'">Rechazar</button></div>'
       +'<div class="field" style="margin-top:10px;"><label>Tipo de perfil</label>'
-        +'<select class="sol-tipo"><option value="kraal">Kraal (responsable)</option><option value="padres">Padre / madre</option><option value="viejos">Viejo Lobo</option></select></div>'
-      +'<div class="sol-k">'
+        +'<select class="sol-tipo"><option value="kraal">Kraal (responsable)</option><option value="padres"'+(esFam?' selected':'')+'>Padre / madre</option><option value="viejos">Viejo Lobo</option></select></div>'
+      +'<div class="sol-k"'+(esFam?' style="display:none;"':'')+'>'
         +'<div class="field"><label>Rol</label><select class="sol-rol"><option value="miembro">Miembro</option><option value="jefatura">Jefatura</option></select></div>'
         +'<div class="field"><label>Destinos (puede estar en varios)</label>'
           +'<label class="check"><input type="checkbox" class="sol-dest" value="reserva" checked> 📦 Reserva</label>'
@@ -4573,8 +4884,8 @@ function abrirSolicitudes(){
           +fichas.map(function(n){ return '<option value="'+esc(n)+'">Vincular a «'+esc(n)+'»</option>'; }).join('')
         +'</select></div>'
       +'</div>'
-      +'<div class="sol-p" style="display:none;"><div class="field"><label>Rama de su hijo/a</label><select class="sol-padres-rama">'
-        +RAMAS.map(function(r){ return '<option value="'+esc(r.id)+'">'+esc(r.nombre)+'</option>'; }).join('')
+      +'<div class="sol-p"'+(esFam?'':' style="display:none;"')+'><div class="field"><label>Rama de su hijo/a</label><select class="sol-padres-rama">'
+        +RAMAS.map(function(r){ return '<option value="'+esc(r.id)+'"'+(hijos[0]&&hijos[0].rama===r.id?' selected':'')+'>'+esc(r.nombre)+'</option>'; }).join('')
       +'</select></div></div>'
       +'<button class="btn-primary" style="width:100%;" data-act="sol-aceptar" data-id="'+id+'">Aceptar</button></div>';
   });
@@ -4635,6 +4946,11 @@ async function resolverSolicitud(id,aceptar){
         });
       });
       if(!hayRama && !MSG.yo.rama_id){ h+='<p class="msg-vacio">Tu perfil no tiene rama asignada.</p>'; }
+      var familias=MSG.chats.filter(function(c){return c.zona==='familias';});
+      if(familias.length){
+        h+='<div class="msg-grupo">FAMILIAS</div>';
+        familias.forEach(function(c){ h+=itemChat(c,'👨‍👩‍👧 '+nombreChat(c)); });
+      }
 var zs=misZonas();
 if(zs.length){
   h+='<div class="msg-grupo">MIS ESPACIOS</div>';
@@ -4779,7 +5095,7 @@ if(act==='msg-persona'){
       if(act==='sol-rechazar'){ if(confirm('¿Rechazar esta solicitud?')){ resolverSolicitud(id,false); } return; }
 
       if(act==='cerrar'){ cerrarModal(); return; }
-            if(act==='vista'){ vista=id; if(id==='ramas') filtroRama=''; if(id==='mensajes'){ abrirMensajes(); return; } render(); return; }
+            if(act==='vista'){ vista=id; if(id==='ramas') filtroRama=''; if(id==='padres') FAM.estado=''; if(id==='mensajes'){ abrirMensajes(); return; } render(); return; }
     if(act==='zona'){ zonaOrigen=(vista==='zona'?zonaOrigen:vista); zona=id; tabRama='resumen'; chatEv='grupo'; flLink=null; vista='zona'; render(); if(id.indexOf('coord_')!==0 && zonaInfo(id).tipo!=='comision'){ abrirChatZona(id); } return; }
       if(act==='ver-rama'){ filtroRama=id; vista='ramas'; render(); return; }
       if(act==='msg-chat'){ abrirChat(id); return; }
@@ -5069,6 +5385,14 @@ if(act==='codigo-familia'){ mostrarCodigoFamilia(id,false); return; }
 if(act==='codigo-familia-nuevo'){
   if(!confirm('Las familias ya vinculadas no se ven afectadas, pero el código anterior dejará de servir para nuevas familias. ¿Generar uno nuevo?')) return;
   mostrarCodigoFamilia(id,true); return;
+}
+if(act==='familia-quitar'){
+  if(!confirm('Esta familia dejará de ver los datos del educando y su código actual dejará de servir. ¿Desvincular?')) return;
+  db.rpc('desvincular_familia',{p_usuario:el.getAttribute('data-usuario'), p_educando:id}).then(function(r){
+    if(r.error){ console.error('desvincular_familia:',r.error); toast('No se pudo desvincular',true); return; }
+    toast('Familia desvinculada'); cargarFamilias();
+  });
+  return;
 }
 if(act==='codigo-copiar'){
   try{ navigator.clipboard.writeText(id); toast('Código copiado'); }
