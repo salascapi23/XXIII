@@ -1,5 +1,5 @@
 -- ScoutPath · Acceso de familias
--- NO está aplicado. Supabase → SQL Editor → pegar → Run.
+-- NO está aplicado: espera a que Miguel confirme los permisos.
 --
 -- La base ya tiene casi todo (codigos_familia, familias_educandos, unirse_como_familia,
 -- vincular_hijo, mis_hijos…) y este archivo no lo toca. Solo añade lo que falta:
@@ -24,12 +24,18 @@ language sql stable security definer set search_path = 'public' as $$
          coalesce((
            select jsonb_agg(jsonb_build_object(
                     'titulo', m.titulo, 'descripcion', m.descripcion, 'fecha_fin', m.fecha_fin,
-                    'aprobada', coalesce(m.aprobadas, '[]'::jsonb) ? ('e:' || e.id)
+                    -- Las misiones que se repiten guardan «e:<id>|<periodo>» cada vez
+                    'veces', (select count(*) from jsonb_array_elements_text(coalesce(m.aprobadas, '[]'::jsonb)) v
+                              where v = 'e:' || e.id or starts_with(v, 'e:' || e.id || '|'))
                   ) order by m.fecha_fin)
            from public.misiones m
            where m.grupo_id = e.grupo_id
              and ((m.alcance_tipo = 'rama' and m.alcance_id = e.rama)
-               or (m.alcance_tipo = 'personal' and m.alcance_id = 'e:' || e.id))
+               or (m.alcance_tipo = 'personal' and m.alcance_id = 'e:' || e.id)
+               or (m.alcance_tipo = 'patrulla' and exists (
+                     select 1 from public.patrullas pt
+                     where pt.grupo_id = e.grupo_id and pt.educando_id = e.id
+                       and pt.rama || ':' || pt.patrulla = m.alcance_id)))
          ), '[]'::jsonb)
   from public.mis_hijos() h
   join public.educandos e on e.id = h.educando_id

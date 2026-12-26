@@ -1105,7 +1105,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
         + (ins.includes('rosa') ? ' · 🌟 Paso de rama' : '') + '</p>'
         + '<p style="font-size:14px; margin:6px 0 0;"><b>Puntos:</b> ' + Object.keys(PUNTOS).map(k => PUNTOS[k] + ' ' + (Number(puntos[k]) || 0)).join(' · ') + '</p>'
         + '<h3 style="font-size:15px; margin:14px 0 4px;">🎯 Misiones</h3>'
-        + (misiones.map(m => '<div style="border-top:1px solid var(--gris-100); padding:8px 0; font-size:14px;"><b>' + e(m.titulo) + '</b> · ' + (m.aprobada ? '✅ Conseguida' : 'En marcha')
+        + (misiones.map(m => '<div style="border-top:1px solid var(--gris-100); padding:8px 0; font-size:14px;"><b>' + e(m.titulo) + '</b> · ' + (m.veces > 1 ? '✅ Conseguida ' + Number(m.veces) + ' veces' : m.veces ? '✅ Conseguida' : 'En marcha')
           + (m.fecha_fin ? ' · hasta el ' + e(fecha(m.fecha_fin)) : '') + (m.descripcion ? '<br>' + e(m.descripcion) : '') + '</div>').join('') || vacio('No tiene misiones activas.'))
         + botonChat(h) + '</section>';
     }
