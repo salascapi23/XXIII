@@ -1,27 +1,32 @@
 -- ScoutPath · Acceso de familias
--- NO está aplicado: espera a que Miguel confirme los permisos.
+-- NO está aplicado: espera el visto bueno final de Miguel.
 --
 -- La base ya tiene casi todo (codigos_familia, familias_educandos, unirse_como_familia,
 -- vincular_hijo, mis_hijos…) y este archivo no lo toca. Solo añade lo que falta:
 --   1. fichas_hijos(): la ficha y las misiones de los hijos de quien pregunta.
 --   2. desvincular_familia(): para que Jefatura pueda quitar un vínculo.
 --   3. Una regla: las familias dejan de ver la lista de cuentas del grupo.
---   4. Un chat privado por educando: su familia, los responsables de su rama, Relaciones y Jefatura.
+--   4. Los grupos de familias: uno por rama y uno general. Fuera de ellos, las familias no ven ningún chat.
 --
--- Orden: aplicar antes permisos_por_rol.sql. Sin él, quien está en Relaciones o en una rama
--- solo por su nombre (sin cuenta vinculada) no podría entrar en estos chats.
+-- Orden: permisos_por_rol.sql, permisos_ajuste_1.sql (mueve la foto y el contacto,
+-- que aquí se leen de su sitio nuevo), los demás ajustes y misiones_propuestas.sql, y este el último.
 --
 -- Va en una transacción: si algo falla, no se aplica nada.
 
 begin;
 
--- 1) Familia: ficha de sus hijos. No incluye el campo «contacto».
+-- 1) Familia: todos los datos de sus hijos, también el contacto guardado.
 create function public.fichas_hijos()
-returns table (educando_id text, responsable text, foto text, puntos jsonb, insignias jsonb, misiones jsonb)
+returns table (educando_id text, responsable text, contacto text, patrulla text, foto text, puntos jsonb, insignias jsonb, progresos jsonb, misiones jsonb)
 language sql stable security definer set search_path = 'public' as $$
-  -- La foto pasa de perfiles a educandos con permisos_ajuste_1.sql; así vale antes y después de aplicarlo
-  select e.id, e.responsable, coalesce(nullif(to_jsonb(e)->>'foto', ''), p.foto),
+  select e.id, e.responsable, coalesce(pr.contacto, ''),
+         -- El nombre que le han puesto o, si no tiene, su número: p1, p2…
+         (select coalesce(max(nullif(pt.alias, '')), min(pt.patrulla)) from public.patrullas pt
+          where pt.grupo_id = e.grupo_id and pt.rama = e.rama and pt.educando_id = e.id),
+         e.foto,
          coalesce(p.puntos, '{}'::jsonb), coalesce(p.insignias, '[]'::jsonb),
+         -- La columna «progresos» llega con el ajuste 3; sin ella, sale vacío
+         coalesce(to_jsonb(pr)->'progresos', '{}'::jsonb),
          coalesce((
            select jsonb_agg(jsonb_build_object(
                     'titulo', m.titulo, 'descripcion', m.descripcion, 'fecha_fin', m.fecha_fin,
@@ -42,6 +47,7 @@ language sql stable security definer set search_path = 'public' as $$
          ), '[]'::jsonb)
   from public.mis_hijos() h
   join public.educandos e on e.id = h.educando_id
+  left join public.educandos_privado pr on pr.educando_id = e.id
   left join public.perfiles p on p.key = 'e:' || e.id and p.grupo_id = e.grupo_id
 $$;
 
@@ -66,71 +72,72 @@ create policy familias_solo_su_perfil on public.usuarios_perfiles as restrictive
   for select to authenticated
   using (id = auth.uid() or not public.es_padre_activo());
 
--- 4) Chat de familia. Es un chat de tipo 'zona' con zona 'fam_<id del educando>'.
-create function public.puede_chat_familia(p_zona text) returns boolean
+-- 4) Grupos de familias. Son de dos clases:
+--    · el canal «padres» de cada rama, que ya existe (tipo 'rama', subtipo 'padres');
+--    · uno general, con zona 'familias', que se crea aquí.
+insert into public.chats (tipo, zona, grupo_id, nombre)
+select 'zona', 'familias', id, 'Familias, Relaciones y Jefatura' from public.grupos
+on conflict (zona) where zona is not null do nothing;
+
+-- Quién lee y escribe en cada uno. Sin rama, el general.
+create function public.puede_grupo_familias(p_rama text) returns boolean
 language sql stable security definer set search_path = 'public' as $$
-  select exists (
-    select 1 from public.educandos e
-    where p_zona = 'fam_' || e.id and e.grupo_id = public.mi_grupo()
-      and (
-        public.es_jefatura()
-        or (public.es_kraal() and (
-              public.mi_rama() = e.rama
-              or public.tiene_cargo('coord_' || e.rama)
-              or public.tiene_cargo('relaciones')
-              or exists (select 1 from public.espacio_miembros m
-                         where m.usuario_id = auth.uid() and m.grupo_id = e.grupo_id
-                           and m.zona in ('coord_' || e.rama, 'relaciones'))))
-        or (public.es_padre_activo() and exists (
-              select 1 from public.familias_educandos f
-              where f.usuario_id = auth.uid() and f.educando_id = e.id))
-      ))
+  select case
+    -- Una familia: el general y el de cada rama donde tenga hijos
+    when public.es_padre_activo() then exists (
+      select 1 from public.mis_hijos() h where p_rama is null or h.rama = p_rama)
+    when p_rama is null then public.es_jefatura() or public.tiene_cargo('relaciones')
+    -- El de una rama: Jefatura y sus responsables. Relaciones no entra.
+    else public.es_jefatura() or public.es_resp_de(p_rama)
+      or (public.es_kraal() and public.mi_rol() in ('monitor', 'coordinador') and public.mi_rama() = p_rama)
+  end
 $$;
 
-create function public.abrir_chat_familia(p_educando text) returns uuid
-language plpgsql security definer set search_path = 'public' as $$
-declare v_zona text := 'fam_' || p_educando; v_chat uuid;
-begin
-  if not public.puede_chat_familia(v_zona) then raise exception 'No perteneces a este chat'; end if;
-  insert into public.chats (tipo, zona, grupo_id, nombre)
-  select 'zona', v_zona, e.grupo_id, left('Familia de ' || e.nombre, 80)
-  from public.educandos e where e.id = p_educando
-  on conflict (zona) where zona is not null do nothing;
-  select id into v_chat from public.chats where zona = v_zona and grupo_id = public.mi_grupo();
-  return v_chat;
-end $$;
+-- Verdadero o falso si el chat es un grupo de familias; nulo si es cualquier otro chat
+create function public.acceso_grupo_familias(p_chat uuid) returns boolean
+language sql stable security definer set search_path = 'public' as $$
+  select coalesce(public.puede_grupo_familias(c.rama_id), false) from public.chats c
+  where c.id = p_chat and c.grupo_id = public.mi_grupo()
+    and ((c.tipo = 'rama' and c.subtipo = 'padres') or (c.tipo = 'zona' and c.zona = 'familias'))
+$$;
 
 -- Las familias no ven la lista de cuentas: esto les da solo los nombres de quienes han escrito
-create function public.nombres_chat_familia(p_chat uuid) returns table (id uuid, nombre text)
+create function public.nombres_grupo_familias(p_chat uuid) returns table (id uuid, nombre text)
 language sql stable security definer set search_path = 'public' as $$
   select distinct u.id, u.nombre_pedagogico
-  from public.chats c
-  join public.mensajes m on m.chat_id = c.id
+  from public.mensajes m
   join public.usuarios_perfiles u on u.id = m.emisor_id
-  where c.id = p_chat and c.zona like 'fam\_%' and public.puede_chat_familia(c.zona)
+  where m.chat_id = p_chat and public.acceso_grupo_familias(p_chat)
 $$;
 
-create policy chat_familia_ver on public.chats for select to authenticated
-  using (zona like 'fam\_%' and public.puede_chat_familia(zona));
-create policy chat_familia_leer on public.mensajes for select to authenticated
-  using (exists (select 1 from public.chats c
-                 where c.id = mensajes.chat_id and c.zona like 'fam\_%' and public.puede_chat_familia(c.zona)));
-create policy chat_familia_escribir on public.mensajes for insert to authenticated
-  with check (emisor_id = auth.uid() and exists (
-    select 1 from public.chats c
-    where c.id = mensajes.chat_id and c.zona like 'fam\_%' and public.puede_chat_familia(c.zona)));
+-- Dan acceso a los grupos
+create policy grupo_familias_ver on public.chats for select to authenticated
+  using (public.acceso_grupo_familias(id));
+create policy grupo_familias_leer on public.mensajes for select to authenticated
+  using (public.acceso_grupo_familias(chat_id));
+create policy grupo_familias_escribir on public.mensajes for insert to authenticated
+  with check (emisor_id = auth.uid() and public.acceso_grupo_familias(chat_id));
 
-revoke all on function public.puede_chat_familia(text), public.abrir_chat_familia(text),
-  public.nombres_chat_familia(uuid) from public, anon;
-grant execute on function public.puede_chat_familia(text), public.abrir_chat_familia(text),
-  public.nombres_chat_familia(uuid) to authenticated;
+-- Lo limitan, aunque otra regla lo permita: en los grupos solo entra quien debe,
+-- y una familia no entra en ningún otro chat, tampoco en los directos
+create policy grupo_familias_limite on public.chats as restrictive for all to authenticated
+  using (coalesce(public.acceso_grupo_familias(id), not public.es_padre_activo()));
+create policy grupo_familias_limite on public.mensajes as restrictive for all to authenticated
+  using (coalesce(public.acceso_grupo_familias(chat_id), not public.es_padre_activo()));
+
+revoke all on function public.puede_grupo_familias(text), public.acceso_grupo_familias(uuid),
+  public.nombres_grupo_familias(uuid) from public, anon;
+grant execute on function public.puede_grupo_familias(text), public.acceso_grupo_familias(uuid),
+  public.nombres_grupo_familias(uuid) to authenticated;
 
 commit;
 
--- Para deshacerlo (los mensajes ya escritos se conservan):
---   drop policy chat_familia_ver on public.chats;
---   drop policy chat_familia_leer on public.mensajes;
---   drop policy chat_familia_escribir on public.mensajes;
---   drop function public.abrir_chat_familia(text), public.nombres_chat_familia(uuid), public.puede_chat_familia(text);
+-- Para deshacerlo, antes que permisos_ajuste_1.sql (los mensajes ya escritos se conservan):
+--   drop policy grupo_familias_ver on public.chats;
+--   drop policy grupo_familias_limite on public.chats;
+--   drop policy grupo_familias_leer on public.mensajes;
+--   drop policy grupo_familias_escribir on public.mensajes;
+--   drop policy grupo_familias_limite on public.mensajes;
+--   drop function public.nombres_grupo_familias(uuid), public.acceso_grupo_familias(uuid), public.puede_grupo_familias(text);
 --   drop policy familias_solo_su_perfil on public.usuarios_perfiles;
 --   drop function public.fichas_hijos(), public.desvincular_familia(uuid, text);
