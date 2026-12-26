@@ -1108,6 +1108,8 @@ var RESERVA={id:'reserva', nombre:'Reserva', icono:'📦', miembros:[]};
     if(S.cargosMiembros){ CARGOS.forEach(function(c){ if(S.cargosMiembros[c.id]) c.miembros=S.cargosMiembros[c.id]; }); }
 if(S.reservaMiembros){ RESERVA.miembros=S.reservaMiembros; }
 S.eventosExtra=S.eventosExtra||[]; S.comisionesExtra=S.comisionesExtra||[]; S.comisionesMiembros=S.comisionesMiembros||{};
+// Los eventos y comisiones que vienen con la app no se suben: ya los tiene todo el mundo
+var IDS_BASE={}; EVENTOS.concat(COMISIONES).forEach(function(x){ IDS_BASE[x.id]=1; });
 S.eventosExtra.forEach(function(e){ EVENTOS.push(e); });
 S.comisionesExtra.forEach(function(c){ COMISIONES.push(c); });
 COMISIONES.forEach(function(c){ if(S.comisionesMiembros[c.id]) c.miembros=S.comisionesMiembros[c.id]; });
@@ -1276,6 +1278,7 @@ function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contac
       await subir('misiones','misiones',(S.misiones||[]).map(misionAFila));
       await subir('educandos','educandos',(S.educandos||[]).map(educandoAFila));
         await subir('perfiles','perfiles',perfilesAFilas(),{onConflict:'key'});
+      await sincronizarEspacios();
 }
 
     // Borrado explícito en la nube (el upsert nunca elimina filas)
@@ -1322,6 +1325,174 @@ function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contac
         console.error('Error al cargar desde la nube:',err);
         toast("Error al cargar de la nube. Se usan los datos locales", true);
       }
+    }
+    // ---- Eventos, comisiones, tareas y patrullas (tablas de supabase/espacios.sql) ----
+    // S._nube es la última copia sincronizada de cada fila. Comparando con ella se envía solo
+    // lo que ha cambiado aquí, así nadie pisa lo de otro, y lo que falle se reintenta después.
+    var TABLAS_ESP=['espacio_eventos','espacio_comisiones','espacio_tareas','espacio_enlaces','espacio_patrullas'];
+    var espListo=false, espCola=Promise.resolve(), espAvisado=false, espPintar=false;
+
+    function filasEspacios(){
+      var f={}; TABLAS_ESP.forEach(function(t){ f[t]={}; });
+      S.eventosExtra.forEach(function(e){ f.espacio_eventos[e.id]={id:e.id, nombre:e.nombre, sub:e.sub||'', icono:e.icono||'📌'}; });
+      S.comisionesExtra.forEach(function(c){ f.espacio_comisiones[c.id]={id:c.id, evento:c.evento, nombre:c.nombre}; });
+      Object.keys(S.flujos).forEach(function(z){
+        (S.flujos[z].nodos||[]).forEach(function(n){
+          f.espacio_tareas[n.id]={id:n.id, zona:z, titulo:n.titulo, resp:n.resp||'', prio:PRIO[n.prio]?n.prio:'media', prog:n.prog||0, fecha:n.fecha||null, x:Math.round(n.x||0), y:Math.round(n.y||0)};
+        });
+        (S.flujos[z].enlaces||[]).forEach(function(e){
+          var id=e.de+'>'+e.a; f.espacio_enlaces[id]={id:id, zona:z, de:e.de, a:e.a};
+        });
+      });
+      Object.keys(S.patrullas).forEach(function(rid){
+        (S.patrullas[rid]||[]).forEach(function(p,i){
+          if(!p) return;
+          var id=rid+':'+(p.id||('p'+(i+1))), cargos={};
+          Object.keys(p.cargos||{}).sort().forEach(function(k){ if(p.cargos[k]) cargos[k]=p.cargos[k]; });
+          var enNube=S._nube && S._nube.espacio_patrullas[id];
+          if(!enNube && !p.alias && !(p.nslots>1) && !Object.keys(cargos).length) return; // patrulla sin tocar
+          f.espacio_patrullas[id]={id:id, alias:p.alias||'', nslots:p.nslots||1, cargos:cargos};
+        });
+      });
+      return f;
+    }
+    function copiaEspacios(){
+      var f=filasEspacios(), c={};
+      TABLAS_ESP.forEach(function(t){ c[t]={}; Object.keys(f[t]).forEach(function(id){ c[t][id]=JSON.stringify(f[t][id]); }); });
+      return c;
+    }
+    function cambiosEspacios(){
+      var f=filasEspacios(), n=0, l=TABLAS_ESP.map(function(t){
+        var base=(S._nube||{})[t]||{};
+        var c={tabla:t,
+          subir:Object.keys(f[t]).filter(function(id){ return base[id]!==JSON.stringify(f[t][id]); }).map(function(id){ return f[t][id]; }),
+          borrar:Object.keys(base).filter(function(id){ return !f[t][id]; })};
+        n+=c.subir.length+c.borrar.length;
+        return c;
+      });
+      return {n:n, tablas:l};
+    }
+    function sincronizarEspacios(){
+      if(espListo){ espCola=espCola.then(enviarEspacios); }
+      return espCola;
+    }
+    async function enviarEspacios(){
+      var primera=!S._nube, cambios=cambiosEspacios(), denegado=false, sinPermiso={};
+      if(!primera && !cambios.n) return;
+      var copia=S._nube||{}; TABLAS_ESP.forEach(function(t){ copia[t]=copia[t]||{}; });
+      try{
+        for(var i=0;i<cambios.tablas.length;i++){
+          var c=cambios.tablas[i], r;
+          // Las tareas de una comisión rechazada tampoco se suben: quedarían sueltas
+          var sueltas=c.subir.filter(function(x){ return sinPermiso[x.zona]; });
+          sueltas.forEach(function(x){ copia[c.tabla][x.id]=JSON.stringify(x); });
+          c.subir=c.subir.filter(function(x){ return !sinPermiso[x.zona]; });
+          if(c.subir.length){
+            // La primera vez se aporta lo que solo estaba en este navegador, sin pisar lo que ya haya en la nube
+            r=await db.from(c.tabla).upsert(c.subir,{onConflict:'grupo_id,id', ignoreDuplicates:primera});
+            if(r.error && r.error.code!=='42501') throw r.error;
+            if(r.error){ denegado=true; if(c.tabla==='espacio_comisiones'){ c.subir.forEach(function(x){ sinPermiso[x.id]=1; }); } }
+            c.subir.forEach(function(x){ copia[c.tabla][x.id]=JSON.stringify(x); });
+          }
+          if(c.borrar.length){
+            r=await db.from(c.tabla).delete().in('id',c.borrar).select('id');
+            if(r.error && r.error.code!=='42501') throw r.error;
+            if(r.error || !r.data.length){ denegado=true; }
+            c.borrar.forEach(function(id){ delete copia[c.tabla][id]; });
+          }
+        }
+        S._nube=copia; espAvisado=false;
+        try{ localStorage.setItem('scoutpath-v1', JSON.stringify(S)); }catch(e){ console.error('localStorage:',e); }
+      }catch(err){
+        console.error('Error al guardar eventos, tareas y patrullas en la nube:',err);
+        avisarEspacios();
+        return;
+      }
+      if(denegado){
+        // Sin permiso, o ya borrado por otra persona: vuelve a lo que hay en la nube
+        if(!primera){ toast('No tienes permiso para ese cambio o ya no existe',true); }
+        if(await traerEspacios() && !primera){ espPintar=true; pintarEspacios(); }
+      }
+    }
+    function avisarEspacios(){
+      if(espAvisado) return;
+      espAvisado=true;
+      toast('Eventos, tareas y patrullas: sin conexión con la nube. De momento solo se guardan en este dispositivo',true);
+    }
+    // Trae lo de la nube. Devuelve true si ha cambiado algo
+    async function traerEspacios(){
+      try{
+        var rs=await Promise.all(TABLAS_ESP.map(function(t){ return db.from(t).select('*').order('creado_en').order('id'); }));
+        rs.forEach(function(r){ if(r.error) throw r.error; });
+        if(!S._nube || drag || cambiosEspacios().n) return false; // hay algo a medias aquí: se trae la próxima vez
+        var antes=JSON.stringify(copiaEspacios());
+        aplicarEspacios(rs.map(function(r){ return r.data; }));
+        S._nube=copiaEspacios();
+        try{ localStorage.setItem('scoutpath-v1', JSON.stringify(S)); }catch(e){ console.error('localStorage:',e); }
+        return JSON.stringify(S._nube)!==antes;
+      }catch(err){
+        console.error('Error al cargar eventos, tareas y patrullas:',err);
+        avisarEspacios();
+        return false;
+      }
+    }
+    function aplicarEspacios(d){
+      var miembros={}; COMISIONES.forEach(function(c){ miembros[c.id]=c.miembros; });
+      S.eventosExtra=d[0].map(function(r){ return {id:r.id, nombre:r.nombre, sub:r.sub, icono:r.icono}; });
+      S.comisionesExtra=d[1].map(function(r){ return {id:r.id, evento:r.evento, nombre:r.nombre, miembros:miembros[r.id]||[]}; });
+      var ev=EVENTOS.filter(function(e){ return IDS_BASE[e.id]; }).concat(S.eventosExtra);
+      var co=COMISIONES.filter(function(c){ return IDS_BASE[c.id]; }).concat(S.comisionesExtra);
+      EVENTOS.length=0; ev.forEach(function(e){ EVENTOS.push(e); });
+      COMISIONES.length=0; co.forEach(function(c){ COMISIONES.push(c); });
+      S.flujos={};
+      d[2].forEach(function(r){
+        var ns=flujoDe(r.zona).nodos, x=r.x, y=r.y;
+        // Dos personas pueden crear tareas a la vez en el mismo hueco: que no quede una tapada
+        while(ns.some(function(n){ return n.x===x && n.y===y; })){ x+=24; y+=NODO_H+10; }
+        ns.push({id:r.id, titulo:r.titulo, resp:r.resp, prio:r.prio, prog:r.prog, fecha:r.fecha||'', x:x, y:y});
+      });
+      d[3].forEach(function(r){ flujoDe(r.zona).enlaces.push({de:r.de, a:r.a}); });
+      S.patrullas={};
+      d[4].forEach(function(r){
+        var k=r.id.split(':'), i=parseInt(k[1].slice(1),10)-1;
+        if(!(i>=0 && i<50)) return;
+        var p={id:k[1], cargos:r.cargos||{}, nslots:r.nslots};
+        if(r.alias){ p.alias=r.alias; }
+        (S.patrullas[k[0]]=S.patrullas[k[0]]||[])[i]=p;
+      });
+    }
+    async function cargarEspacios(){
+      if(!S._nube){
+        // Primera vez en este navegador: copia de seguridad de lo que había
+        try{
+          if(!localStorage.getItem('scoutpath-respaldo-espacios')){
+            localStorage.setItem('scoutpath-respaldo-espacios', JSON.stringify({eventos:S.eventos, comisiones:S.comisiones, flujos:S.flujos, patrullas:S.patrullas}));
+          }
+        }catch(e){ console.error('localStorage:',e); }
+        // Cada comisión nueva se creaba dos veces: se descarta la copia vacía
+        COMISIONES.forEach(function(c){
+          if(IDS_BASE[c.id] || S.comisionesExtra.some(function(x){ return x.id===c.id; })) return;
+          var copiaVacia=!c.miembros.length && !((S.flujos[c.id]||{}).nodos||[]).length
+            && S.comisionesExtra.some(function(x){ return x.evento===c.evento && x.nombre===c.nombre; });
+          if(!copiaVacia){ S.comisionesExtra.push(c); }
+        });
+      }
+      espListo=true;
+      await sincronizarEspacios();
+      await traerEspacios();
+    }
+    function pintarEspacios(){
+      if(!espPintar || drag || flLink || vista==='mensajes' || modalRoot.innerHTML) return;
+      var campos=root.querySelectorAll('input:not([type=hidden]),textarea');
+      for(var i=0;i<campos.length;i++){ if(campos[i]===document.activeElement || campos[i].value!==campos[i].defaultValue) return; }
+      espPintar=false; render();
+    }
+    // Recoge lo que hayan cambiado los demás, sin interrumpir a quien está escribiendo
+    async function refrescarEspacios(){
+      if(document.hidden) return;
+      await sincronizarEspacios();
+      if(await traerEspacios()){ await cargarMiembrosNube(); espPintar=true; }
+      pintarEspacios();
     }
     function toast(msg,error){
       var t=document.createElement('div'); t.className='toast'+(error?' error':''); t.textContent=msg;
@@ -1882,7 +2053,7 @@ function miembrosEvento(eid){
   COMISIONES.forEach(function(c){ if(c.evento===eid){ c.miembros.forEach(function(n){ set[n]=1; }); } });
   return Object.keys(set).sort(function(a,b){ return a.localeCompare(b,'es'); });
 }
-function guardarLocal(){ try{ localStorage.setItem('scoutpath-v1', JSON.stringify(S)); }catch(e){ console.error('localStorage:',e); } }
+function guardarLocal(){ try{ localStorage.setItem('scoutpath-v1', JSON.stringify(S)); }catch(e){ console.error('localStorage:',e); } sincronizarEspacios(); }
 function flujoDe(cid){
   var f=S.flujos[cid]=S.flujos[cid]||{nodos:[],enlaces:[]};
   f.nodos=f.nodos||[]; f.enlaces=f.enlaces||[];
@@ -4328,7 +4499,7 @@ if(act==='msg-zona'){ abrirChatZona(id); MSG.chatId=''; MSG.mensajes=[]; render(
 if(act==='borrar-evento'){
   if(publicarComo!=='jefatura') return;
   if(!confirm('¿Eliminar este evento y todos sus grupos de trabajo?')) return;
-  for(var iC=COMISIONES.length-1;iC>=0;iC--){ if(COMISIONES[iC].evento===id) COMISIONES.splice(iC,1); }
+  for(var iC=COMISIONES.length-1;iC>=0;iC--){ if(COMISIONES[iC].evento===id){ delete S.flujos[COMISIONES[iC].id]; COMISIONES.splice(iC,1); } }
   var iE=EVENTOS.findIndex(function(x){return x.id===id;}); if(iE>-1) EVENTOS.splice(iE,1);
   S.eventosExtra=S.eventosExtra.filter(function(x){return x.id!==id;});
   S.comisionesExtra=S.comisionesExtra.filter(function(c){return c.evento!==id;});
@@ -4737,17 +4908,6 @@ if(tipoForm==='slot' && slotSel){
         guardarCargos();
         toast('Persona añadida');
       }
-if(tipoForm==='evento'){
-  if(publicarComo!=='jefatura'){ toast('Solo Jefatura puede crear eventos',true); return; }
-  var nomE=(d.get('nombre')||'').trim(), fIni=d.get('fecha')||'', fFinE=d.get('fecha_fin')||'';
-  if(!nomE || !fIni){ toast('Pon título y fecha de inicio',true); return; }
-  if(fFinE && fFinE<fIni){ toast('La fecha de fin no puede ser anterior a la de inicio',true); return; }
-  var plK=d.get('plantilla')||'campamento', plE=PLANTILLAS_EVENTO[plK]||PLANTILLAS_EVENTO.campamento;
-  var nuevoEv={id:uid(), nombre:nomE, sub:(d.get('sub')||'').trim(), icono:plE.icono, plantilla:plK, fecha:fIni, fecha_fin:fFinE};
-  EVENTOS.push(nuevoEv);
-  plE.comisiones.forEach(function(nc){ COMISIONES.push({id:uid(), evento:nuevoEv.id, nombre:nc, miembros:[]}); });
-  toast('Evento creado');
-}
 if(tipoForm==='evento-edit'){
   var evM=EVENTOS.find(function(x){return x.id===d.get('id');});
   if(!evM || publicarComo!=='jefatura') return;
@@ -4756,13 +4916,6 @@ if(tipoForm==='evento-edit'){
   if(fIniM && fFinM && fFinM<fIniM){ toast('La fecha de fin no puede ser anterior a la de inicio',true); return; }
   evM.nombre=nomM; evM.sub=(d.get('sub')||'').trim(); evM.fecha=fIniM; evM.fecha_fin=fFinM;
   toast('Evento actualizado');
-}
-if(tipoForm==='comision'){
-  if(publicarComo!=='jefatura') return;
-  var nomC=(d.get('nombre')||'').trim();
-  if(!nomC) return;
-  COMISIONES.push({id:uid(), evento:d.get('evento'), nombre:nomC, miembros:[]});
-  toast('Comisión creada');
 }
 if(tipoForm==='comision-edit'){
   var cM=COMISIONES.find(function(x){return x.id===d.get('id');});
@@ -4814,14 +4967,15 @@ document.addEventListener('pointercancel',soltarNodo);
         // Mostramos un mensaje de carga
     root.innerHTML = '<div style="display:flex; justify-content:center; align-items:center; height:100vh; font-family:sans-serif; color:#1E3A8A;">Cargando datos del grupo...</div>';
     
-    Promise.all([cargarDatosNube(),cargarMiembrosNube()]).then(function(){
+    Promise.all([cargarDatosNube(),cargarEspacios()]).then(cargarMiembrosNube).then(function(){
   return asegurarYo().catch(function(e){ console.error(e); });
 }).then(function(){
    limpiarVencidas();
   render();
   cargarSolicitudes();
   setInterval(cargarSolicitudes,60000);
-  document.addEventListener('visibilitychange',function(){ if(!document.hidden){ cargarSolicitudes(); } });
+  setInterval(refrescarEspacios,60000);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden){ cargarSolicitudes(); refrescarEspacios(); } });
 });
   }
 })();
