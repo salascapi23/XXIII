@@ -3,15 +3,16 @@
 -- Cómo aplicarlo: Supabase → SQL Editor → pegar todo → Run.
 -- Aplicar ANTES de publicar la versión de index.html que lo usa.
 -- Se apoya en lo que ya existe (mi_grupo, es_jefatura, es_kraal, mi_rol, norm_nombre,
--- puede_espacio, espacio_miembros). Crea cuatro tablas y una función, y añade reglas a la
--- tabla patrullas, que ya existía. No borra ni modifica nada de lo que hay.
+-- puede_espacio, espacio_miembros). Crea cuatro tablas y una función. No borra ni modifica
+-- nada de lo que hay. Las patrullas se guardan en la tabla patrullas, que ya existe; quién
+-- puede verlas y cambiarlas lo decide permisos_por_rol.sql. Los dos archivos se pueden
+-- aplicar en cualquier orden.
 -- Va en una transacción: si algo falla, no se aplica nada.
 --
 -- Quién puede hacer qué (siempre dentro de su propio grupo y con la cuenta activa):
 --   · Jefatura: todo.
 --   · Coordinador: ver y cambiar las tareas de todas las comisiones de los eventos en los que participa.
 --   · Miembro y monitor: ver y cambiar las tareas de los espacios de los que son miembros.
---   · Patrullas: las ve todo el kraal; las cambian Jefatura y los responsables de esa rama.
 --   · Eventos y comisiones: los ve todo el kraal; los crea, cambia y borra solo Jefatura.
 --   · Educandos, familias y cuentas pendientes: nada.
 
@@ -116,20 +117,8 @@ begin
   end loop;
 end $$;
 
--- patrullas ya tiene la regla «kraal_todo» (todo el kraal lee y escribe). Estas son restrictivas:
--- se suman a ella y dejan los cambios solo a Jefatura y a los responsables de la rama.
-create policy espacio_crear on public.patrullas as restrictive for insert to authenticated
-  with check (public.espacio_tengo_acceso('coord_' || rama));
-create policy espacio_cambiar on public.patrullas as restrictive for update to authenticated
-  using (public.espacio_tengo_acceso('coord_' || rama)) with check (public.espacio_tengo_acceso('coord_' || rama));
-create policy espacio_borrar on public.patrullas as restrictive for delete to authenticated
-  using (public.espacio_tengo_acceso('coord_' || rama));
-
 commit;
 
 -- Para deshacerlo todo (borra los datos de las cuatro tablas nuevas; patrullas se conserva):
---   drop policy espacio_crear on public.patrullas;
---   drop policy espacio_cambiar on public.patrullas;
---   drop policy espacio_borrar on public.patrullas;
 --   drop table public.espacio_eventos, public.espacio_comisiones, public.espacio_tareas, public.espacio_enlaces;
 --   drop function public.espacio_tengo_acceso(text);
