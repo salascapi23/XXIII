@@ -8,7 +8,8 @@
 --   2. Jefatura puede quitar el acceso.
 --   3. Un educando solo ve los avisos marcados para educandos: los de su rama y los de todo el grupo.
 --   4. Un único chat de educandos por rama, «coord_<rama>:educandos», que exige tener ficha.
---   5. Los educandos no leen el reparto de cargos.
+--   5. Los educandos no leen el reparto de cargos del Kraal.
+--   6. La estructura de su rama: compañeros con su patrulla y cargo, y nombres de sus responsables.
 --
 -- Va en una transacción: si algo falla, no se aplica nada.
 
@@ -171,9 +172,39 @@ $$;
 create policy educandos_sin_cargos on public.cargos_asignados as restrictive for select to authenticated
   using (mi_rol() is distinct from 'educando');
 
+-- ===== 6. La rama del educando =====
+-- mis_companeros() devolvía nombre, foto y patrulla; ahora también el cargo dentro de ella
+
+drop function public.mis_companeros();
+create function public.mis_companeros()
+returns table (id text, nombre text, foto text, grupo text, patrulla text, cargos text[])
+language sql stable security definer set search_path = public as $$
+  select e.id, e.nombre, e.foto, p.grupo, p.patrulla, p.cargos
+  from educandos yo
+  join educandos e on e.grupo_id = yo.grupo_id and e.rama = yo.rama
+  left join lateral (
+    select pt.patrulla as grupo, coalesce(max(nullif(pt.alias, '')), pt.patrulla) as patrulla, array_agg(pt.cargo) as cargos
+    from patrullas pt where pt.grupo_id = e.grupo_id and pt.rama = e.rama and pt.educando_id = e.id
+    group by pt.patrulla order by pt.patrulla limit 1) p on true
+  where yo.id = mi_ficha()
+$$;
+
+-- Solo el nombre y quién coordina
+create function public.mis_responsables() returns table (nombre text, es_coord boolean)
+language sql stable security definer set search_path = public as $$
+  select m.nombre, coalesce(m.es_coord, false)
+  from educandos yo join espacio_miembros m on m.grupo_id = yo.grupo_id and m.zona = 'coord_' || yo.rama
+  where yo.id = mi_ficha()
+  order by 2 desc, 1
+$$;
+revoke all on function public.mis_companeros(), public.mis_responsables() from public, anon;
+grant execute on function public.mis_companeros(), public.mis_responsables() to authenticated;
+
 commit;
 
 -- Para deshacerlo (antes, volver a la versión anterior de la app):
+--   drop function public.mis_responsables(), public.mis_companeros();
+--   y volver a crear mis_companeros() como está en permisos_ajuste_3.sql, con sus permisos
 --   drop policy educandos_sin_cargos on public.cargos_asignados;
 --   drop policy educando_ve_avisos on public.notas;
 --   create policy educando_ve_avisos on public.notas for select to authenticated

@@ -905,6 +905,21 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
   .msg-lista{max-height:260px;}
   .msg-chat{height:60vh;}
 }
+/* Educando: su rama en pequeño */
+.edu-rama{display:flex; flex-direction:column; gap:var(--space-3); padding:var(--space-3); min-height:0;}
+.edu-rama .rama-resp{padding-bottom:0;}
+.edu-resp{display:flex; flex-wrap:wrap; gap:6px; margin:0; padding:10px 12px; color:#fff; font-size:13px;}
+.edu-resp span{background:rgba(255,255,255,.92); color:var(--gris-900); font-weight:700; padding:4px 10px; border-radius:var(--radius-pill);}
+.edu-resp small{color:var(--gris-700); font-weight:600;}
+.edu-patrulla{background:rgba(0,0,0,.25); border-radius:12px; padding:10px 12px 12px;}
+.edu-patrulla.mia{border:2px solid var(--oro-1);}
+.edu-patrulla h3{margin:0 0 8px; color:#fff; font-size:14px;}
+.edu-patrulla h3 span{background:var(--oro-1); color:var(--gris-900); font-size:11px; padding:2px 8px; border-radius:var(--radius-pill); margin-left:4px;}
+.edu-patrulla ul{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(84px,1fr)); gap:8px;}
+.edu-persona{display:flex; flex-direction:column; align-items:center; gap:2px; min-width:0; padding:8px 4px; background:rgba(255,255,255,.94); border-radius:10px; text-align:center; font-size:12px;}
+.edu-persona b{max-width:100%; overflow-wrap:anywhere;}
+.edu-persona small{color:var(--gris-700); font-size:11px;}
+.edu-persona.yo{background:var(--azul-100);}
 /* Chat: separadores de día, hora y panel dentro de espacios */
 .msg-dia{align-self:center; margin:var(--space-2) 0;}
 .msg-dia span{background:var(--gris-100); color:var(--gris-700); font-size:11px; font-weight:700; padding:3px 10px; border-radius:var(--radius-pill);}
@@ -1087,6 +1102,24 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
   };
   // Lo que comparten las pantallas de familias y de educandos
   const RAMA_FAM = { castores:'🦫 Castores', lobatos:'🐺 Lobatos', scouts:'🧭 Rangers', pioneros:'🏕️ Pioneros', rutas:'🥾 Rutas' };
+  // Las ramas y los cargos de patrulla los usa también la app del Kraal
+  var RAMAS=[
+    {id:'castores',nombre:'Castores',icon:'🦫',edad:'6-8 años',color:'#F09A22'},
+    {id:'lobatos',nombre:'Lobatos',icon:'🐺',edad:'8-11 años',color:'#F2C20E'},
+    {id:'scouts',nombre:'Rangers',icon:'🧭',edad:'11-14 años',color:'#2098D0'},
+    {id:'pioneros',nombre:'Pioneros',icon:'🏕️',edad:'14-17 años',color:'#D80820'},
+    {id:'rutas',nombre:'Rutas',icon:'🥾',edad:'17-21 años',color:'#089030'}
+  ];
+  var CARGOS_PATRULLA=[
+    {id:'guia',nombre:'Guía',abrev:'GUÍA'},
+    {id:'secretario',nombre:'Secretario',abrev:'SEC'},
+    {id:'subguia',nombre:'Subguía',abrev:'S.G'},
+    {id:'tesorero',nombre:'Tesorero',abrev:'TES'},
+    {id:'intendente',nombre:'Intendente',abrev:'INT'},
+    {id:'cocinero',nombre:'Cocinero',abrev:'COC'},
+    {id:'reportero',nombre:'Reportero',abrev:'REP'},
+    {id:'sanitario',nombre:'Sanitario',abrev:'SAN'}
+  ];
   const VIENTO_FAM = { siroco:'Siroco', garbino:'Garbino', poniente:'Poniente', levante:'Levante', mistral:'Mistral', gregal:'Gregal' };
   // Los tres objetivos de cada viento, en el mismo orden en que se guardan
   const OBJETIVOS_FAM = {
@@ -1327,7 +1360,8 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
   // ==========================================
   // EDUCANDOS: pantalla propia, separada de la app del Kraal.
   // El servidor filtra: su ficha, su carta, sus misiones, los avisos marcados para
-  // educandos, sus compañeros (solo nombre, foto y patrulla) y el chat de su rama.
+  // educandos, sus compañeros (nombre, foto, patrulla y cargo), los nombres de sus
+  // responsables y el chat de su rama.
   // ==========================================
   function iniciarEducando(miId, nombre) {
     const TABS = [['misiones', '🎯 Misiones'], ['progresos', '🧭 Progresos'], ['avisos', '🔔 Avisos'], ['chat', '💬 Chat'], ['companeros', '👥 Compañeros']];
@@ -1393,11 +1427,21 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       return '<section class="card"><h2 class="card-title">📅 Próximas fechas</h2>' + (citas.map(htmlNotaFam).join('') || vacio('No hay fechas próximas.')) + '</section>'
         + '<section class="card"><h2 class="card-title">🔔 Avisos</h2>' + (datos.notas.filter(n => !n.fecha).slice(0, 20).map(htmlNotaFam).join('') || vacio('No hay avisos.')) + '</section>';
     }
+    // La rama como la ven los responsables, en pequeño y sin edición: responsables, su patrulla y las demás
     function htmlCompaneros() {
-      const otros = datos.companeros.filter(c => c.id !== datos.ficha.id).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
-      return '<section class="card"><h2 class="card-title" style="margin-bottom:12px;">👥 Mis compañeros</h2>'
-        + (otros.length ? '<div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:14px;">' + otros.map(c => '<div style="text-align:center; font-size:14px;">' + avatar(c.foto, 64) + '<div style="font-weight:700;">' + e(c.nombre) + '</div>'
-          + (c.patrulla ? '<small style="color:var(--gris-500);">' + e(nombrePatrulla(c.patrulla)) + '</small>' : '') + '</div>').join('') + '</div>' : vacio('Todavía no hay nadie más en tu rama.')) + '</section>';
+      const f = datos.ficha, rama = RAMAS.find(r => r.id === f.rama) || {}, orden = CARGOS_PATRULLA.map(c => c.id);
+      const puesto = c => { const n = (c.cargos || []).map(x => orden.indexOf(x)).filter(n => n >= 0); return n.length ? Math.min(...n) : orden.length; };
+      const persona = c => '<li class="edu-persona' + (c.id === f.id ? ' yo' : '') + '">' + avatar(c.foto, 48) + '<b>' + e(c.nombre) + (c.id === f.id ? ' (tú)' : '') + '</b>'
+        + '<small>' + e(CARGOS_PATRULLA.filter(x => (c.cargos || []).includes(x.id)).map(x => x.nombre).join(' · ')) + '</small></li>';
+      const grupo = (titulo, gente, mia) => '<section class="edu-patrulla' + (mia ? ' mia' : '') + '"><h3>' + e(titulo) + (mia ? ' <span>la tuya</span>' : '') + '</h3><ul>'
+        + gente.sort((a, b) => puesto(a) - puesto(b) || a.nombre.localeCompare(b.nombre, 'es')).map(persona).join('') + '</ul></section>';
+      const mia = (datos.companeros.find(c => c.id === f.id) || {}).grupo;
+      const grupos = [...new Set(datos.companeros.map(c => c.grupo).filter(Boolean))].sort((a, b) => (b === mia) - (a === mia) || a.localeCompare(b, 'es', { numeric: true }));
+      const sueltos = datos.companeros.filter(c => !c.grupo);
+      return '<div class="campo-scout edu-rama"><section class="rama-resp"><div class="rama-banda" style="margin:0; background:' + (rama.color || 'var(--azul-800)') + ';"><span>👑 Responsables</span></div><p class="edu-resp">'
+        + (datos.responsables.map(r => '<span>' + e(r.nombre) + (r.es_coord ? ' <small>coordina</small>' : '') + '</span>').join('') || 'Sin asignar') + '</p></section>'
+        + grupos.map(g => { const gente = datos.companeros.filter(c => c.grupo === g); return grupo(nombrePatrulla(gente[0].patrulla), gente, g === mia); }).join('')
+        + (sueltos.length ? grupo(grupos.length ? 'Sin ' + (GRUPO_FAM[f.rama] || 'Patrulla').toLowerCase() : 'Mis compañeros', sueltos, false) : '') + '</div>';
     }
 
     function pintar() {
@@ -1418,7 +1462,8 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
         db.from('perfiles').select('puntos,insignias').maybeSingle(),
         db.from('misiones').select('*').order('fecha_fin'),
         db.from('notas').select('id,tipo,titulo,mensaje,destino,rama,lugar,fecha,hora,creada').order('creada', { ascending: false }),
-        db.rpc('mis_companeros')
+        db.rpc('mis_companeros'),
+        db.rpc('mis_responsables')
       ]);
       if (!$('edu-panel')) return; // ha cerrado sesión mientras cargaba
       const fallo = r.find(x => x.error);
@@ -1430,7 +1475,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
           : 'Tu cuenta no está unida a ninguna ficha. Habla con tu responsable.') + '</div>';
         return;
       }
-      datos = { ficha: r[0].data, progresos: (r[1].data || {}).progresos || {}, carta: r[2].data || {}, misiones: r[3].data, notas: r[4].data, companeros: r[5].data || [] };
+      datos = { ficha: r[0].data, progresos: (r[1].data || {}).progresos || {}, carta: r[2].data || {}, misiones: r[3].data, notas: r[4].data, companeros: r[5].data || [], responsables: r[6].data || [] };
       pintar();
     }
 
@@ -1541,14 +1586,6 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
   var limpiarAlSalir=null; // la define iniciarApp()
   function iniciarApp(){
     var CURSOS=['2025-2026','2026-2027'];
-    var RAMAS=[
-      {id:'castores',nombre:'Castores',icon:'🦫',edad:'6-8 años',color:'#F09A22'},
-      {id:'lobatos',nombre:'Lobatos',icon:'🐺',edad:'8-11 años',color:'#F2C20E'},
-      {id:'scouts',nombre:'Rangers',icon:'🧭',edad:'11-14 años',color:'#2098D0'},
-      {id:'pioneros',nombre:'Pioneros',icon:'🏕️',edad:'14-17 años',color:'#D80820'},
-      {id:'rutas',nombre:'Rutas',icon:'🥾',edad:'17-21 años',color:'#089030'}
-
-    ];
     var VISTAS=[
       {id:'corcho',icon:'🏠',txt:'Grupo XXIII'},{id:'kraal',icon:'🧑‍🤝‍🧑',txt:'Kraal'}, {id:'ramas',icon:'🌿',txt:'Ramas'}, {id:'educandos',icon:'👥',txt:'Educandos'},{id:'viejoslobos',icon:'🐺',txt:'Viejos Lobos'}
       , {id:'padres',icon:'👨‍👩‍👧',txt:'Padres'}, 
@@ -1612,16 +1649,6 @@ S.eventos=S.eventos||EVENTOS; S.comisiones=S.comisiones||COMISIONES; S.tareas=S.
 EVENTOS=S.eventos; COMISIONES=S.comisiones;
 var slotSel=null;
 var patSel=null;
-var CARGOS_PATRULLA=[
-  {id:'guia',nombre:'Guía',abrev:'GUÍA'},
-  {id:'secretario',nombre:'Secretario',abrev:'SEC'},
-  {id:'subguia',nombre:'Subguía',abrev:'S.G'},
-  {id:'tesorero',nombre:'Tesorero',abrev:'TES'},
-  {id:'intendente',nombre:'Intendente',abrev:'INT'},
-  {id:'cocinero',nombre:'Cocinero',abrev:'COC'},
-  {id:'reportero',nombre:'Reportero',abrev:'REP'},
-  {id:'sanitario',nombre:'Sanitario',abrev:'SAN'}
-];
 var GRUPOS_RAMA={
   castores:{etq:'Pequeños grupos', prefijo:'Madriguera', icono:'🦫', n:3},
   lobatos:{etq:'Pequeños grupos', prefijo:'Seisena', icono:'🐺', n:3},
