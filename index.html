@@ -3,6 +3,9 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
+<!-- De dónde se puede cargar código y con quién puede hablar la app -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/@supabase/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://wrswjledftoqmqzcracd.supabase.co wss://wrswjledftoqmqzcracd.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1E3A8A">
 <link rel="manifest" href="manifest.json">
@@ -826,7 +829,8 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
 }
 </style>
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- Versión fija: para actualizarla, cambia el número y la huella (sha384 de dist/umd/supabase.js) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 </head>
 <body>
 <div id="root"></div>
@@ -855,8 +859,8 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     <!-- Formulario de Registro -->
        <form id="form-register" style="display:none; text-align:left;">
       <div class="field"><label for="reg-tipo">¿Quién eres?</label><select id="reg-tipo"><option value="grupo">Miembro del grupo</option><option value="familia">Familia de un educando</option></select></div>
-      <div class="field"><label>Email</label><input type="email" id="reg-email" required placeholder="tucorreo@ejemplo.com"></div>
-      <div class="field"><label>Contraseña</label><input type="password" id="reg-pass" required placeholder="Mínimo 6 caracteres"></div>
+      <div class="field"><label>Email</label><input type="email" id="reg-email" required autocomplete="email" placeholder="tucorreo@ejemplo.com"></div>
+      <div class="field"><label>Contraseña</label><input type="password" id="reg-pass" required minlength="12" autocomplete="new-password" placeholder="Mínimo 12 caracteres"></div>
       <div class="field"><label id="reg-nombre-txt" for="reg-nombre">Nombre Pedagógico</label><input type="text" id="reg-nombre" required placeholder="Ej: Ibero"></div>
 
       
@@ -976,6 +980,15 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
   regTipo.addEventListener('change', pintarTipoRegistro);
   pintarTipoRegistro(); // el navegador puede recordar la opción al recargar
 
+  // Quien ya tiene sesión solo escribe el nombre y el código
+  function pedirCuenta(si) {
+    ['reg-email', 'reg-pass'].forEach(id => {
+      const campo = document.getElementById(id);
+      campo.required = si;
+      campo.closest('.field').style.display = si ? '' : 'none';
+    });
+  }
+
   function mostrarMsg(texto, error) {
     authMsg.style.display = 'block';
     authMsg.style.color = error ? 'var(--rojo)' : 'var(--verde-700)';
@@ -986,11 +999,12 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     if (window.appIniciada) return;
     const pend = document.getElementById('pendiente-screen');
     const { data: { session } } = await db.auth.getSession();
-    if (!session) { pend.style.display = 'none'; loginScreen.style.display = 'flex'; return; }
+    if (!session) { pedirCuenta(true); pend.style.display = 'none'; loginScreen.style.display = 'flex'; return; }
        const r = await db.from('usuarios_perfiles').select('estado,grupo_id,rol,nombre_pedagogico').eq('id', session.user.id).maybeSingle();
     if (r.error) { loginScreen.style.display = 'flex'; mostrarMsg('Error: ' + r.error.message, true); return; }
     if (!r.data || !r.data.grupo_id) {
-      // Cuenta sin perfil: falta el código del grupo
+      // Cuenta sin perfil: falta el código. El correo y la contraseña ya los tiene
+      pedirCuenta(false);
       pend.style.display = 'none';
       loginScreen.style.display = 'flex';
       document.getElementById('tab-register').click();
@@ -1005,6 +1019,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       loginScreen.style.display = 'none';
       pend.style.display = 'none';
       window.appIniciada = true;
+      if (r.data.rol === 'padre' || r.data.rol === 'educando') borrarCopiaAntigua(); // sus pantallas no la usan
       if (r.data.rol === 'padre') {
         // Si antes entró alguien del Kraal en esta pestaña, se recarga para no dejar nada suyo en memoria
         if (window.kraalIniciado) { location.reload(); return; }
@@ -1012,7 +1027,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
         return;
       }
       window.kraalIniciado = true;
-      iniciarApp();
+      iniciarApp(session.user.id);
     }
   }
 
@@ -1045,9 +1060,13 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       // 1. Crear la cuenta (si quedó una sesión de un intento anterior, se reutiliza)
       const { data: { session } } = await db.auth.getSession();
       if (!session) {
-        const { data: authData, error: authError } = await db.auth.signUp({ email: email, password: pass });
+        const { data: authData, error: authError } = await db.auth.signUp({ email: email, password: pass, options: { emailRedirectTo: location.origin + location.pathname } });
         if (authError) throw authError;
-        if (!authData.session) throw new Error('Desactiva "Confirm email" en Supabase (Authentication → Sign In / Providers → Email).');
+        if (!authData.session) {
+          // Con el correo por verificar no hay sesión: al abrir el enlace se vuelve aquí a poner el código
+          mostrarMsg('Te hemos enviado un correo. Ábrelo, pulsa el enlace y vuelve a escribir aquí tu código. Si ya tenías cuenta, inicia sesión.', false);
+          return;
+        }
       }
       // 2. Pedir entrar al grupo: el código se comprueba en el servidor
       const r = await db.rpc(esFam ? 'unirse_como_familia' : 'unirse_con_codigo', { p_codigo: codigo, p_nombre: nombre });
@@ -1316,11 +1335,30 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
 
   // Arrancamos comprobando si hay sesión
   checkUser().catch(err => {
-    document.getElementById('root').innerHTML = '<div style="padding:20px;color:red;">Error: ' + err.message + '</div>';
+    document.getElementById('root').innerHTML = '<div style="padding:20px;color:red;">No se ha podido abrir ScoutPath. Recarga la página.</div>';
+    console.error('Error al arrancar:', err);
   });
 
-  var limpiarAlSalir=null; // la define iniciarApp()
-  function iniciarApp(){
+  var limpiarAlSalir=null, haySinGuardar=null; // las define iniciarApp()
+  window.addEventListener('beforeunload', ev => {
+    if (window.appIniciada && haySinGuardar && haySinGuardar()) { ev.preventDefault(); ev.returnValue = ''; }
+  });
+  function borrarCopiaAntigua(){
+    try{ localStorage.removeItem('scoutpath-v1'); localStorage.removeItem('scoutpath-respaldo-espacios'); }catch(e){ console.error('localStorage:',e); }
+  }
+  function iniciarApp(miCuenta){
+    function guardarCopia(){ try{ sessionStorage.setItem('scoutpath-copia', JSON.stringify({cuenta:miCuenta, S:S})); }catch(e){ console.error('sessionStorage:',e); } }
+    function leerCopia(){
+      var c=null;
+      try{ c=JSON.parse(sessionStorage.getItem('scoutpath-copia')); }catch(e){ console.error('sessionStorage:',e); }
+      if(c && c.cuenta===miCuenta) return c.S;
+      // Versiones anteriores la dejaban en localStorage: se recoge una vez, por si tenía algo sin subir, y se borra
+      var vieja=null;
+      try{ vieja=JSON.parse(localStorage.getItem('scoutpath-v1')); }catch(e){ console.error('localStorage:',e); }
+      if(vieja){ try{ sessionStorage.setItem('scoutpath-copia', JSON.stringify({cuenta:miCuenta, S:vieja})); }catch(e){ return vieja; } }
+      borrarCopiaAntigua();
+      return vieja;
+    }
     var CURSOS=['2025-2026','2026-2027'];
     var RAMAS=[
       {id:'castores',nombre:'Castores',icon:'🦫',edad:'6-8 años',color:'#F09A22'},
@@ -1374,7 +1412,9 @@ var RESERVA={id:'reserva', nombre:'Reserva', icono:'📦', miembros:[]};
     function uid(){return Math.random().toString(36).slice(2,9);}
     function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
     
-    var S = JSON.parse(localStorage.getItem('scoutpath-v1')) || {curso:'2026-2027', notas:[], educandos:[], padres:[], viejoslobos:[], misiones:[]};
+    // La copia de trabajo vive en sessionStorage: aguanta recargas y desaparece al cerrar la pestaña.
+    // Lleva el id de la cuenta para no mezclar lo de dos personas
+    var S = leerCopia() || {curso:'2026-2027', notas:[], educandos:[], padres:[], viejoslobos:[], misiones:[]};
     if(S.cargosMiembros){ CARGOS.forEach(function(c){ if(S.cargosMiembros[c.id]) c.miembros=S.cargosMiembros[c.id]; }); }
 if(S.reservaMiembros){ RESERVA.miembros=S.reservaMiembros; }
 S.eventosExtra=S.eventosExtra||[]; S.comisionesExtra=S.comisionesExtra||[]; S.comisionesMiembros=S.comisionesMiembros||{};
@@ -1551,24 +1591,21 @@ function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contac
         return antes!==JSON.stringify(f);
       });
     }
-    // Al salir se borran de este dispositivo los datos que ya están en la nube
-    limpiarAlSalir=function(){
-      function pendientes(tabla,lista,aFila){ return (lista||[]).filter(function(x){ return filasCambiadas(tabla,[aFila(x)]).length; }); }
-      S.notas=pendientes('notas',S.notas,notaAFila);
-      S.misiones=pendientes('misiones',S.misiones,misionAFila);
-      var progs={};
-      filasCambiadas('educandos_privado',educandosPrivadoAFilas()).forEach(function(f){ progs[f.educando_id]=f.progresos; });
-      S.progresos=progs;
-      S.educandos=pendientes('educandos',S.educandos,educandoAFila);
-      var quedan=filasCambiadas('perfiles',perfilesAFilas()).map(claveFila), ps={};
-      quedan.forEach(function(k){ ps[k]=S.perfiles[k]; });
-      S.perfiles=ps;
-      guardarLocal();
+    limpiarAlSalir=function(){ try{ sessionStorage.removeItem('scoutpath-copia'); }catch(e){ console.error('sessionStorage:',e); } };
+    // ¿Queda algo que no ha llegado a la nube? Al cerrar o salir se perdería
+    var datosListos=false;
+    haySinGuardar=function(){
+      return datosListos && !!(filasCambiadas('notas',(S.notas||[]).map(notaAFila)).length
+        || filasCambiadas('misiones',(S.misiones||[]).map(misionAFila)).length
+        || filasCambiadas('educandos',(S.educandos||[]).map(educandoAFila)).length
+        || filasCambiadas('educandos_privado',educandosPrivadoAFilas()).length
+        || filasCambiadas('perfiles',perfilesAFilas()).length
+        || (S._nube && cambiosEspacios().n));
     };
 
     async function guardar(){
-      // 1) Caché local (siempre, como seguro)
-      try{ localStorage.setItem('scoutpath-v1', JSON.stringify(S)); }catch(e){ console.error('localStorage:',e); }
+      // 1) Copia de trabajo de esta pestaña
+      guardarCopia();
            // 2) Nube (cada tabla por separado: un fallo no bloquea a las demás)
       async function subir(nombre, tabla, filas, opciones){
         filas=filasCambiadas(tabla,filas);
@@ -1655,9 +1692,17 @@ function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contac
         anotarNube('educandos_privado',rC.data);
         if(rP.data.length){ anotarNube('perfiles',perfilesAFilas()); }
 
-        try{ localStorage.setItem('scoutpath-v1', JSON.stringify(S)); }catch(e){ console.error('localStorage:',e); }
+        guardarCopia();
         // Solo Jefatura rellena una nube vacía: para otros roles, «vacía» puede ser «sin permiso»
-        if(subirLocal){ await asegurarYo(); if(esJefaturaReal()){ guardar(); } }
+        if(subirLocal){ await asegurarYo(); if(esJefaturaReal()){ guardar(); }
+          else {
+            if(!rN.data.length) S.notas=[];
+            if(!rM.data.length) S.misiones=[];
+            if(!rE.data.length) S.educandos=[];
+            if(!rP.data.length) S.perfiles={};
+            guardarCopia();
+          }
+        }
       }catch(err){
         console.error('Error al cargar desde la nube:',err);
         toast("Error al cargar de la nube. Se usan los datos locales", true);
@@ -1756,7 +1801,7 @@ function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contac
           }
         }
         S._nube=copia; espAvisado=false;
-        try{ localStorage.setItem('scoutpath-v1', JSON.stringify(S)); }catch(e){ console.error('localStorage:',e); }
+        guardarCopia();
       }catch(err){
         console.error('Error al guardar eventos, tareas y patrullas en la nube:',err);
         avisarEspacios();
@@ -1771,7 +1816,7 @@ function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contac
     function avisarEspacios(){
       if(espAvisado) return;
       espAvisado=true;
-      toast('Eventos, tareas y patrullas: sin conexión con la nube. De momento solo se guardan en este dispositivo',true);
+      toast('Eventos, tareas y patrullas: sin conexión con la nube. No cierres la app hasta que vuelva: se perderían los cambios',true);
     }
     // Trae lo de la nube. Devuelve true si ha cambiado algo
     async function traerEspacios(){
@@ -1782,7 +1827,7 @@ function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contac
         var antes=JSON.stringify(copiaEspacios());
         aplicarEspacios(rs.map(function(r){ return r.data; }));
         S._nube=copiaEspacios();
-        try{ localStorage.setItem('scoutpath-v1', JSON.stringify(S)); }catch(e){ console.error('localStorage:',e); }
+        guardarCopia();
         return JSON.stringify(S._nube)!==antes;
       }catch(err){
         console.error('Error al cargar eventos, tareas y patrullas:',err);
@@ -1819,12 +1864,6 @@ function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contac
     async function cargarEspacios(){
       try{ await asegurarYo(); }catch(e){ console.error(e); avisarEspacios(); return; }
       if(!S._nube){
-        // Primera vez en este navegador: copia de seguridad de lo que había
-        try{
-          if(!localStorage.getItem('scoutpath-respaldo-espacios')){
-            localStorage.setItem('scoutpath-respaldo-espacios', JSON.stringify({eventos:S.eventos, comisiones:S.comisiones, flujos:S.flujos, patrullas:S.patrullas}));
-          }
-        }catch(e){ console.error('localStorage:',e); }
         // Cada comisión nueva se creaba dos veces: se descarta la copia vacía
         COMISIONES.forEach(function(c){
           if(IDS_BASE[c.id] || S.comisionesExtra.some(function(x){ return x.id===c.id; })) return;
@@ -2109,7 +2148,7 @@ function limpiarVencidas(){
   S.misiones=S.misiones.filter(function(m){return viejas.indexOf(m)<0;});
   var mios=actoresPermitidos().map(function(a){return a.id;});
   viejas.forEach(function(m){ if(mios.indexOf(m.creada_por)>-1 || esJefaturaReal()) borrarEnNube('misiones',m.id); });
-  try{ localStorage.setItem('scoutpath-v1', JSON.stringify(S)); }catch(e){}
+  guardarCopia();
 }
 
 function camposMision(alcances,defecto){
@@ -2517,7 +2556,7 @@ function miembrosEvento(eid){
   COMISIONES.forEach(function(c){ if(c.evento===eid){ c.miembros.forEach(function(n){ set[n]=1; }); } });
   return Object.keys(set).sort(function(a,b){ return a.localeCompare(b,'es'); });
 }
-function guardarLocal(){ try{ localStorage.setItem('scoutpath-v1', JSON.stringify(S)); }catch(e){ console.error('localStorage:',e); } sincronizarEspacios(); }
+function guardarLocal(){ guardarCopia(); sincronizarEspacios(); }
 function flujoDe(cid){
   var f=S.flujos[cid]=S.flujos[cid]||{nodos:[],enlaces:[]};
   f.nodos=f.nodos||[]; f.enlaces=f.enlaces||[];
@@ -3298,7 +3337,10 @@ document.addEventListener('click',function(ev){
       +'<div class="modal-actions"><button type="button" class="btn-secondary" data-act="cerrar">Cerrar</button></div></div></div>';
     return;
   }
-  if(act==='cerrar-sesion'){ cerrarModal(); db.auth.signOut(); }
+  if(act==='cerrar-sesion'){
+    if(haySinGuardar() && !confirm('Hay cambios que no se han podido guardar en la nube. Si sales, se pierden. ¿Salir igualmente?')) return;
+    cerrarModal(); db.auth.signOut();
+  }
 });
 
 document.addEventListener('change',function(ev){
@@ -5598,7 +5640,7 @@ if(act==='msg-zona'){ abrirChatZona(id); MSG.chatId=''; MSG.mensajes=[]; render(
         if(!puedeGestionar(zi)){ return; }
         var opciones='<option value="">— Elegir de la lista —</option>'+personasKraal().filter(function(n){return zi.miembros.indexOf(n)===-1;}).map(function(n){return '<option value="'+esc(n)+'">'+esc(n)+'</option>';}).join('');
         var formP='<div class="field"><label>Persona existente</label><select name="existente">'+opciones+'</select></div><div class="field"><label>…o persona nueva (escribe el nombre)</label><input name="nueva" placeholder="Nombre"></div>';
-        if(zi.tipo==='rama'){ formP+='<label class="check"><input type="checkbox" name="coord"> 👑 Coordinador/a de la rama</label>'; }
+        if(zi.tipo==='rama' && puedeMarcarCoord(zona)){ formP+='<label class="check"><input type="checkbox" name="coord"> 👑 Coordinador/a de la rama</label>'; }
         abrirModal('Añadir persona', formP, 'persona');
         return;
       }
@@ -6076,7 +6118,7 @@ if(tipoForm==='slot' && slotSel){
         if(!puedeGestionar(zi2)){ return; }
         if(!nombreP){ toast('Escribe o elige una persona',true); return; }
         if(zi2.miembros.indexOf(nombreP)===-1){ zi2.miembros.push(nombreP); }
-        if(zi2.tipo==='rama' && d.get('coord')==='on'){ S.ramaCoord[zi2.rama]=nombreP; }
+        if(zi2.tipo==='rama' && d.get('coord')==='on' && puedeMarcarCoord(zona)){ S.ramaCoord[zi2.rama]=nombreP; }
         guardarCargos();
         toast('Persona añadida');
       }
@@ -6144,6 +6186,7 @@ document.addEventListener('pointercancel',soltarNodo);
 }).then(function(){
    if(filasCambiadas('educandos_privado',educandosPrivadoAFilas()).length){ guardar(); }
    limpiarVencidas();
+  datosListos=true;
   render();
   cargarSolicitudes();
   bibPurgar();
