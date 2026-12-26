@@ -1387,12 +1387,15 @@ function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contac
           var sueltas=c.subir.filter(function(x){ return sinPermiso[x.zona]; });
           sueltas.forEach(function(x){ copia[c.tabla][x.id]=JSON.stringify(x); });
           c.subir=c.subir.filter(function(x){ return !sinPermiso[x.zona]; });
-          if(c.subir.length){
+          // Un envío por espacio: si uno se rechaza por permisos, los demás entran
+          var lotes={};
+          c.subir.forEach(function(x){ var k=x.zona||(x.cargos?x.id:''); (lotes[k]=lotes[k]||[]).push(x); });
+          for(var k in lotes){
             // La primera vez se aporta lo que solo estaba en este navegador, sin pisar lo que ya haya en la nube
-            r=await db.from(c.tabla).upsert(c.subir,{onConflict:'grupo_id,id', ignoreDuplicates:primera});
+            r=await db.from(c.tabla).upsert(lotes[k],{onConflict:'grupo_id,id', ignoreDuplicates:primera});
             if(r.error && r.error.code!=='42501') throw r.error;
-            if(r.error){ denegado=true; if(c.tabla==='espacio_comisiones'){ c.subir.forEach(function(x){ sinPermiso[x.id]=1; }); } }
-            c.subir.forEach(function(x){ copia[c.tabla][x.id]=JSON.stringify(x); });
+            if(r.error){ denegado=true; if(c.tabla==='espacio_comisiones'){ lotes[k].forEach(function(x){ sinPermiso[x.id]=1; }); } }
+            lotes[k].forEach(function(x){ copia[c.tabla][x.id]=JSON.stringify(x); });
           }
           if(c.borrar.length){
             r=await db.from(c.tabla).delete().in('id',c.borrar).select('id');
@@ -2059,7 +2062,9 @@ function flujoDe(cid){
   f.nodos=f.nodos||[]; f.enlaces=f.enlaces||[];
   return f;
 }
-function puedeEditarFlujo(z){ return publicarComo==='jefatura' || esMiembro(z); }
+// Coordinación llega a todas las comisiones de los eventos en los que participa
+function coordinaEvento(z){ return !!(z.evento && MSG.yo && MSG.yo.rol==='coordinador' && esMiembro({miembros:miembrosEvento(z.evento)})); }
+function puedeEditarFlujo(z){ return publicarComo==='jefatura' || esMiembro(z) || coordinaEvento(z); }
 
 function lineasHTML(cid){
   var f=flujoDe(cid), p='';
