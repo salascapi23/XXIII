@@ -1207,20 +1207,24 @@ var TABS_EV=[{id:'resumen',txt:'🗺️ Resumen'},{id:'equipo',txt:'👥 Equipo'
     // ==========================================
     // SINCRONIZACIÓN CON SUPABASE
     // ==========================================
-    function notaAFila(n){
+        function notaAFila(n){
       return {
         id:n.id, tipo:n.tipo, titulo:n.titulo, mensaje:n.mensaje||'', destino:n.destino,
         lugar:n.lugar||'', fecha:n.fecha||null, hora:n.hora||null,
         autor:n.autor, apuntados:n.apuntados||[], creada:n.creada||null,
-        ver_padres:!!n.verPadres, ver_lobos:!!n.verLobos
+        ver_padres:!!n.verPadres, ver_lobos:!!n.verLobos,
+        fecha_limite_confirmacion: n.fecha_limite_confirmacion || null, // <--- NUEVO
+        rama: n.rama || null // <--- NUEVO
       };
     }
-    function filaANota(r){
+        function filaANota(r){
       return {
         id:r.id, tipo:r.tipo, titulo:r.titulo, mensaje:r.mensaje||'', destino:r.destino,
         lugar:r.lugar||'', fecha:r.fecha||'', hora:r.hora?String(r.hora).slice(0,5):'',
         autor:r.autor, apuntados:r.apuntados||[], creada:r.creada||'',
-        verPadres:!!r.ver_padres, verLobos:!!r.ver_lobos
+        verPadres:!!r.ver_padres, verLobos:!!r.ver_lobos,
+        fecha_limite_confirmacion: r.fecha_limite_confirmacion || '', // <--- NUEVO
+        rama: r.rama || '' // <--- NUEVO
       };
     }
         function misionAFila(m){
@@ -3293,20 +3297,54 @@ document.addEventListener('click',function(ev){
   return h+'</div>';
 }
 
-    function camposNota(n){
+       function camposNota(n){
       n=n||{};
       var dest=n.destino||'grupo';
       function opD(v,t){ return '<option value="'+v+'"'+(v===dest?' selected':'')+'>'+t+'</option>'; }
       function opT(v,t){ return '<option value="'+v+'"'+(v===n.tipo?' selected':'')+'>'+t+'</option>'; }
       var h='';
       if(n.id){ h+='<input type="hidden" name="editId" value="'+esc(n.id)+'">'; }
-      h+='<div class="field"><label>Tipo de nota</label><select name="tipo">'+opT('aviso','Aviso / Noticia')+opT('evento','Evento fechado')+opT('actividad','Actividad')+'<option value="sondeo" disabled>Sondeo (próximamente)</option></select></div>';
+      
+      // Tipo de nota
+      h+='<div class="field"><label>Tipo de nota</label><select name="tipo" id="nota-tipo">'+opT('aviso','Aviso / Noticia')+opT('evento','Evento fechado')+opT('actividad','Actividad')+opT('reunion','Reunión')+'<option value="sondeo" disabled>Sondeo (próximamente)</option></select></div>';
+      
+      // Destino (¿de quién trata?)
       h+='<div class="field"><label>Destino (¿de quién trata?)</label><select name="destino">'+opD('grupo','Todo el grupo')+'<optgroup label="Ramas">'+RAMAS.map(function(r){return opD('rama:'+r.id,r.nombre);}).join('')+'</optgroup><optgroup label="Comisiones">'+CARGOS.filter(function(c){return !c.principal;}).map(function(c){return opD('comision:'+c.id,c.nombre);}).join('')+'</optgroup></select></div>';
+      
+      // ¿Quién la ve?
       h+='<div class="field"><label>¿Quién la ve?</label><label class="check"><input type="checkbox" checked disabled> 🧑‍🤝‍🧑 Kraal (siempre)</label><label class="check"><input type="checkbox" name="verPadres"'+(n.verPadres?' checked':'')+'> 👨‍👩‍👧 Padres</label><label class="check"><input type="checkbox" name="verLobos"'+(n.verLobos?' checked':'')+'> 🐺 Viejos Lobos</label></div>';
+      
+      // Título y mensaje
       h+='<div class="field"><label>Título corto (máx. 40)</label><input name="titulo" maxlength="40" required value="'+esc(n.titulo||'')+'"></div>';
       h+='<div class="field"><label>Mensaje</label><textarea name="mensaje" rows="3">'+esc(n.mensaje||'')+'</textarea></div>';
+      
+      // Lugar
       h+='<div class="field"><label>📍 Lugar (opcional)</label><input name="lugar" value="'+esc(n.lugar||'')+'"></div>';
+      
+      // Fecha y Hora
       h+='<div style="display:flex;gap:12px;"><div class="field" style="flex:1;"><label>📅 Fecha (opcional)</label><input type="date" name="fecha" value="'+esc(n.fecha||'')+'"></div><div class="field" style="flex:1;"><label>🕐 Hora (opcional)</label><input type="time" name="hora" value="'+esc(n.hora||'')+'"></div></div>';
+
+      // CAMPOS ESPECÍFICOS PARA REUNIONES
+      h+='<div id="campos-reunion" style="display:none; background:#F3F4F6; padding:10px; border-radius:8px; margin-bottom:15px;">';
+      h+='  <p style="font-size:12px; font-weight:800; color:#374151; margin:0 0 10px 0;">Datos de la reunión</p>';
+      h+='  <div class="field"><label>Fecha límite para confirmar</label><input type="date" name="fecha_limite_confirmacion" value="'+esc(n.fecha_limite_confirmacion||'')+'"></div>';
+      h+='  <div class="field"><label>Rama (opcional)</label><select name="rama">'+
+           '<option value="">Todas</option>'+
+           RAMAS.map(function(r){return '<option value="'+r.id+'"'+(n.rama===r.id?' selected':'')+'>'+r.nombre+'</option>';}).join('')+
+           '</select></div>';
+      h+='</div>';
+      
+      // Script para mostrar/ocultar los campos de reunión según el tipo seleccionado
+      setTimeout(function(){
+        var sel = document.getElementById('nota-tipo');
+        var box = document.getElementById('campos-reunion');
+        if(sel && box) {
+          function checkTipo() { box.style.display = (sel.value === 'reunion') ? 'block' : 'none'; }
+          sel.addEventListener('change', checkTipo);
+          checkTipo(); // Ejecutar al abrir el modal
+        }
+      }, 100);
+
       return h;
     }
 
@@ -3499,6 +3537,24 @@ function vRamasResumen(){
   });
   return h+'</div>';
 }
+async function mostrarCodigoFamilia(eid,regenerar){
+  var e=S.educandos.find(function(x){return x.id===eid;});
+  if(!e) return;
+  try{
+    var r=await db.rpc('codigo_familia',{p_educando:eid, p_regenerar:!!regenerar});
+    if(r.error) throw r.error;
+    modalRoot.innerHTML='<div class="modal-backdrop"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="cf-t">'
+      +'<h2 class="modal-title" id="cf-t">🔑 Código de familia · '+esc(e.nombre)+'</h2>'
+      +'<p style="font-size:13px;color:var(--gris-700);margin:0 0 12px;">Entrégalo en persona a la familia. Con él crean su cuenta y se vinculan con '+esc(e.nombre)+'.</p>'
+      +'<div style="font-family:ui-monospace,Consolas,monospace; font-size:28px; font-weight:800; letter-spacing:.12em; text-align:center; padding:14px; background:var(--gris-100); border-radius:12px;">'+esc(r.data)+'</div>'
+      +'<div class="modal-actions"><button type="button" class="btn-secondary" data-act="codigo-copiar" data-id="'+esc(r.data)+'">Copiar</button>'
+      +'<button type="button" class="btn-secondary" data-act="codigo-familia-nuevo" data-id="'+esc(eid)+'">Generar otro</button>'
+      +'<button type="button" class="btn-primary" data-act="cerrar">Cerrar</button></div></div></div>';
+  }catch(err){
+    console.error('Error al obtener el código de familia:',err);
+    toast('No se pudo obtener el código: '+((err&&err.message)||'error'),true);
+  }
+}
     function vEducandos(){
       var lista=S.educandos.filter(function(e){return filtroRama===''||e.rama===filtroRama;});
       var h='<h1 class="page-title">Educandos</h1><p class="page-subtitle">Curso '+esc(S.curso)+'.</p>';
@@ -3507,7 +3563,7 @@ function vRamasResumen(){
       else {
         h+='<table class="tabla"><thead><tr><th>Nombre</th><th>Rama</th><th>Contacto</th><th></th></tr></thead><tbody>';
         lista.forEach(function(e){
-          h+='<tr><td><button class="link-nombre" data-act="perfil" data-id="e:'+esc(e.id)+'">'+esc(e.nombre)+'</button></td><td>'+esc(e.rama)+'</td><td>'+esc(e.contacto)+'</td><td><button class="btn-danger" data-act="borrar-educando" data-id="'+esc(e.id)+'">Borrar</button></td></tr>';
+          h+='<tr><td><button class="link-nombre" data-act="perfil" data-id="e:'+esc(e.id)+'">'+esc(e.nombre)+'</button></td><td>'+esc(e.rama)+'</td><td>'+esc(e.contacto)+'</td><td><button class="btn-secondary" data-act="codigo-familia" data-id="'+esc(e.id)+'">🔑 Código</button><button class="btn-danger" data-act="borrar-educando" data-id="'+esc(e.id)+'">Borrar</button></td></tr>';
         });
         h+='</tbody></table>';
         h+='<h3 class="section-title" style="margin-top:20px;">Cartas</h3><div class="fifa-grid">'+lista.map(function(e){return cartaFifa('e:'+e.id);}).join('')+'</div>';
@@ -4441,7 +4497,16 @@ if(act==='slot' || act==='slot-edit'){
         S.misiones=S.misiones.filter(function(x){return x.id!==id;});
         borrarEnNube('misiones',id); guardar(); render(); return;
       }
-
+if(act==='codigo-familia'){ mostrarCodigoFamilia(id,false); return; }
+if(act==='codigo-familia-nuevo'){
+  if(!confirm('Las familias ya vinculadas no se ven afectadas, pero el código anterior dejará de servir para nuevas familias. ¿Generar uno nuevo?')) return;
+  mostrarCodigoFamilia(id,true); return;
+}
+if(act==='codigo-copiar'){
+  try{ navigator.clipboard.writeText(id); toast('Código copiado'); }
+  catch(e){ toast('Selecciónalo y cópialo a mano',true); }
+  return;
+}
       if(act==='borrar-educando'){ S.educandos=S.educandos.filter(function(e){return e.id!==id;}); borrarEnNube('educandos',id); guardar(); render(); return; }
       if(act==='aprobar-mision'){
         var m = S.misiones.find(function(x){return x.id === id;});
@@ -4579,9 +4644,21 @@ if(tipoForm==='tarea'){
         toast('Educando añadido');
       }
 
-      if(tipoForm==='nota'){
+            if(tipoForm==='nota'){
         S.notas=S.notas||[];
-        var datos={tipo:d.get('tipo'), titulo:d.get('titulo'), mensaje:d.get('mensaje'), destino:d.get('destino'), lugar:d.get('lugar'), fecha:d.get('fecha'), hora:d.get('hora'), verPadres:d.get('verPadres')==='on', verLobos:d.get('verLobos')==='on'};
+        var datos={
+          tipo:d.get('tipo'), 
+          titulo:d.get('titulo'), 
+          mensaje:d.get('mensaje'), 
+          destino:d.get('destino'), 
+          lugar:d.get('lugar'), 
+          fecha:d.get('fecha'), 
+          hora:d.get('hora'), 
+          verPadres:d.get('verPadres')==='on', 
+          verLobos:d.get('verLobos')==='on',
+          fecha_limite_confirmacion: d.get('fecha_limite_confirmacion') || null, // <--- NUEVO
+          rama: d.get('rama') || null // <--- NUEVO
+        };
         var editId=d.get('editId');
         if(editId){
           var notaMod=S.notas.find(function(x){return x.id===editId;});
@@ -4592,6 +4669,24 @@ if(tipoForm==='tarea'){
           toast('Nota publicada');
         }
       }
+        // Si es una reunión, creamos su ficha en la biblioteca
+       if (datos.tipo === 'reunion') {
+          S.fichas = S.fichas || [];
+                    var ramaFicha = datos.rama || (zonaInfo(zona).rama) || 'general';
+          
+          S.fichas.push({
+            id: uid(),
+            nota_id: datos.id,
+            rama_id: ramaFicha, 
+            titulo: datos.titulo,
+            fecha: datos.fecha,
+            lugar: datos.lugar,
+            materiales: [], 
+            comentarios: [], 
+            asistencia: {} 
+          });
+          toast('Ficha de reunión creada en la biblioteca');
+        }
 if(tipoForm==='patrulla' && patSel){
   var ptN=patrullasDe(patSel.rid).find(function(x){return x.id===patSel.pid;});
   var nuevoN=String(d.get('nombre')||'').trim();
