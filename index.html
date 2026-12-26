@@ -1073,6 +1073,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
   function iniciarFamilia(nombre) {
     const RAMA = { castores:'🦫 Castores', lobatos:'🐺 Lobatos', scouts:'🧭 Rangers', pioneros:'🏕️ Pioneros', rutas:'🥾 Rutas' };
     const VIENTO = { siroco:'Siroco', garbino:'Garbino', poniente:'Poniente', levante:'Levante', mistral:'Mistral', gregal:'Gregal' };
+    const PUNTOS = { fisico:'💪 Físico', intelectual:'🧠 Intelectual', emocional:'❤️ Emocional', social:'🤝 Social', espiritual:'🙏 Espiritual', personalidad:'🧭 Personalidad' };
     const TIPO = { aviso:'Aviso', evento:'Evento', actividad:'Actividad', reunion:'Reunión' };
     const e = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
     const fecha = f => String(f).slice(0, 10).split('-').reverse().join('/');
@@ -1090,11 +1091,18 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     function htmlHijo(h) {
       const ins = Array.isArray(h.insignias) ? h.insignias : [];
       const vientos = Object.keys(VIENTO).filter(v => ins.includes('viento:' + v));
-      return '<section class="card"><div class="card-header"><h2 class="card-title">' + e(h.nombre) + '</h2><span class="tag">' + e(RAMA[h.rama] || h.rama) + '</span></div>'
+      const puntos = h.puntos || {}, misiones = h.misiones || [];
+      const foto = /^data:image\//.test(h.foto || '') ? '<img src="' + e(h.foto) + '" alt="" style="width:56px; height:56px; border-radius:50%; object-fit:cover; margin-right:12px;">' : '';
+      return '<section class="card"><div class="card-header"><div style="display:flex; align-items:center;">' + foto + '<h2 class="card-title">' + e(h.nombre) + '</h2></div><span class="tag">' + e(RAMA[h.rama] || h.rama) + '</span></div>'
         + '<p style="font-size:14px; margin:0 0 6px;"><b>Responsable de seguimiento:</b> ' + e(h.responsable || 'sin asignar todavía') + '</p>'
         + '<p style="font-size:14px; margin:0;"><b>Rosa de los vientos:</b> ' + vientos.length + ' de 6'
         + (vientos.length ? ' · ' + vientos.map(v => '🏅 ' + VIENTO[v]).join(' · ') : '')
-        + (ins.includes('rosa') ? ' · 🌟 Paso de rama' : '') + '</p></section>';
+        + (ins.includes('rosa') ? ' · 🌟 Paso de rama' : '') + '</p>'
+        + '<p style="font-size:14px; margin:6px 0 0;"><b>Puntos:</b> ' + Object.keys(PUNTOS).map(k => PUNTOS[k] + ' ' + (Number(puntos[k]) || 0)).join(' · ') + '</p>'
+        + '<h3 style="font-size:15px; margin:14px 0 4px;">🎯 Misiones</h3>'
+        + (misiones.map(m => '<div style="border-top:1px solid var(--gris-100); padding:8px 0; font-size:14px;"><b>' + e(m.titulo) + '</b> · ' + (m.aprobada ? '✅ Conseguida' : 'En marcha')
+          + (m.fecha_fin ? ' · hasta el ' + e(fecha(m.fecha_fin)) : '') + (m.descripcion ? '<br>' + e(m.descripcion) : '') + '</div>').join('') || vacio('No tiene misiones activas.'))
+        + '</section>';
     }
     function htmlNota(n) {
       const d = String(n.destino || '');

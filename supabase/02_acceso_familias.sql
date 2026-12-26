@@ -176,7 +176,8 @@ begin
 end $$;
 
 -- 6) Familia: todo lo que ve, y nada más.
---    No se envían el campo «contacto», la foto ni los puntos, ni quién más está vinculado.
+--    Datos y ficha de cada hijo, sus misiones (personales o de toda su rama) y las notas para Padres.
+--    No se envían el campo «contacto» ni quién más está vinculado.
 create function public.mi_familia() returns jsonb
 language sql stable security definer set search_path = '' as $$
   with hijos as (
@@ -195,7 +196,19 @@ language sql stable security definer set search_path = '' as $$
       select jsonb_agg(jsonb_build_object(
         'id', h.id, 'nombre', h.nombre, 'rama', h.rama, 'responsable', h.responsable,
         'insignias', coalesce((select to_jsonb(p) -> 'insignias' from public.perfiles p
-                               where p.key = 'e:' || h.id), '[]'::jsonb)
+                               where p.key = 'e:' || h.id), '[]'::jsonb),
+        'puntos', coalesce((select to_jsonb(p) -> 'puntos' from public.perfiles p
+                            where p.key = 'e:' || h.id), '{}'::jsonb),
+        'foto', (select to_jsonb(p) -> 'foto' from public.perfiles p where p.key = 'e:' || h.id),
+        'misiones', coalesce((
+          select jsonb_agg(jsonb_build_object(
+            'id', m.j->'id', 'titulo', m.j->'titulo', 'descripcion', m.j->'descripcion',
+            'fecha_fin', m.j->'fecha_fin',
+            'aprobada', coalesce(m.j->'aprobadas' @> to_jsonb('e:' || h.id), false)
+          ) order by m.j->>'fecha_fin')
+          from (select to_jsonb(x) as j from public.misiones x) m
+          where (m.j->>'alcance_tipo' = 'personal' and m.j->>'alcance_id' = 'e:' || h.id)
+             or (m.j->>'alcance_tipo' = 'rama' and m.j->>'alcance_id' = h.rama)), '[]'::jsonb)
       ) order by h.nombre) from hijos h), '[]'::jsonb),
     'notas', coalesce((
       select jsonb_agg(jsonb_build_object(
