@@ -1438,7 +1438,14 @@ function campoHome(){
 function soyResponsableDe(e){
   return !!(esKraalReal() && e.responsable && normNombre(e.responsable)===normNombre(MSG.yo.nombre_pedagogico));
 }
-function puedeAprobar(m){ return publicarComo==='jefatura' || publicarComo===m.creada_por; }
+function puedeAprobar(m){
+  if(publicarComo==='jefatura') return true;
+  if(!publicarComo || publicarComo!==m.creada_por) return false;
+  if(publicarComo.indexOf('coord_')!==0 || soyCoordinador(publicarComo.slice(6))) return true;
+  // Responsable que no coordina: solo las misiones personales de los educandos a su cargo
+  var e=m.alcance_tipo==='personal' && S.educandos.find(function(x){return 'e:'+x.id===m.alcance_id;});
+  return !!e && soyResponsableDe(e);
+}
 
 function alcancesPermitidos(actor){
   var a=[];
@@ -1452,10 +1459,10 @@ function alcancesPermitidos(actor){
     CARGOS.forEach(function(c){ a.push({g:c.principal?'Cargos':'Comisiones', v:'cargo|'+c.id, t:c.nombre}); });
     COMISIONES.forEach(function(c){ a.push({g:'Comisiones de evento', v:'cargo|'+c.id, t:etiquetaZona(c.id)}); });
   } else if(actor.indexOf('coord_')===0){
-EVENTOS.forEach(function(e){ a.push({g:'Eventos', v:'evento|'+e.id, t:'Todo el evento · '+e.nombre}); });
+    if(soyCoordinador(actor.slice(6))) EVENTOS.forEach(function(e){ a.push({g:'Eventos', v:'evento|'+e.id, t:'Todo el evento · '+e.nombre}); });
     var r=RAMAS.find(function(x){return x.id===actor.slice(6);});
     if(r){
-      opsRama(r);
+      if(soyCoordinador(r.id)) opsRama(r);
       S.educandos.filter(function(e){return e.rama===r.id && soyResponsableDe(e);}).forEach(function(e){
         a.push({g:'Personal (mis educandos)', v:'personal|e:'+e.id, t:e.nombre});
       });
@@ -1753,7 +1760,7 @@ if(evG){ return {tipo:'evento', nombre:'General · '+evG.nombre, icono:evG.icono
 
     function puedeGestionar(z){
       if(publicarComo==='jefatura') return true;
-      if(z.tipo==='rama') return publicarComo==='coord_'+z.rama;
+      if(z.tipo==='rama') return publicarComo==='coord_'+z.rama && soyCoordinador(z.rama);
       return false;
     }
 
@@ -2828,7 +2835,7 @@ function sincronizarInsignias(eid){
   pf.insignias=(pf.insignias||[]).filter(function(x){ return String(x).indexOf('viento:')!==0 && x!=='rosa'; }).concat(nuevas);
 }
 function puedeProgresar(e){
-  return publicarComo==='jefatura' || publicarComo==='coord_'+e.rama || soyResponsableDe(e);
+  return puedeRama(e.rama) || soyResponsableDe(e);
 }
 
 function rosaSVG(eid){
@@ -2999,7 +3006,7 @@ function sincronizarInsignias(eid){
   pf.insignias=(pf.insignias||[]).filter(function(x){ return String(x).indexOf('viento:')!==0 && x!=='rosa'; }).concat(nuevas);
 }
 function puedeProgresar(e){
-  return publicarComo==='jefatura' || publicarComo==='coord_'+e.rama || soyResponsableDe(e);
+  return puedeRama(e.rama) || soyResponsableDe(e);
 }
 
 function estadoDir(eid,d){
@@ -3929,6 +3936,9 @@ function misZonas(){
     .map(function(id){ var z=zonaInfo(id); return {id:id, nombre:etiquetaZona(id), icono:z.icono}; });
 }
 
+function chatIdDeZona(zid){
+  return Object.keys(MSG.zonaChats).find(function(id){ return MSG.zonaChats[id].zid===zid; })||'';
+}
 function zonaComoChat(id){
   var z=MSG.zonaChats[id];
   return z ? {id:id, tipo:'zona', nombre:z.nombre} : null;
@@ -4062,7 +4072,17 @@ function actoresPermitidos(){
   return actores().filter(function(a){ return a.id!=='jefatura' && esMiembro(zonaInfo(a.id)); })
     .concat(COMISIONES.filter(function(c){ return esMiembro(zonaInfo(c.id)); }).map(function(c){ return {id:c.id, nombre:etiquetaZona(c.id)}; }));
 }
+// Coordina la rama quien está marcado como coordinador/a en ella. Jefatura puede hacerlo todo.
+function soyCoordinador(rid){
+  if(esJefaturaReal()) return true;
+  return esKraalReal() && !!S.ramaCoord[rid] && normNombre(S.ramaCoord[rid])===normNombre(MSG.yo.nombre_pedagogico);
+}
+// Jefatura ve a todos; coordinación, a los de su rama; un miembro, a los que tiene a su cargo
+function veEducando(e){ return soyCoordinador(e.rama) || soyResponsableDe(e); }
+// A un espacio entran sus miembros y Jefatura
+function puedeEntrar(zid){ return esJefaturaReal() || (esKraalReal() && esMiembro(zonaInfo(zid))); }
 function ajustarActor(){
+  if(MSG.yo) S.educandos=S.educandos.filter(veEducando);
   var as=actoresPermitidos();
   if(!as.some(function(a){ return a.id===publicarComo; })){ publicarComo=as.length?as[0].id:''; }
 }
@@ -4086,6 +4106,9 @@ function claveApuntado(){ return publicarComo || (MSG.yo ? 'k:'+MSG.yo.nombre_pe
 
 // Acciones que antes solo limitaba la pantalla (o nada). Las demás ya se comprueban en su propio código.
 var PERMISO_ACCION={
+  'zona':puedeEntrar,
+  'ir-espacio':puedeEntrar,
+  'patrulla-abrir':function(id,el){ return puedeEntrar('coord_'+el.getAttribute('data-rama')); },
   'nueva-nota':function(){ return !!publicarComo; },
   'nota-rama':function(){ return !!publicarComo; },
   'editar-nota':function(id){ var n=S.notas.find(function(x){return x.id===id;}); return !!n && puedeEditar(n); },
@@ -4119,7 +4142,7 @@ function denegar(ev){
 document.addEventListener('click',function(ev){
   var el=ev.target.closest && ev.target.closest('[data-act]'); if(!el) return;
   var regla=PERMISO_ACCION[el.getAttribute('data-act')];
-  if(regla && !regla(el.getAttribute('data-id'))) denegar(ev);
+  if(regla && !regla(el.getAttribute('data-id'),el)) denegar(ev);
 },true);
 document.addEventListener('submit',function(ev){
   var regla=ev.target.getAttribute && PERMISO_FORM[ev.target.getAttribute('data-tipo')];
