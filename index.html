@@ -4075,7 +4075,9 @@ function actoresPermitidos(){
 // Coordina la rama quien está marcado como coordinador/a en ella. Jefatura puede hacerlo todo.
 function soyCoordinador(rid){
   if(esJefaturaReal()) return true;
-  return esKraalReal() && !!S.ramaCoord[rid] && normNombre(S.ramaCoord[rid])===normNombre(MSG.yo.nombre_pedagogico);
+  if(!esKraalReal()) return false;
+  if(MSG.yo.rol==='coordinador' && MSG.yo.rama_id===rid) return true;
+  return !!S.ramaCoord[rid] && normNombre(S.ramaCoord[rid])===normNombre(MSG.yo.nombre_pedagogico);
 }
 // Jefatura ve a todos; coordinación, a los de su rama; un miembro, a los que tiene a su cargo
 function veEducando(e){ return soyCoordinador(e.rama) || soyResponsableDe(e); }
@@ -4102,7 +4104,7 @@ function puedeFoto(key){
   if(key.indexOf('e:')===0){ var e=S.educandos.find(function(x){return x.id===key.slice(2);}); return !!e && puedeProgresar(e); }
   return !!MSG.yo && normNombre(key.slice(2))===normNombre(MSG.yo.nombre_pedagogico);
 }
-function claveApuntado(){ return publicarComo || (MSG.yo ? 'k:'+MSG.yo.nombre_pedagogico : ''); }
+function claveApuntado(){ return MSG.yo ? MSG.yo.id : ''; } // la misma que guarda apuntarse() en Supabase
 
 // Acciones que antes solo limitaba la pantalla (o nada). Las demás ya se comprueban en su propio código.
 var PERMISO_ACCION={
@@ -4628,10 +4630,15 @@ if(act==='tarea-borrar'){
       if(act==='apuntar'){
         var nota=S.notas.find(function(x){return x.id===id;});
         if(nota){
-          nota.apuntados=nota.apuntados||[];
-          var i=nota.apuntados.indexOf(claveApuntado());
-          if(i>-1){ nota.apuntados.splice(i,1); } else { nota.apuntados.push(claveApuntado()); }
-          guardar(); render();
+          // Por función: apuntarse no exige permiso para cambiar la nota
+          db.rpc('apuntarse',{p_nota:id}).then(function(r){
+            if(r.error){ console.error('apuntarse:',r.error); toast('No se ha podido guardar',true); return; }
+            nota.apuntados=nota.apuntados||[];
+            var i=nota.apuntados.indexOf(claveApuntado());
+            if(i>-1){ nota.apuntados.splice(i,1); } else { nota.apuntados.push(claveApuntado()); }
+            anotarNube('notas',[notaAFila(nota)]);
+            guardarLocal(); render();
+          });
         }
         return;
       }
