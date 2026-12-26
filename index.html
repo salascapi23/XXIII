@@ -842,20 +842,20 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
 
     <!-- Formulario de Login -->
     <form id="form-login" style="display:block; text-align:left;">
-      <div class="field"><label>Email</label><input type="email" id="log-email" required placeholder="tucorreo@ejemplo.com"></div>
-      <div class="field"><label>Contraseña</label><input type="password" id="log-pass" required placeholder="••••••••"></div>
+      <div class="field"><label for="log-grupo">Contraseña del grupo</label><input type="password" id="log-grupo" autocomplete="off" placeholder="Familias y educandos: déjala vacía"></div>
+      <div class="field"><label for="log-nombre">Tu nombre</label><input type="text" id="log-nombre" required autocomplete="username" placeholder="El que escribiste al crear la cuenta"></div>
+      <div class="field"><label for="log-pass">Tu contraseña personal</label><input type="password" id="log-pass" required autocomplete="current-password"></div>
       <button type="submit" class="btn-primary" style="width:100%; padding:12px; font-size:16px; margin-top:10px;">Entrar</button>
     </form>
 
     <!-- Formulario de Registro -->
        <form id="form-register" style="display:none; text-align:left;">
       <div class="field"><label for="reg-tipo">¿Quién eres?</label><select id="reg-tipo"><option value="grupo">Miembro del grupo</option><option value="familia">Familia de un educando</option></select></div>
-      <div class="field"><label>Email</label><input type="email" id="reg-email" required autocomplete="email" placeholder="tucorreo@ejemplo.com"></div>
-      <div class="field"><label>Contraseña</label><input type="password" id="reg-pass" required minlength="12" autocomplete="new-password" placeholder="Mínimo 12 caracteres"></div>
+      <div class="field"><label for="reg-pass">Tu contraseña personal</label><input type="password" id="reg-pass" required minlength="12" autocomplete="new-password" placeholder="Mínimo 12 caracteres"></div>
       <div class="field"><label id="reg-nombre-txt" for="reg-nombre">Nombre Pedagógico</label><input type="text" id="reg-nombre" required placeholder="Ej: Ibero"></div>
 
       
-      <div class="field"><label id="reg-codigo-txt" for="reg-codigo">Código del grupo</label><input type="password" id="reg-codigo" required autocomplete="off" placeholder="Te lo da la Jefatura en persona"></div>
+      <div class="field"><label id="reg-codigo-txt" for="reg-codigo">Contraseña del grupo</label><input type="password" id="reg-codigo" required autocomplete="off" placeholder="Te lo da la Jefatura en persona"></div>
 
       <div id="reg-info-familia" style="display:none; background:var(--gris-50); border:1px solid var(--gris-300); border-radius:10px; padding:12px; margin-bottom:15px; font-size:12px; color:var(--gris-700);">
         Jefatura tiene que confirmar tu cuenta. Después verás solo lo de tu hijo o hija y, si tienes más en el grupo, podrás añadirlos con su código.
@@ -869,6 +869,17 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
 
          <p id="auth-msg" style="margin-top:15px; font-size:13px; font-weight:bold; display:none;"></p>
     </div>
+  </div>
+
+    <div id="clave-screen" style="display:none; position:fixed; inset:0; background:var(--azul-900); z-index:10000; align-items:center; justify-content:center; padding:20px;">
+    <form id="form-clave" style="background:white; padding:40px; border-radius:16px; max-width:420px; width:100%; box-shadow:0 10px 25px rgba(0,0,0,0.5);">
+      <h2 style="font-family:var(--font-display); color:var(--azul-800); margin:0 0 10px 0;">Elige tu contraseña</h2>
+      <p style="color:var(--gris-500); font-size:14px; margin-bottom:20px;">La que te ha dado Jefatura solo sirve para esta vez. Escribe una que solo sepas tú.</p>
+      <div class="field"><label for="clave-nueva">Contraseña nueva</label><input type="password" id="clave-nueva" required minlength="12" autocomplete="new-password" placeholder="Mínimo 12 caracteres"></div>
+      <button type="submit" class="btn-primary" style="width:100%; padding:12px; font-size:16px;">Guardar y entrar</button>
+      <button type="button" id="btn-salir-clave" class="btn-secondary" style="width:100%; margin-top:10px; padding:12px;">Salir</button>
+      <p id="clave-msg" role="status" style="margin-top:15px; font-size:13px; font-weight:bold; color:var(--rojo);"></p>
+    </form>
   </div>
 
     <div id="pendiente-screen" style="display:none; position:fixed; inset:0; background:var(--azul-900); z-index:10000; align-items:center; justify-content:center; padding:20px;">
@@ -961,7 +972,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     const fam = regTipo.value === 'familia';
     document.getElementById('reg-nombre-txt').textContent = fam ? 'Tu nombre y apellidos' : 'Nombre Pedagógico';
     document.getElementById('reg-nombre').placeholder = fam ? 'Ej: Ana García' : 'Ej: Ibero';
-    document.getElementById('reg-codigo-txt').textContent = fam ? 'Código de familia' : 'Código del grupo';
+    document.getElementById('reg-codigo-txt').textContent = fam ? 'Código de familia' : 'Contraseña del grupo';
     const cod = document.getElementById('reg-codigo');
     cod.type = fam ? 'text' : 'password';
     cod.placeholder = fam ? 'XXXX-XXXX' : 'Te lo da la Jefatura en persona';
@@ -973,12 +984,37 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
 
   // Quien ya tiene sesión solo escribe el nombre y el código
   function pedirCuenta(si) {
-    ['reg-email', 'reg-pass'].forEach(id => {
-      const campo = document.getElementById(id);
-      campo.required = si;
-      campo.closest('.field').style.display = si ? '' : 'none';
-    });
+    const campo = document.getElementById('reg-pass');
+    campo.required = si;
+    campo.closest('.field').style.display = si ? '' : 'none';
   }
+
+  // No se usa correo. Supabase pide una dirección por cuenta: se saca del nombre y no existe como buzón.
+  // La base la calcula igual al pasar las cuentas antiguas; hasta entonces, esas entran con su correo
+  const FIN_USUARIO = '@salascapi23.github.io';
+  function usuarioDe(nombre) {
+    if (nombre.includes('@')) return nombre.trim();
+    const u = nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.|\.$/g, '');
+    return u && u + FIN_USUARIO;
+  }
+  const ERRORES_CUENTA = {
+    invalid_credentials: 'El nombre o la contraseña no son correctos',
+    user_already_exists: 'Ese nombre ya tiene cuenta. Si es la tuya, inicia sesión; si no, añade algo que te distinga',
+    over_request_rate_limit: 'Demasiados intentos. Espera unos minutos',
+    weak_password: 'Esa contraseña es demasiado fácil. Elige otra',
+    same_password: 'Tiene que ser distinta de la que te han dado'
+  };
+  const textoError = err => ERRORES_CUENTA[err.code] || 'Error: ' + err.message;
+
+  // Contraseña del grupo: vale para esta sesión. Devuelve '' si está bien
+  async function darPase(codigo) {
+    const r = await db.rpc('entrar_grupo', { p_codigo: codigo });
+    if (r.error) return sinFuncion(r.error) ? '' : textoError(r.error);
+    if (r.data === 'ok') return '';
+    return r.data === 'bloqueado' ? 'Demasiados intentos. Espera 15 minutos'
+      : codigo ? 'La contraseña del grupo no es correcta' : 'Escribe también la contraseña del grupo';
+  }
+  const sinFuncion = err => err.code === 'PGRST202'; // la base aún no tiene esta parte
 
   function mostrarMsg(texto, error) {
     authMsg.style.display = 'block';
@@ -1005,7 +1041,19 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       loginScreen.style.display = 'none';
       pend.style.display = 'flex';
       if (!window.pollPend) { window.pollPend = setInterval(checkUser, 15000); }
+    } else if (session.user.user_metadata && session.user.user_metadata.clave_temporal) {
+      // Entró con la contraseña que da Jefatura: antes de nada, elige la suya
+      loginScreen.style.display = 'none';
+      pend.style.display = 'none';
+      document.getElementById('clave-screen').style.display = 'flex';
     } else {
+      const pase = await db.rpc('tengo_pase');
+      if (pase.error && !sinFuncion(pase.error)) { loginScreen.style.display = 'flex'; mostrarMsg(textoError(pase.error), true); return; }
+      if (pase.data === false) {
+        await db.auth.signOut({ scope: 'local' });
+        mostrarMsg('Vuelve a entrar con la contraseña del grupo', true);
+        return;
+      }
       if (window.pollPend) { clearInterval(window.pollPend); window.pollPend = null; }
       loginScreen.style.display = 'none';
       pend.style.display = 'none';
@@ -1024,26 +1072,65 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
 
   formLogin.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const btn = formLogin.querySelector('button[type="submit"]');
+    btn.disabled = true;
     mostrarMsg('Entrando...', false);
-    const { error } = await db.auth.signInWithPassword({
-      email: document.getElementById('log-email').value,
-      password: document.getElementById('log-pass').value,
-    });
-    if (error) { mostrarMsg('Error: ' + error.message, true); }
+    window.registrando = true; // la app no arranca hasta comprobar las dos contraseñas
+    try {
+      const { error } = await db.auth.signInWithPassword({
+        email: usuarioDe(document.getElementById('log-nombre').value),
+        password: document.getElementById('log-pass').value,
+      });
+      if (error) { mostrarMsg(textoError(error), true); return; }
+      const codigo = document.getElementById('log-grupo').value.trim();
+      // Sin código, checkUser() decide: familias, educandos y cuentas a medio registrar no lo necesitan
+      const fallo = codigo ? await darPase(codigo) : '';
+      if (fallo && !await sinPerfil()) {
+        await db.auth.signOut({ scope: 'local' });
+        mostrarMsg(fallo, true);
+        return;
+      }
+      authMsg.style.display = 'none';
+      await checkUser();
+    } catch (err) {
+      mostrarMsg(textoError(err), true);
+    } finally {
+      window.registrando = false;
+      btn.disabled = false;
+    }
   });
+  // Cuenta creada que todavía no ha puesto su código
+  async function sinPerfil() {
+    const { data: { session } } = await db.auth.getSession();
+    const r = await db.from('usuarios_perfiles').select('grupo_id').eq('id', session.user.id).maybeSingle();
+    return !r.error && !(r.data && r.data.grupo_id);
+  }
+
+  document.getElementById('form-clave').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button[type="submit"]'), campo = document.getElementById('clave-nueva');
+    btn.disabled = true;
+    const { error } = await db.auth.updateUser({ password: campo.value, data: { clave_temporal: false } });
+    btn.disabled = false;
+    document.getElementById('clave-msg').textContent = error ? textoError(error) : '';
+    if (error) return;
+    campo.value = '';
+    document.getElementById('clave-screen').style.display = 'none';
+    checkUser();
+  });
+  document.getElementById('btn-salir-clave').addEventListener('click', () => db.auth.signOut());
 
      // ==========================================
-  // REGISTRO: código de grupo + email como identificador (sin verificación)
+  // REGISTRO: nombre, contraseña personal y contraseña del grupo o código de familia
   // ==========================================
   formRegister.addEventListener('submit', async (e) => {
     e.preventDefault();
         const btn = formRegister.querySelector('button[type="submit"]');
-    const email = document.getElementById('reg-email').value.trim();
     const pass = document.getElementById('reg-pass').value;
     const nombre = document.getElementById('reg-nombre').value.trim();
     const codigo = document.getElementById('reg-codigo').value.trim();
     const esFam = regTipo.value === 'familia';
-    if (!nombre || !codigo) { mostrarMsg('Rellena tu nombre y el código', true); return; }
+    if (!codigo || !/[a-z0-9]/i.test(usuarioDe(nombre)) || nombre.includes('@')) { mostrarMsg('Escribe tu nombre, sin @, y el código', true); return; }
     btn.disabled = true;
     mostrarMsg('Enviando solicitud...', false);
     window.registrando = true; // evita arrancar la app a mitad del registro
@@ -1051,19 +1138,15 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       // 1. Crear la cuenta (si quedó una sesión de un intento anterior, se reutiliza)
       const { data: { session } } = await db.auth.getSession();
       if (!session) {
-        const { data: authData, error: authError } = await db.auth.signUp({ email: email, password: pass, options: { emailRedirectTo: location.origin + location.pathname } });
+        const { data: authData, error: authError } = await db.auth.signUp({ email: usuarioDe(nombre), password: pass });
         if (authError) throw authError;
-        if (!authData.session) {
-          // Con el correo por verificar no hay sesión: al abrir el enlace se vuelve aquí a poner el código
-          mostrarMsg('Te hemos enviado un correo. Ábrelo, pulsa el enlace y vuelve a escribir aquí tu código. Si ya tenías cuenta, inicia sesión.', false);
-          return;
-        }
+        if (!authData.session) { mostrarMsg('No se pueden crear cuentas ahora mismo. Avisa a Jefatura', true); return; }
       }
       // 2. Pedir entrar al grupo: el código se comprueba en el servidor
       const r = await db.rpc(esFam ? 'unirse_como_familia' : 'unirse_con_codigo', { p_codigo: codigo, p_nombre: nombre });
       if (r.error) throw r.error;
       const TEXTOS = {
-        codigo_incorrecto: 'Código de grupo incorrecto',
+        codigo_incorrecto: 'La contraseña del grupo no es correcta',
         bloqueado: 'Demasiados intentos. Espera 15 minutos',
         grupo_no_existe: 'El grupo no existe',
         nombre_invalido: 'Escribe un nombre válido (entre 2 y 40 letras)'
@@ -1072,10 +1155,11 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
         mostrarMsg((esFam ? TEXTOS_FAMILIA : TEXTOS)[r.data] || 'No se pudo completar el registro', true);
         return;
       }
+      if (!esFam) await darPase(codigo); // ya la ha escrito: no se le vuelve a pedir en esta sesión
       // 3. Muestra «pendiente de aprobación» o entra, según el estado del perfil
       await checkUser();
     } catch (err) {
-      mostrarMsg('Error: ' + err.message, true);
+      mostrarMsg(textoError(err), true);
     } finally {
       window.registrando = false;
       btn.disabled = false;
@@ -1311,6 +1395,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       setTimeout(checkUser, 0); // fuera del callback, como recomienda Supabase
     } else if (event === 'SIGNED_OUT') {
       document.getElementById('pendiente-screen').style.display = 'none';
+      document.getElementById('clave-screen').style.display = 'none';
       loginScreen.style.display = 'flex';
       document.getElementById('root').innerHTML = '';
       if (window.appIniciada) {
@@ -3323,15 +3408,62 @@ document.addEventListener('click',function(ev){
       +'<div class="field"><label for="curso-menu">Curso</label><select id="curso-menu">'
       +CURSOS.map(function(c){ return '<option'+(c===S.curso?' selected':'')+'>'+esc(c)+'</option>'; }).join('')
       +'</select></div>'
+      +'<button class="hoja-item" data-act="clave-mia"><span class="icon">🔑</span>Cambiar mi contraseña</button>'
+      +(esJefaturaReal()?'<button class="hoja-item" data-act="claves"><span class="icon">🗝️</span>Contraseñas del grupo</button>':'')
       +'<button class="hoja-item" data-act="cerrar-sesion"><span class="icon">🚪</span>Cerrar sesión</button>'
       +'<div class="modal-actions"><button type="button" class="btn-secondary" data-act="cerrar">Cerrar</button></div></div></div>';
     return;
   }
+  if(act==='clave-mia'){ pedirClave('mia','🔑 Cambiar mi contraseña','Contraseña nueva',12); return; }
+  if(act==='clave-grupo'){ pedirClave('grupo','🗝️ Contraseña del grupo','Contraseña nueva del grupo',10); return; }
+  if(act==='claves'){ abrirClaves(); return; }
+  if(act==='clave-dar'){ darClave(el.getAttribute('data-id')); return; }
   if(act==='cerrar-sesion'){
     if(haySinGuardar() && !confirm('Hay cambios que no se han podido guardar en la nube. Si sales, se pierden. ¿Salir igualmente?')) return;
     cerrarModal(); db.auth.signOut();
   }
 });
+
+// Contraseñas: la mía, y para Jefatura la del grupo y las de quien la haya olvidado
+function pedirClave(cual,titulo,etiqueta,minimo){
+  modalRoot.innerHTML='<div class="modal-backdrop"><form class="modal" id="form-cambio-clave" data-cual="'+cual+'"><h2 class="modal-title">'+titulo+'</h2>'
+    +(cual==='grupo'?'<p style="font-size:13px;margin:0 0 12px;">El Kraal tendrá que entrar de nuevo con ella. Dásela en persona.</p>':'')
+    +'<div class="field"><label for="cambio-clave">'+etiqueta+'</label><input type="password" id="cambio-clave" required minlength="'+minimo+'" autocomplete="new-password" placeholder="Mínimo '+minimo+' caracteres"></div>'
+    +'<div class="field"><label for="cambio-clave-2">Repítela</label><input type="password" id="cambio-clave-2" required autocomplete="new-password"></div>'
+    +'<div class="modal-actions"><button type="button" class="btn-secondary" data-act="cerrar">Cancelar</button><button type="submit" class="btn-primary">Guardar</button></div></form></div>';
+}
+document.addEventListener('submit',async function(ev){
+  if(ev.target.id!=='form-cambio-clave') return;
+  ev.preventDefault();
+  var clave=document.getElementById('cambio-clave').value;
+  if(clave!==document.getElementById('cambio-clave-2').value){ toast('Las dos contraseñas no son iguales',true); return; }
+  var btn=ev.target.querySelector('[type=submit]'); btn.disabled=true;
+  var grupo=ev.target.getAttribute('data-cual')==='grupo';
+  var r=grupo?await db.rpc('cambiar_contrasena_grupo',{p_nueva:clave}):await db.auth.updateUser({password:clave});
+  btn.disabled=false;
+  if(r.error || (grupo && r.data!=='ok')){ toast(r.error?textoError(r.error):r.data==='corta'?'Es demasiado corta':'No tienes permiso para hacer esto',true); return; }
+  cerrarModal(); toast('Contraseña cambiada');
+});
+async function abrirClaves(){
+  var r=await db.from('usuarios_perfiles').select('id,nombre_pedagogico').eq('estado','activo').order('nombre_pedagogico');
+  if(r.error){ toast('Error: '+r.error.message,true); return; }
+  modalRoot.innerHTML='<div class="modal-backdrop"><div class="modal"><h2 class="modal-title">🗝️ Contraseñas del grupo</h2>'
+    +'<button class="hoja-item" data-act="clave-grupo"><span class="icon">🏕️</span>Cambiar la contraseña del grupo</button>'
+    +'<p style="font-size:13px;margin:12px 0 4px;">Si alguien olvida la suya, dale una nueva en persona. La app le pedirá que elija otra al entrar.</p>'
+    +r.data.filter(function(u){ return !MSG.yo || u.id!==MSG.yo.id; }).map(function(u){
+      return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;"><b>'+esc(u.nombre_pedagogico)+'</b><button type="button" class="btn-secondary" data-act="clave-dar" data-id="'+esc(u.id)+'">Dar una nueva</button></div>';
+    }).join('')
+    +'<div class="modal-actions"><button type="button" class="btn-secondary" data-act="cerrar">Cerrar</button></div></div></div>';
+}
+async function darClave(id){
+  if(!confirm('Su contraseña actual dejará de valer y se cerrarán sus sesiones. ¿Seguir?')) return;
+  var r=await db.rpc('dar_contrasena',{p_id:id});
+  if(r.error){ toast('Error: '+r.error.message,true); return; }
+  modalRoot.innerHTML='<div class="modal-backdrop"><div class="modal"><h2 class="modal-title">🔑 Contraseña para una sola vez</h2>'
+    +'<p style="font-size:13px;margin:0 0 12px;">Dásela en persona. No se vuelve a mostrar.</p>'
+    +'<div id="clave-dada" style="font-family:ui-monospace,Consolas,monospace; font-size:24px; font-weight:800; text-align:center; padding:14px; background:var(--gris-100); border-radius:12px;">'+esc(r.data)+'</div>'
+    +'<div class="modal-actions"><button type="button" class="btn-primary" data-act="cerrar">Cerrar</button></div></div></div>';
+}
 
 document.addEventListener('change',function(ev){
   if(ev.target.id!=='curso-menu') return;
@@ -4916,7 +5048,7 @@ function abrirSolicitudes(){
     var hijos=S.educandos.filter(function(e){ return (s.hijos||[]).indexOf(e.id)>-1; }), esFam=!!(s.hijos||[]).length;
     h+='<div class="card sol-card" data-sid="'+id+'" style="background:var(--gris-50);">'
       +'<div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start;">'
-        +'<div><b>'+esc(s.nombre_pedagogico)+'</b><small style="display:block; color:var(--gris-500);">'+esc(s.email||'')+'</small>'+(esFam?'<small style="display:block;">👨‍👩‍👧 Se registró con el código de '+esc(hijos.map(function(e){return e.nombre;}).join(', ')||'un educando')+'</small>':'')+'</div>'
+        +'<div><b>'+esc(s.nombre_pedagogico)+'</b>'+(esFam?'<small style="display:block;">👨‍👩‍👧 Se registró con el código de '+esc(hijos.map(function(e){return e.nombre;}).join(', ')||'un educando')+'</small>':'')+'</div>'
         +'<button class="btn-danger" data-act="sol-rechazar" data-id="'+id+'">Rechazar</button></div>'
       +'<div class="field" style="margin-top:10px;"><label>Tipo de perfil</label>'
         +'<select class="sol-tipo"><option value="kraal">Kraal (responsable)</option><option value="padres"'+(esFam?' selected':'')+'>Padre / madre</option><option value="viejos">Viejo Lobo</option></select></div>'
