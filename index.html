@@ -256,6 +256,45 @@ button.bib-nombre{cursor:pointer;} button.bib-nombre:hover b{text-decoration:und
 .ovr-badge b{display:block; font-family:var(--font-display); font-size:36px; font-weight:800;}
 .ovr-badge small{font-size:11px; font-weight:800; opacity:.85;}
 
+/* COLECCIÓN DE LA CARTA: lo pegado en la cabecera y el escáner */
+.carta-head[data-rama="castores"]{background:linear-gradient(180deg,#C2700C,#6B3A06);}
+.carta-head[data-rama="lobatos"]{background:linear-gradient(180deg,#A37B04,#574202);}
+.carta-head[data-rama="scouts"]{background:linear-gradient(180deg,#1A86BA,#0C4A6E);}
+.carta-head[data-rama="pioneros"]{background:linear-gradient(180deg,#D80820,#6E0412);}
+.carta-head[data-rama="rutas"]{background:linear-gradient(180deg,#089030,#04491A);}
+.carta-head[data-rama="kraal"]{background:linear-gradient(180deg,#4F46E5,#312E81);}
+.carta-head{overflow:hidden;}
+.carta-cerrar,.carta-head .btn-foto{z-index:2;}
+.carta-head .btn-foto{position:relative;}
+.carta-suelta{max-width:440px; margin:0 auto 14px; background:#F3E9D2; border-radius:var(--radius-lg); overflow:hidden;}
+.obj-capa{position:absolute; inset:0; pointer-events:none;}
+.obj-pieza{position:absolute; display:block; padding:0; border:none; background:none; line-height:0; filter:drop-shadow(0 2px 3px rgba(0,0,0,.45));}
+button.obj-pieza{pointer-events:auto; cursor:grab; touch-action:none;}
+.obj-pieza.sel{outline:2px dashed #fff; outline-offset:3px; border-radius:6px;}
+.obj-pieza img,.obj-pieza svg{width:100%; height:auto; display:block;}
+.obj-botones{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:0 0 10px;}
+.obj-botones label{cursor:pointer; position:relative;}
+.obj-botones label:focus-within{outline:3px solid var(--azul-300); outline-offset:2px;}
+.obj-botones input{position:absolute; opacity:0; width:1px; height:1px;}
+.obj-botones .sel{background:var(--azul-600); color:#fff;}
+.obj-titulo{font-size:14px; margin:14px 0 8px;}
+.obj-rejilla{display:grid; grid-template-columns:repeat(auto-fill,minmax(88px,1fr)); gap:8px;}
+.obj-celda{display:flex; flex-direction:column; align-items:center; gap:4px; min-width:0; padding:8px 4px; border:2px solid transparent; border-radius:12px; background:#fff; color:inherit; font:inherit;}
+button.obj-celda{cursor:pointer;}
+.obj-celda.sel{border-color:var(--azul-600);}
+.obj-celda img,.obj-celda svg{width:58px; height:58px; object-fit:contain;}
+.obj-celda span{font-size:11.5px; font-weight:700; text-align:center; overflow-wrap:anywhere;}
+.obj-celda small{font-size:10.5px; color:var(--gris-700); text-align:center;}
+.obj-celda i{font-size:10.5px; font-style:normal; font-weight:700; color:var(--verde-800);}
+.obj-ficha{background:#fff; border-radius:12px; padding:12px; margin-bottom:10px; font-size:13px;}
+.obj-ficha small{display:block; color:var(--gris-700); margin-bottom:8px;}
+.obj-ficha label{display:flex; align-items:center; gap:10px; margin-bottom:8px; font-weight:700;}
+.obj-ficha label[hidden]{display:none;}
+.obj-ficha input[type=range]{flex:1; min-width:0;}
+.obj-borrar{color:#B91C1C;}
+.obj-aviso{margin:0 0 10px; font-size:13px; font-weight:700; color:#B91C1C;}
+#obj-lienzo{display:block; width:min(240px,100%); margin:0 auto 12px; cursor:move; touch-action:none; border-radius:10px; background:repeating-conic-gradient(#D6D3CB 0 25%,#fff 0 50%) 0 0/20px 20px;}
+
 /* CARTA ESTILO FIFA */
 .fifa-grid{display:flex; flex-wrap:wrap; gap:14px; margin-top:12px;}
 .fifa{position:relative; width:132px; height:210px; border-radius:14px 14px 28px 28px; padding:8px; display:flex; flex-direction:column; align-items:center; cursor:pointer; color:#1F2937; box-shadow:0 8px 14px rgba(0,0,0,.35); border:3px solid transparent; background:linear-gradient(160deg,var(--c1,#FDFBFB),var(--c2,#E5E7EB)) padding-box, linear-gradient(160deg,var(--b1,var(--oro-1)),var(--b2,var(--oro-2))) border-box; transition:transform .2s;}
@@ -752,24 +791,6 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
   .hm-ramas-grid2{gap:var(--space-3) var(--space-2);}
   .hm-ramas-grid2 .kz-item{max-width:130px;}
 }
-/* ===== PROGRESOS (vientos) ===== */
-.prog-scroll{overflow-x:auto; border:1px solid var(--gris-300); border-radius:var(--radius-md);}
-.prog-tabla{width:100%; border-collapse:collapse; font-size:13px; min-width:880px;}
-.prog-tabla th{background:var(--azul-600); color:#fff; padding:6px 8px; text-align:center; font-weight:700; white-space:nowrap; border-bottom:4px solid var(--vc,var(--azul-800));}
-.prog-tabla th:first-child{text-align:left; position:sticky; left:0; z-index:2;}
-.prog-rumbo{display:block; font-family:var(--font-display); font-size:15px; font-weight:800; opacity:.9;}
-.prog-tabla td{padding:5px 6px; border-bottom:1px solid var(--gris-100); text-align:center; background:#fff;}
-.prog-tabla tbody tr:nth-child(even) td{background:var(--gris-50);}
-.prog-tabla td:first-child{text-align:left; position:sticky; left:0; z-index:1; font-weight:700; white-space:nowrap;}
-.prog-pill{border:none; border-radius:var(--radius-pill); padding:5px 10px; font-size:12px; font-weight:700; width:100%; min-width:100px;}
-.prog-pill.est-0{background:#FECACA; color:#B91C1C;}
-.prog-pill.est-1{background:var(--amarillo-100); color:var(--amarillo);}
-.prog-pill.est-2{background:var(--verde-100); color:var(--verde-800);}
-.prog-ins{font-weight:800; color:var(--azul-800); white-space:nowrap;}
-.prog-sel{max-width:130px; padding:5px 6px; border:1.5px solid var(--gris-300); border-radius:8px; font-size:12px;}
-.prog-obj small{display:block; color:var(--gris-500); font-size:12px; font-weight:500;}
-.rosa-wrap{text-align:center; margin-bottom:8px;}
-.rosa-wrap svg{width:100%; max-width:260px; height:auto;}
 /* ===== PROGRESOS ===== */
 .prog-scroll{overflow-x:auto; border:1px solid var(--gris-300); border-radius:var(--radius-md);}
 .prog-tabla{width:100%; border-collapse:collapse; font-size:13px; min-width:900px;}
@@ -1337,14 +1358,122 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     pioneros:{etq:'Equipos Pioneros', prefijo:'Equipo', icono:'🏕️', n:4},
     rutas:{etq:'Equipos Rutas', prefijo:'Equipo', icono:'🥾', n:1}
   };
-  var AVATAR_SVG='<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" fill="#D9CDB4"/><circle cx="50" cy="38" r="18" fill="#8B7355"/><path d="M14 100C14 72 32 62 50 62C68 62 86 72 86 100Z" fill="#8B7355"/><path d="M38 63L50 82L62 63Z" fill="#1E40AF"/><path d="M44 63L50 72L56 63Z" fill="#F5C518"/></svg>';
-  const VIENTO_FAM = { siroco:'Siroco', garbino:'Garbino', poniente:'Poniente', levante:'Levante', mistral:'Mistral', gregal:'Gregal' };
-  // Los tres objetivos de cada viento, en el mismo orden en que se guardan
-  const OBJETIVOS_FAM = {
-    siroco:['Salud', 'Autonomía', 'Carácter'], garbino:['Destreza', 'Habilidades sociales', 'Interiorización'],
-    poniente:['Ciudadanía', 'Servicio', 'Comunión'], levante:['Diversidad', 'Compromiso', 'Comunidad'],
-    mistral:['Naturaleza', 'Vocación', 'Moral cristiana'], gregal:['Sabiduría', 'Fraternidad', 'Oración']
+  // La metodología de cada rama, según los cuadernos de Scouts MSC. La usan el Kraal, las familias y los educandos.
+  // Todas funcionan igual: piezas con tres objetivos y un cierre. Los id se guardan en la base: no cambiarlos.
+  // «pref» y «paso» son las claves de las insignias; «clavePaso», la del cierre dentro de los progresos.
+  var RELACIONES=['Conmigo','Con los demás','Con Dios'];
+  // Los 18 aspectos del modelo de persona de MSC: seis áreas por tres relaciones
+  function objetivosArea(tags,txts){ return tags.map(function(t,i){ return {tag:t, rel:RELACIONES[i], txt:txts[i]}; }); }
+  var TAGS_AREA={
+    fisico:['Cuerpo','Respeto','Naturaleza'], intelectual:['Creatividad','Utilidad','Sabiduría'], emocional:['Autoestima','Comunidad','Amor'],
+    social:['Apertura','Ciudadanía','Fraternidad'], espiritual:['Interiorización','Comunión','Oración'], personalidad:['Autonomía','Compromiso','Vocación']
   };
+  function pasosDesafio(intencion,accion){
+    return [{tag:'Intención',txt:intencion},{tag:'Acción',txt:accion},{tag:'Revisión',txt:'Reviso lo vivido con mi equipo: qué he aprendido, qué cambiaría y qué me dice sobre mi vocación.'}];
+  }
+  function pasosPPV(objetivo){
+    return [{tag:'Objetivos',txt:objetivo},{tag:'Acciones',txt:'Decido cómo voy a hacerlo y lo pruebo con un proyecto propio, acompañado por un mentor.'},{tag:'Integración',txt:'Reviso con el clan qué aporta a mi vida adulta y ajusto lo necesario.'}];
+  }
+  var METODO={
+    castores:{icon:'🦫', simbolo:'Paletas de Glaux', uno:'paleta', varios:'paletas', todos:'las 6 paletas', pref:'paleta', paso:'paso:castores', clavePaso:'_paso_castores',
+      etapas:['Chapoteando','Salida de Paletas','Migración'],
+      ayuda:'Pulsa una paleta para marcar sus objetivos. Con los 3 objetivos conseguidos, el castor completa la paleta de ese consejo de Glaux. La de Personalidad se trabaja la última: con ella, la chapa naranja pasa a morada.',
+      cierre:{boton:'➡️ Empezar la Migración', hecho:'🌊 Migración', stat:'En Migración', toast:'empieza la Migración hacia Lobatos', falta:'la Migración llega con las 6 paletas', nota:'¡En Migración, camino de Lobatos!'},
+      items:[
+        {id:'c_fisico',nombre:'Físico',rumbo:'Paleta verde',abrev:'🟢',area:'Desarrollo físico',lema:'Crezco sano, limpio y ordenado',color:'#15803D',pieza:'#22C55E',obj:objetivosArea(TAGS_AREA.fisico,[
+          'Cuido mi cuerpo: como bien, me lavo y controlo mis movimientos.','Ordeno mis cosas, respeto las de los demás y cuido el sitio que compartimos.','Descubro la naturaleza que Dios ha creado y sé que lo que hago le afecta.'])},
+        {id:'c_intelectual',nombre:'Intelectual',rumbo:'Paleta amarilla',abrev:'🟡',area:'Desarrollo intelectual',lema:'Descubro y creo con los demás',color:'#A16207',pieza:'#FACC15',obj:objetivosArea(TAGS_AREA.intelectual,[
+          'Doy mi opinión, escucho la de otros y busco soluciones con alegría.','Uso lo que sé para ayudar a los demás.','Tengo curiosidad, hago preguntas y conozco historias de la Biblia.'])},
+        {id:'c_emocional',nombre:'Emocional',rumbo:'Paleta roja',abrev:'🔴',area:'Desarrollo emocional',lema:'Digo lo que siento y nos ayudamos',color:'#DC2626',pieza:'#EF4444',obj:objetivosArea(TAGS_AREA.emocional,[
+          'Reconozco lo que siento y aprendo a controlarlo.','Pienso en cómo se sienten los demás y sé a qué grupos pertenezco.','Sé que Dios me quiere e intento querer como Jesús.'])},
+        {id:'c_social',nombre:'Social',rumbo:'Paleta azul',abrev:'🔵',area:'Desarrollo social',lema:'Pongo de mi parte para vivir en el estanque',color:'#2563EB',pieza:'#3B82F6',obj:objetivosArea(TAGS_AREA.social,[
+          'Propongo ideas, espero mi turno y respeto lo que piensan otros.','Convivo con todos y entiendo para qué sirven las normas.','Trato a los demás como hermanos, sin pelear.'])},
+        {id:'c_espiritual',nombre:'Espiritual',rumbo:'Paleta blanca',abrev:'⚪',area:'Desarrollo espiritual',lema:'Escucho lo que me dice Jesús',color:'#475569',pieza:'#FFFFFF',obj:objetivosArea(TAGS_AREA.espiritual,[
+          'Pienso antes de actuar y me pregunto por qué hago las cosas.','Participo en las celebraciones y sé que hay otras religiones.','Rezo para dar gracias, pedir perdón y pedir ayuda.'])},
+        {id:'c_personalidad',nombre:'Personalidad',rumbo:'Chapa morada',abrev:'🟣',area:'Desarrollo de la personalidad',lema:'Soy valiente ayudando a la gente',color:'#7E22CE',pieza:'#7E22CE',ultima:true,obj:objetivosArea(TAGS_AREA.personalidad,[
+          'Me atrevo con cosas nuevas y cumplo lo que prometo cada día.','Estoy disponible para ayudar y termino las tareas que me encargan.','Distingo lo que está bien de lo que está mal e intento actuar como quiere Jesús.'])}
+      ]},
+    lobatos:{icon:'🐺', simbolo:'Huellas de los territorios', uno:'territorio', varios:'territorios', todos:'los 6 territorios', pref:'territorio', paso:'paso:lobatos', clavePaso:'_paso_lobatos',
+      etapas:['Acecho','Atravesando la Selva','Mudando el Pelaje'],
+      ayuda:'Pulsa un territorio para marcar sus lecciones. Con las 3 lecciones conseguidas, el lobato gana la huella de ese territorio. El Colmillo de Akela pide los 6 territorios, vivir las máximas y el acuerdo de toda la manada.',
+      cierre:{boton:'🦷 Dar el Colmillo de Akela', hecho:'🦷 Colmillo de Akela', stat:'Colmillos de Akela', toast:'recibe el Colmillo de Akela', falta:'el Colmillo de Akela pide los 6 territorios y el acuerdo de la manada', nota:'¡Colmillo de Akela conseguido!'},
+      items:[
+        {id:'t_bagheera',nombre:'Bagheera',rumbo:'Huella negra',abrev:'🐆',area:'Desarrollo físico',lema:'Me conozco, me cuido y cuido la naturaleza',color:'#1F2937',pieza:'#1F2937',obj:objetivosArea(TAGS_AREA.fisico,[
+          'Como de forma equilibrada, cuido mi higiene, hago ejercicio y conozco mis límites.','Acepto las diferencias físicas de los demás y evito ponernos en peligro.','Cuido la naturaleza porque es obra de Dios.'])},
+        {id:'t_hathi',nombre:'Hathi',rumbo:'Huella blanca',abrev:'🐘',area:'Desarrollo intelectual',lema:'Tengo los ojos y los oídos bien abiertos',color:'#64748B',pieza:'#FFFFFF',obj:objetivosArea(TAGS_AREA.intelectual,[
+          'Observo lo que pasa, encuentro la clave de un problema y busco soluciones.','Pongo lo que sé al servicio de los demás.','Me pregunto por el sentido de las cosas y conozco lo básico de la Biblia.'])},
+        {id:'t_raksha',nombre:'Raksha',rumbo:'Huella granate',abrev:'🐺',area:'Desarrollo emocional',lema:'Expreso lo que siento y digo la verdad',color:'#881337',pieza:'#881337',obj:objetivosArea(TAGS_AREA.emocional,[
+          'Reconozco mis emociones, sé de dónde vienen y las expreso bien.','Soy bueno con quienes quiero y me siento parte de mis grupos.','Siento que Dios me quiere e intento amar como Jesús.'])},
+        {id:'t_baloo',nombre:'Baloo',rumbo:'Huella marrón',abrev:'🐻',area:'Desarrollo social',lema:'Convivo en manada y respeto sus normas',color:'#92400E',pieza:'#92400E',obj:objetivosArea(TAGS_AREA.social,[
+          'Exploro mi entorno, explico mis ideas y tengo en cuenta las de otros.','Decido con los demás, acepto lo que acordamos y cuido mi entorno.','Trato a todos como hermanos y ayudo antes a quien más lo necesita.'])},
+        {id:'t_hermano_gris',nombre:'Hermano Gris',rumbo:'Huella gris',abrev:'🐺',area:'Desarrollo espiritual',lema:'Siento a Jesús como un hermano',color:'#4B5563',pieza:'#9CA3AF',obj:objetivosArea(TAGS_AREA.espiritual,[
+          'Busco ratos de silencio para pensar en lo que vivo y soy coherente.','Conozco mi fe, participo en mi comunidad y respeto otras creencias.','Entiendo lo que rezo y me intereso por los sacramentos.'])},
+        {id:'t_kaa',nombre:'Kaa',rumbo:'Huella lila',abrev:'🐍',area:'Desarrollo de la personalidad',lema:'Pienso primero en los demás y ayudo con alegría',color:'#7E22CE',pieza:'#C084FC',obj:objetivosArea(TAGS_AREA.personalidad,[
+          'Me pongo objetivos, pienso en las consecuencias y cumplo mis compromisos.','Veo qué necesitan los demás y cumplo lo que asumo con ellos.','Compruebo si actúo según el Evangelio y hago lo mejor.'])}
+      ]},
+    scouts:{icon:'🧭', simbolo:'Rosa de los vientos', uno:'viento', varios:'vientos', todos:'los 6 vientos', pref:'viento', paso:'rosa', clavePaso:'_paso',
+      etapas:['Descubrimiento','Exploración','Orientación'],
+      ayuda:'Pulsa un viento para marcar sus objetivos. Con los 3 objetivos conseguidos, el educando gana la insignia y se enciende su rumbo en la rosa. El Sur está encendido desde el principio y el Norte se enciende con el paso de rama.',
+      cierre:{boton:'➡️ Dar el paso de rama', hecho:'🌟 Paso de rama', stat:'Pasos de rama', toast:'da el paso de rama: ¡Norte alcanzado!', falta:'el Norte llega con el paso de rama', nota:'¡Norte alcanzado, paso de rama dado!'},
+      items:[
+        {id:'siroco',nombre:'Siroco',rumbo:'Rumbo Sureste',abrev:'SE',area:'Uno mismo',lema:'Descubro quién soy',color:'#16A34A',obj:[
+          {tag:'Salud',txt:'Conozco y acepto mi cuerpo, y me esfuerzo por cuidarlo.'},
+          {tag:'Autonomía',txt:'Soy consciente de lo que me motiva y me interesa, y me planteo en qué quiero profundizar.'},
+          {tag:'Carácter',txt:'Identifico, controlo y expreso mis emociones con naturalidad.'}]},
+        {id:'garbino',nombre:'Garbino',rumbo:'Rumbo Suroeste',abrev:'SO',area:'Dios',lema:'Mejoro el mundo con la ayuda de Dios',color:'#2563EB',obj:[
+          {tag:'Naturaleza',txt:'Utilizo de manera responsable los recursos naturales.'},
+          {tag:'Vocación',txt:'Descubro la Misión que Dios tiene preparada para mí en la vida y me dispongo a cumplirla.'},
+          {tag:'Moral cristiana',txt:'Asumo el Ideal cristiano de vida y los valores del Evangelio para con ellos construir un mundo mejor.'}]},
+        {id:'poniente',nombre:'Poniente',rumbo:'Rumbo Oeste',abrev:'O',area:'Los demás',lema:'Conozco mi entorno',color:'#EA580C',obj:[
+          {tag:'Ciudadanía',txt:'Conozco las razones por las que estoy de acuerdo con los grupos a los que pertenezco y tengo criterio para decidir qué está bien y qué está mal.'},
+          {tag:'Servicio',txt:'Participo aportando mi punto de vista de manera crítica y respetando las opiniones de los demás.'},
+          {tag:'Comunión',txt:'Conozco las semejanzas y diferencias de mi fe con otras religiones y creencias, y las respeto.'}]},
+        {id:'levante',nombre:'Levante',rumbo:'Rumbo Este',abrev:'E',area:'Los demás',lema:'Respeto a los demás',color:'#DB2777',obj:[
+          {tag:'Diversidad',txt:'Respeto las diferencias de los demás.'},
+          {tag:'Compromiso',txt:'Soy capaz de ver qué cosas se pueden mejorar en mi entorno y hago lo que esté en mis manos para conseguirlo.'},
+          {tag:'Comunidad',txt:'Soy respetuoso, leal y sincero en mis relaciones con los demás.'}]},
+        {id:'mistral',nombre:'Mistral',rumbo:'Rumbo Noroeste',abrev:'NO',area:'Uno mismo',lema:'Demuestro lo que valgo',color:'#7C3AED',obj:[
+          {tag:'Destreza',txt:'Aporto soluciones creativas y mi opinión a los problemas del día a día.'},
+          {tag:'Habilidades sociales',txt:'Soy parte activa de los grupos a los que pertenezco.'},
+          {tag:'Interiorización',txt:'Descubro que Dios está a mi lado en las cosas que hago cada día y actúo en consecuencia.'}]},
+        {id:'gregal',nombre:'Gregal',rumbo:'Rumbo Noreste',abrev:'NE',area:'Dios',lema:'Tengo a Jesús presente',color:'#B45309',obj:[
+          {tag:'Sabiduría',txt:'Encuentro la conexión de mi fe en Cristo y la Iglesia y profundizo en el sentido y valor de la Palabra de Dios.'},
+          {tag:'Fraternidad',txt:'Quiero a los demás como hermanos, como hijos de Dios, y estoy dispuesto a ayudarles en cualquier situación.'},
+          {tag:'Oración',txt:'Me encuentro personalmente con Jesús a través de la oración.'}]}
+      ]},
+    pioneros:{icon:'🏕️', simbolo:'Faro y nudos', uno:'nudo', varios:'nudos', todos:'los 4 nudos', pref:'nudo', paso:'paso:pioneros', clavePaso:'_paso_pioneros',
+      etapas:['Soltando amarras','La Travesía','¡Tierra a la vista!'],
+      ayuda:'Pulsa un nudo para seguir su desafío, que es un proyecto personal de servicio. Con la intención, la acción y la revisión conseguidas, el pionero completa el nudo. El faro está encendido desde el principio y, con los 4 nudos, llega ¡Tierra a la vista!',
+      cierre:{boton:'➡️ ¡Tierra a la vista!', hecho:'🌅 ¡Tierra a la vista!', stat:'Tierra a la vista', toast:'llega a ¡Tierra a la vista!', falta:'¡Tierra a la vista! llega con los 4 nudos', nota:'¡Tierra a la vista, camino de Rutas!'},
+      items:[
+        {id:'n_profesional',nombre:'Profesional',rumbo:'Nudo plano',abrev:'PRO',area:'Ámbito profesional',lema:'Exploro a qué quiero dedicarme',color:'#1D4ED8',obj:pasosDesafio(
+          'Elijo un servicio relacionado con una profesión que me interesa y preparo el desafío.','Lo llevo a cabo y pongo a prueba mis capacidades e intereses.')},
+        {id:'n_comunidad',nombre:'Comunidad',rumbo:'Nudo ocho',abrev:'COM',area:'Mi entorno cercano',lema:'Ayudo a los que tengo cerca',color:'#C2410C',obj:pasosDesafio(
+          'Descubro qué necesita mi familia, mis amigos o mi clase y preparo el desafío.','Presto ese servicio de forma constante a la gente de mi entorno.')},
+        {id:'n_ciudadania',nombre:'Ciudadanía',rumbo:'Vuelta de escota',abrev:'CIU',area:'La sociedad',lema:'Me implico más allá de mi círculo',color:'#047857',obj:pasosDesafio(
+          'Conozco un problema social de fuera de mi círculo y preparo cómo puedo ayudar.','Colaboro con una asociación o iniciativa que responde a esa necesidad.')},
+        {id:'n_espiritualidad',nombre:'Espiritualidad',rumbo:'Nudo pescador',abrev:'ESP',area:'Mi fe',lema:'Profundizo en mi fe y la comparto',color:'#7E22CE',obj:pasosDesafio(
+          'Pienso en cómo vivo mi fe y elijo cómo quiero profundizar en ella.','Colaboro con la comunidad cristiana en una tarea concreta.')}
+      ]},
+    rutas:{icon:'🥾', simbolo:'Proyecto Personal de Vida', uno:'ámbito', varios:'ámbitos', todos:'los 5 ámbitos', pref:'ppv', paso:'paso:rutas', clavePaso:'_paso_rutas', sinInsignias:true,
+      ayuda:'Pulsa un ámbito para seguir el Proyecto Personal de Vida. En Rutas no hay insignias nuevas: cada ámbito trabajado enciende un cartel de la encrucijada. El proyecto se comparte y se revisa con el clan.',
+      cierre:{boton:'➡️ Revisar el proyecto con el clan', hecho:'🛤️ Proyecto revisado', stat:'Proyectos revisados', toast:'ha revisado su proyecto con el clan', falta:'al final, el proyecto se revisa con el clan', nota:'¡Proyecto revisado con el clan!'},
+      items:[
+        {id:'r_conocerme',nombre:'Conocerme',rumbo:'Yo y el modelo de persona',abrev:'🪞',area:'Punto de partida',lema:'Sé quién soy y adónde quiero ir',color:'#B45309',obj:[
+          {tag:'Conmigo',txt:'Reviso cómo estoy, mis puntos fuertes y débiles, y me pregunto qué quiero hacer con mi vida.'},{tag:'Con los demás',txt:'Reviso mis relaciones y me pregunto qué necesitan los demás de mí.'},{tag:'Con Dios',txt:'Reviso mi vida de fe y me pregunto qué quiere Dios de mí.'}]},
+        {id:'r_projimo',nombre:'El prójimo',rumbo:'Área vocacional',abrev:'🤝',area:'Familia, amigos y vecinos',lema:'Cuido a quienes me rodean',color:'#DB2777',obj:pasosPPV('Me marco qué quiero vivir con mi familia, mis amigos y las personas de mi día a día.')},
+        {id:'r_ciudadania',nombre:'La ciudadanía',rumbo:'Área vocacional',abrev:'🏛️',area:'Participación y voluntariado',lema:'Me comprometo con la sociedad',color:'#2563EB',obj:pasosPPV('Me marco cómo quiero participar en la vida pública y qué voluntariado puedo aportar.')},
+        {id:'r_profesional',nombre:'Lo profesional',rumbo:'Área vocacional',abrev:'💼',area:'Estudios y trabajo',lema:'Mi trabajo también es servicio',color:'#0F766E',obj:pasosPPV('Me marco qué quiero estudiar o en qué trabajar, cómo será útil y cómo seré independiente.')},
+        {id:'r_religioso',nombre:'Lo religioso',rumbo:'Área vocacional',abrev:'✝️',area:'Comunidad e Iglesia',lema:'Encuentro mi lugar en la Iglesia',color:'#7E22CE',obj:pasosPPV('Me marco en qué comunidad quiero vivir la fe y qué papel quiero tener en la Iglesia.')}
+      ]}
+  };
+  function metodoDe(rama){ return METODO[rama] || METODO.scouts; }
+  // Las piezas conseguidas y el cierre, leídos de la lista de insignias de la carta
+  function logrosDe(rama,insignias){
+    var M=metodoDe(rama), ins=Array.isArray(insignias)?insignias:[];
+    return {M:M, items:M.items.filter(function(v){ return ins.indexOf(M.pref+':'+v.id)>-1; }), paso:ins.indexOf(M.paso)>-1};
+  }
+  var AVATAR_SVG='<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" fill="#D9CDB4"/><circle cx="50" cy="38" r="18" fill="#8B7355"/><path d="M14 100C14 72 32 62 50 62C68 62 86 72 86 100Z" fill="#8B7355"/><path d="M38 63L50 82L62 63Z" fill="#1E40AF"/><path d="M44 63L50 72L56 63Z" fill="#F5C518"/></svg>';
   const ESTADO_FAM = ['Sin trabajar', 'En proceso', 'Conseguido'];
   const PUNTOS_FAM = { fisico:'💪 Físico', intelectual:'🧠 Intelectual', emocional:'❤️ Emocional', social:'🤝 Social', espiritual:'🙏 Espiritual', personalidad:'🧭 Personalidad' };
   const TIPO_FAM = { aviso:'Aviso', evento:'Evento', actividad:'Actividad', reunion:'Reunión' };
@@ -1362,6 +1491,227 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       + (n.fecha_limite_confirmacion ? '<p style="font-size:13px; margin:0;">⏳ Confirmar antes del ' + escFam(fechaFam(n.fecha_limite_confirmacion)) + '</p>' : '')
       + (n.mensaje ? '<p style="font-size:14px; margin:6px 0 0; white-space:pre-wrap;">' + escFam(n.mensaje) + '</p>' : '') + '</article>';
   }
+
+  // ===== COLECCIÓN DE LA CARTA PERSONAL (parches, chapas, pines e insignias) =====
+  // La usan la carta del Kraal y la del educando. Quién ve y cambia cada una lo decide la base (carta_objetos.sql).
+  var OBJ={key:'', estado:'', lista:[], sel:'', foto:null, puede:false, aviso:'', repintar:function(){}};
+  var OBJ_TIPOS={parche:'🧵 Parche', chapa:'🔘 Chapa', pin:'📌 Pin', insignia:'🏅 Insignia', objeto:'🎒 Objeto'};
+  var OBJ_LADO=240;
+  async function objAbrir(key, repintar){
+    OBJ={key:key, estado:'cargando', lista:[], sel:'', foto:null, puede:false, aviso:'', repintar:repintar};
+    var mio=OBJ, r=await db.from('carta_objetos').select('id,tipo,nombre,origen,fecha,img,insignia,x,y,tam,giro').eq('key',key).order('creado');
+    if(OBJ!==mio) return;
+    if(r.error) console.error('Colección:',r.error);
+    // PGRST205 y 42P01: la base aún no tiene esta parte
+    OBJ.estado=!r.error?'lista':(r.error.code==='PGRST205'||r.error.code==='42P01')?'sin':'error';
+    OBJ.lista=r.data||[];
+    repintar();
+  }
+  // Las insignias ganadas en la app, de su rama y de las anteriores
+  function insigniasGanadas(insignias){
+    var l=[], ins=Array.isArray(insignias)?insignias:[];
+    Object.keys(METODO).forEach(function(r){
+      var M=METODO[r]; if(M.sinInsignias) return;
+      M.items.forEach(function(v){ if(ins.indexOf(M.pref+':'+v.id)>-1) l.push({clave:M.pref+':'+v.id, nombre:v.nombre, color:v.color, txt:v.abrev}); });
+      if(ins.indexOf(M.paso)>-1) l.push({clave:M.paso, nombre:M.cierre.hecho.replace(/^\S+ /,''), color:'#B8860B', txt:M.icon});
+    });
+    return l;
+  }
+  function objDibujo(o,ganadas){
+    if(!o.insignia) return /^data:image\/(webp|png);base64,/.test(o.img||'')?'<img src="'+escFam(o.img)+'" alt="" draggable="false">':'';
+    var g=ganadas.find(function(x){ return x.clave===o.insignia; });
+    return g?objChapa(g):'';
+  }
+  function objChapa(g){
+    return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="'+g.color+'" stroke="#F5D27A" stroke-width="7"/><circle cx="50" cy="50" r="36" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>'
+      +'<text x="50" y="62" text-anchor="middle" font-size="'+(g.txt.length>2&&/^\w+$/.test(g.txt)?24:34)+'" font-weight="800" fill="#fff">'+escFam(g.txt)+'</text></svg>';
+  }
+  function objEstilo(o){ return 'left:'+Number(o.x)+'%;top:'+Number(o.y)+'%;width:'+Number(o.tam)+'%;transform:translate(-50%,-50%) rotate('+Number(o.giro)+'deg);'; }
+  // Lo que va pegado en la cabecera de la carta. Con «editar», se arrastra o se mueve con las flechas
+  function htmlPegados(key,insignias,editar){
+    return OBJ.key===key?htmlCapa(OBJ.lista,insigniasGanadas(insignias),editar):'';
+  }
+  function htmlCapa(lista,g,editar){
+    return '<div class="obj-capa">'+lista.filter(function(o){ return o.x!==null && o.x!==undefined; }).map(function(o){
+      var d=objDibujo(o,g); if(!d) return '';
+      return editar?'<button type="button" class="obj-pieza'+(OBJ.sel===o.id?' sel':'')+'" data-obj="pieza" data-id="'+escFam(o.id)+'" style="'+objEstilo(o)+'" aria-label="'+escFam(o.nombre)+': arrastra o usa las flechas para moverlo">'+d+'</button>'
+        :'<span class="obj-pieza" role="img" aria-label="'+escFam(o.nombre)+'" style="'+objEstilo(o)+'">'+d+'</span>';
+    }).join('')+'</div>';
+  }
+  // La carta fuera del Kraal: la del educando y, solo para mirar, la que ven las familias
+  function htmlCartaSuelta(f,capa,cuerpo){
+    return '<div class="carta-suelta"><div class="carta-head" data-rama="'+escFam(f.rama)+'">'+capa
+      +'<div class="avatar-anillo"><div class="avatar-foto">'+(/^data:image\//.test(f.foto||'')?'<img src="'+escFam(f.foto)+'" alt="">':AVATAR_SVG)+'</div></div>'
+      +'<div class="carta-nombre-grande">'+escFam(f.nombre)+'</div><div class="carta-sub">'+escFam(RAMA_FAM[f.rama]||f.rama)+'</div></div>'
+      +(cuerpo?'<div class="carta-body">'+cuerpo+'</div>':'')+'</div>';
+  }
+  function htmlCartaFamilia(h){
+    var g=insigniasGanadas(h.insignias), l=(h.objetos||[]).filter(function(o){ return !o.insignia; });
+    return htmlCartaSuelta(h, htmlCapa(h.objetos||[],g,false), l.length?'<h3 class="obj-titulo" style="margin-top:0;">Su colección ('+l.length+')</h3><div class="obj-rejilla">'
+      +l.map(function(o){ return '<div class="obj-celda">'+objDibujo(o,g)+'<span>'+escFam(o.nombre)+'</span>'+(o.origen?'<small>'+escFam(o.origen)+'</small>':'')+'</div>'; }).join('')+'</div>':'');
+  }
+  function htmlColeccion(insignias,puede){
+    OBJ.puede=puede;
+    if(OBJ.estado==='cargando') return vacioFam('Cargando la colección…');
+    if(OBJ.estado==='sin') return vacioFam('La colección todavía no está activada.');
+    if(OBJ.estado==='error') return vacioFam('No se ha podido cargar la colección. Comprueba la conexión y vuelve a abrir la carta.');
+    if(OBJ.foto) return htmlEscaner();
+    var g=insigniasGanadas(insignias), sel=OBJ.lista.find(function(o){ return o.id===OBJ.sel; }), h='';
+    if(OBJ.aviso) h+='<p class="obj-aviso" role="alert">'+escFam(OBJ.aviso)+'</p>';
+    if(puede) h+='<div class="obj-botones"><label class="btn-primary">📷 Escanear<input type="file" accept="image/*" capture="environment" data-obj-foto></label><label class="btn-secondary">🖼️ Elegir una foto<input type="file" accept="image/*" data-obj-foto></label></div>'
+      +'<p class="msg-vacio" style="padding:0 0 10px;">Haz una foto a un parche, una chapa o un pin, guárdalo y tócalo para ponerlo en la carta.</p>';
+    if(puede && sel){
+      h+='<div class="obj-ficha"><b>'+escFam(sel.nombre)+'</b><small>'+escFam([sel.insignia?'🏅 Ganada en ScoutPath':OBJ_TIPOS[sel.tipo], sel.origen, sel.fecha&&fechaFam(sel.fecha)].filter(Boolean).join(' · '))+'</small>'
+        +(sel.x===null||sel.x===undefined?'<button type="button" class="btn-primary" data-obj="poner">Poner en la carta</button>'
+          :'<label>Tamaño<input type="range" min="8" max="45" value="'+Number(sel.tam)+'" data-obj-aj="tam"></label><label>Giro<input type="range" min="-180" max="180" step="5" value="'+Number(sel.giro)+'" data-obj-aj="giro"></label><button type="button" class="btn-secondary" data-obj="quitar">Quitar de la carta</button>')
+        +(sel.insignia?'':' <button type="button" class="btn-secondary obj-borrar" data-obj="borrar">Borrar de la colección</button>')+'</div>';
+    }
+    // Una insignia ganada ocupa fila en la base solo si se ha colocado alguna vez
+    var celdas=OBJ.lista.filter(function(o){ return !o.insignia; }).map(function(o){ return {o:o, dib:objDibujo(o,g), nombre:o.nombre}; });
+    var ganadas=g.map(function(x){ return {o:OBJ.lista.find(function(o){ return o.insignia===x.clave; }), clave:x.clave, dib:objChapa(x), nombre:x.nombre}; });
+    function rejilla(titulo,l,nada){
+      return '<h3 class="obj-titulo">'+titulo+'</h3>'+(l.length?'<div class="obj-rejilla">'+l.map(function(c){
+        var en=c.o && c.o.x!==null && c.o.x!==undefined, dentro=c.dib+'<span>'+escFam(c.nombre)+'</span>'+(en?'<i>En la carta</i>':'');
+        return puede?'<button type="button" class="obj-celda'+(c.o&&c.o.id===OBJ.sel?' sel':'')+'" data-obj="elegir" data-id="'+escFam(c.o?c.o.id:'')+'" data-clave="'+escFam(c.clave||'')+'">'+dentro+'</button>':'<div class="obj-celda">'+dentro+'</div>';
+      }).join('')+'</div>':vacioFam(nada));
+    }
+    return h+rejilla('Escaneados ('+celdas.length+')',celdas,'Todavía no hay nada escaneado.')+(g.length?rejilla('Ganadas en ScoutPath ('+g.length+')',ganadas,''):'');
+  }
+
+  // --- Escáner: encuadrar, recortar y guardar. La foto entera no sale del móvil ---
+  function htmlEscaner(){
+    var f=OBJ.foto;
+    return '<form data-obj-form><p class="obj-aviso" role="alert" id="obj-error" hidden></p><canvas id="obj-lienzo" width="'+OBJ_LADO+'" height="'+OBJ_LADO+'" aria-label="Vista previa: arrastra para encuadrar"></canvas>'
+      +'<div class="obj-botones" role="group" aria-label="Forma del recorte">'+[['circulo','⚪ Redondo'],['cuadro','⬜ Cuadrado'],['silueta','✂️ Quitar el fondo']].map(function(x){ return '<button type="button" class="btn-secondary'+(f.forma===x[0]?' sel':'')+'" aria-pressed="'+(f.forma===x[0])+'" data-obj="forma" data-id="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div>'
+      +'<div class="obj-ficha"><label>Acercar<input type="range" min="1" max="5" step="0.05" value="'+f.zoom+'" data-obj-foto-aj="zoom"></label>'
+      +'<label id="obj-tol"'+(f.forma==='silueta'?'':' hidden')+'>Cuánto fondo quitar<input type="range" min="10" max="150" value="'+f.tol+'" data-obj-foto-aj="tol"></label></div>'
+      +'<div class="field"><label for="obj-nombre">¿Qué es?</label><input id="obj-nombre" name="nombre" maxlength="60" required placeholder="Ej: Parche del campamento"></div>'
+      +'<div class="field"><label for="obj-tipo">Tipo</label><select id="obj-tipo" name="tipo">'+Object.keys(OBJ_TIPOS).map(function(t){ return '<option value="'+t+'">'+OBJ_TIPOS[t]+'</option>'; }).join('')+'</select></div>'
+      +'<div class="field"><label for="obj-origen">¿De dónde es? (opcional)</label><input id="obj-origen" name="origen" maxlength="80" placeholder="Ej: San Jorge 2026"></div>'
+      +'<div class="field"><label for="obj-fecha">Fecha (opcional)</label><input id="obj-fecha" name="fecha" type="date"></div>'
+      +'<div class="modal-actions"><button type="button" class="btn-secondary" data-obj="cancelar">Cancelar</button><button type="submit" class="btn-primary">Guardar</button></div></form>';
+  }
+  function objRecorte(lado){
+    var f=OBJ.foto, c=document.createElement('canvas'), x=c.getContext('2d',{willReadFrequently:true}), e=lado/Math.min(f.img.width,f.img.height)*f.zoom;
+    c.width=c.height=lado;
+    var w=f.img.width*e, h=f.img.height*e, mx=(w-lado)/2, my=(h-lado)/2; // no se puede arrastrar más allá de la foto
+    f.dx=Math.max(-mx/lado,Math.min(mx/lado,f.dx)); f.dy=Math.max(-my/lado,Math.min(my/lado,f.dy));
+    if(f.forma==='circulo'){ x.beginPath(); x.arc(lado/2,lado/2,lado/2-1,0,7); x.clip(); }
+    x.drawImage(f.img,(lado-w)/2+f.dx*lado,(lado-h)/2+f.dy*lado,w,h);
+    if(f.forma==='silueta') objQuitarFondo(x,lado,f.tol);
+    return c;
+  }
+  // Borra desde los bordes hacia dentro todo lo que se parece al color del borde
+  function objQuitarFondo(x,lado,tol){
+    var im=x.getImageData(0,0,lado,lado), d=im.data, cola=[], visto=new Uint8Array(lado*lado), m=[[],[],[]], i;
+    for(i=0;i<lado;i++) [i,(lado-1)*lado+i,i*lado,i*lado+lado-1].forEach(function(p){ cola.push(p); m[0].push(d[p*4]); m[1].push(d[p*4+1]); m[2].push(d[p*4+2]); });
+    m=m.map(function(l){ return l.sort(function(a,b){return a-b;})[l.length>>1]; });
+    while(cola.length){
+      var p=cola.pop(); if(visto[p]) continue; visto[p]=1;
+      if(Math.hypot(d[p*4]-m[0],d[p*4+1]-m[1],d[p*4+2]-m[2])>tol) continue;
+      d[p*4+3]=0;
+      var cx=p%lado; if(cx) cola.push(p-1); if(cx<lado-1) cola.push(p+1); if(p>=lado) cola.push(p-lado); if(p<lado*(lado-1)) cola.push(p+lado);
+    }
+    x.putImageData(im,0,0);
+  }
+  function objPintarLienzo(){
+    var c=document.getElementById('obj-lienzo'); if(!c || !OBJ.foto) return;
+    var x=c.getContext('2d'); x.clearRect(0,0,OBJ_LADO,OBJ_LADO); x.drawImage(objRecorte(OBJ_LADO),0,0);
+  }
+  function objRefrescar(){ OBJ.repintar(); objPintarLienzo(); }
+  function objElegido(){ return OBJ.lista.find(function(o){ return o.id===OBJ.sel; }); }
+  async function objGuardarSitio(o){
+    var r=await db.from('carta_objetos').update({x:o.x,y:o.y,tam:o.tam,giro:o.giro}).eq('id',o.id);
+    if(r.error){ console.error('Colección:',r.error); OBJ.aviso='No se ha guardado el último cambio. Comprueba la conexión.'; objRefrescar(); }
+  }
+  async function objCrear(fila){
+    var mio=OBJ, r=await db.from('carta_objetos').insert(Object.assign({key:OBJ.key},fila)).select('id,tipo,nombre,origen,fecha,img,insignia,x,y,tam,giro').single();
+    if(r.error){ console.error('Colección:',r.error); return /coleccion_llena/.test(r.error.message)?'La colección está llena: borra algo antes de añadir más.':'No se ha podido guardar. Comprueba la conexión.'; }
+    if(OBJ===mio){ OBJ.lista.push(r.data); OBJ.sel=r.data.id; OBJ.aviso=''; }
+    return '';
+  }
+  // Sitios libres a los lados de la foto, para que lo nuevo no caiga siempre encima
+  function objSitio(){
+    var n=OBJ.lista.filter(function(o){ return o.x!==null && o.x!==undefined; }).length, s=[[14,45],[86,55],[14,78],[86,85],[30,22],[70,22]][n%6];
+    return {x:s[0],y:s[1]};
+  }
+  document.addEventListener('click',async function(ev){
+    var b=ev.target.closest('[data-obj]'); if(!b || !OBJ.puede) return;
+    var a=b.getAttribute('data-obj'), id=b.getAttribute('data-id'), o=objElegido();
+    if(a==='elegir'){
+      var clave=b.getAttribute('data-clave');
+      if(id){ OBJ.sel=id; }
+      else { b.disabled=true; OBJ.aviso=await objCrear(Object.assign({tipo:'insignia',nombre:b.querySelector('span').textContent,insignia:clave},objSitio())); }
+      objRefrescar();
+    }
+    else if(a==='pieza'){ if(OBJ.sel!==id){ OBJ.sel=id; objRefrescar(); } }
+    else if(a==='poner' && o){ Object.assign(o,objSitio()); objRefrescar(); objGuardarSitio(o); }
+    else if(a==='quitar' && o){ o.x=o.y=null; objRefrescar(); objGuardarSitio(o); }
+    else if(a==='borrar' && o){
+      if(!confirm('¿Borrar «'+o.nombre+'» de la colección? No se puede deshacer.')) return;
+      var mio=OBJ, r=await db.from('carta_objetos').delete().eq('id',o.id); if(OBJ!==mio) return;
+      if(r.error){ console.error('Colección:',r.error); OBJ.aviso='No se ha podido borrar. Comprueba la conexión.'; }
+      else { OBJ.lista=OBJ.lista.filter(function(x){ return x!==o; }); OBJ.sel=''; }
+      objRefrescar();
+    }
+    else if(a==='cancelar'){ OBJ.foto=null; objRefrescar(); }
+    else if(a==='forma' && OBJ.foto){
+      OBJ.foto.forma=id;
+      document.querySelectorAll('[data-obj="forma"]').forEach(function(x){ var si=x.getAttribute('data-id')===id; x.classList.toggle('sel',si); x.setAttribute('aria-pressed',si); });
+      document.getElementById('obj-tol').hidden=id!=='silueta'; objPintarLienzo();
+    }
+  });
+  document.addEventListener('change',function(ev){
+    var t=ev.target;
+    if(t.matches('[data-obj-aj]')){ var o=objElegido(); if(o) objGuardarSitio(o); return; }
+    if(!t.matches('[data-obj-foto]') || !t.files[0] || !OBJ.puede) return;
+    var mio=OBJ, img=new Image(), url=URL.createObjectURL(t.files[0]);
+    img.onload=function(){ if(OBJ===mio){ OBJ.aviso=''; OBJ.foto={img:img,zoom:1,dx:0,dy:0,forma:'circulo',tol:60}; objRefrescar(); } };
+    img.onerror=function(){ if(OBJ===mio){ OBJ.aviso='No se ha podido abrir esa foto. Prueba con otra.'; objRefrescar(); } };
+    img.src=url;
+  });
+  document.addEventListener('input',function(ev){
+    var t=ev.target, aj=t.getAttribute('data-obj-aj'), fa=t.getAttribute('data-obj-foto-aj'), o=objElegido();
+    if(aj && o){ o[aj]=Number(t.value); var p=document.querySelector('.obj-pieza.sel'); if(p) p.style.cssText=objEstilo(o); }
+    if(fa && OBJ.foto){ OBJ.foto[fa]=Number(t.value); objPintarLienzo(); }
+  });
+  document.addEventListener('submit',async function(ev){
+    if(!ev.target.matches('[data-obj-form]')) return;
+    ev.preventDefault(); ev.stopImmediatePropagation();
+    var d=new FormData(ev.target), b=ev.target.querySelector('[type=submit]'), er=document.getElementById('obj-error'), mio=OBJ, img='', lado=OBJ_LADO;
+    var nombre=String(d.get('nombre')).trim();
+    if(!nombre || !OBJ.foto) return;
+    // Donde no hay webp sale png, que pesa más: se reduce hasta que quepa
+    do{ img=objRecorte(lado).toDataURL('image/webp',.85); lado=Math.round(lado*.8); } while(img.length>140000 && lado>60);
+    b.disabled=true;
+    var fallo=await objCrear(Object.assign({tipo:d.get('tipo'),nombre:nombre,origen:String(d.get('origen')).trim(),fecha:d.get('fecha')||null,img:img},objSitio()));
+    if(OBJ!==mio) return;
+    if(fallo){ b.disabled=false; er.textContent=fallo; er.hidden=false; er.scrollIntoView({block:'nearest'}); return; }
+    OBJ.foto=null; objRefrescar();
+  },true);
+  // Arrastrar: la pieza por la carta, o la foto dentro del recorte
+  document.addEventListener('pointerdown',function(ev){
+    var pieza=ev.target.closest('.obj-pieza[data-obj]'), lienzo=ev.target.id==='obj-lienzo', el=pieza||ev.target;
+    if(!(pieza||lienzo) || !OBJ.puede) return;
+    var o=pieza && OBJ.lista.find(function(x){ return x.id===pieza.getAttribute('data-id'); }), f=OBJ.foto;
+    var caja=(pieza?pieza.parentNode:el).getBoundingClientRect(), x0=ev.clientX, y0=ev.clientY, ini=o?{x:o.x,y:o.y}:{x:f.dx,y:f.dy}, movido=false;
+    ev.preventDefault(); el.setPointerCapture(ev.pointerId);
+    function mover(e){
+      var dx=(e.clientX-x0)/caja.width, dy=(e.clientY-y0)/caja.height;
+      if(Math.abs(e.clientX-x0)+Math.abs(e.clientY-y0)>3) movido=true;
+      if(o){ o.x=Math.max(2,Math.min(98,ini.x+dx*100)); o.y=Math.max(2,Math.min(98,ini.y+dy*100)); el.style.cssText=objEstilo(o); }
+      else { f.dx=ini.x+dx; f.dy=ini.y+dy; objPintarLienzo(); }
+    }
+    function fin(){ el.removeEventListener('pointermove',mover); el.removeEventListener('pointerup',fin); el.removeEventListener('pointercancel',fin); if(o && movido) objGuardarSitio(o); }
+    el.addEventListener('pointermove',mover); el.addEventListener('pointerup',fin); el.addEventListener('pointercancel',fin);
+  });
+  document.addEventListener('keydown',function(ev){
+    var p=ev.target.closest && ev.target.closest('.obj-pieza[data-obj]'), d={ArrowLeft:[-2,0],ArrowRight:[2,0],ArrowUp:[0,-2],ArrowDown:[0,2]}[ev.key];
+    if(!p || !d || !OBJ.puede) return;
+    var o=OBJ.lista.find(function(x){ return x.id===p.getAttribute('data-id'); }); if(!o) return;
+    ev.preventDefault(); o.x=Math.max(2,Math.min(98,o.x+d[0])); o.y=Math.max(2,Math.min(98,o.y+d[1])); p.style.cssText=objEstilo(o);
+    clearTimeout(o.t); o.t=setTimeout(function(){ objGuardarSitio(o); },500);
+  });
 
   // Única: al aprobarla cobran todos los destinatarios. Con frecuencia: cobra quien la haga, una vez por periodo.
   // «aprobadas» guarda 'persona' o 'persona|periodo', igual que aprobar_mision en Supabase
@@ -1401,18 +1751,17 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       + '<div class="field"><label for="fam-codigo">Código de familia</label><input id="fam-codigo" required autocomplete="off" placeholder="XXXX-XXXX"></div>'
       + '<button type="submit" class="btn-primary">Añadir</button><p id="fam-msg" role="status" style="font-size:13px; font-weight:700; margin:10px 0 0;"></p></form></main>';
 
-    function htmlProgresosFam(progresos) {
-      return Object.keys(VIENTO_FAM).map(v => {
-        const p = (progresos || {})[v];
+    function htmlProgresosFam(rama, progresos) {
+      return metodoDe(rama).items.map(v => {
+        const p = (progresos || {})[v.id];
         if (!p || !((p.o || []).some(x => x > 0) || p.como || p.mejorar)) return '';
-        return '<div style="border-top:1px solid var(--gris-100); padding:8px 0; font-size:14px;"><b>' + VIENTO_FAM[v] + '</b>'
-          + OBJETIVOS_FAM[v].map((o, i) => ' · ' + o + ': ' + (ESTADO_FAM[(p.o || [])[i]] || ESTADO_FAM[0])).join('')
+        return '<div style="border-top:1px solid var(--gris-100); padding:8px 0; font-size:14px;"><b>' + e(v.nombre) + '</b>'
+          + v.obj.map((o, i) => ' · ' + e(o.tag) + ': ' + (ESTADO_FAM[(p.o || [])[i]] || ESTADO_FAM[0])).join('')
           + (p.como ? '<br><b>Cómo se encuentra:</b> ' + e(p.como) : '') + (p.mejorar ? '<br><b>Cómo podría mejorarlo:</b> ' + e(p.mejorar) : '') + '</div>';
       }).join('') || vacio('Aún no hay progresos anotados.');
     }
     function htmlHijo(h) {
-      const ins = Array.isArray(h.insignias) ? h.insignias : [];
-      const vientos = Object.keys(VIENTO_FAM).filter(v => ins.includes('viento:' + v));
+      const logros = logrosDe(h.rama, h.insignias), M = logros.M;
       const puntos = h.puntos || {}, misiones = h.misiones || [];
       const foto = /^data:image\//.test(h.foto || '') ? '<img src="' + e(h.foto) + '" alt="" style="width:56px; height:56px; border-radius:50%; object-fit:cover; margin-right:12px;">' : '';
       const cab = '<section class="card"><div class="card-header"><div style="display:flex; align-items:center;">' + foto + '<h2 class="card-title">' + e(h.nombre) + '</h2></div><span class="tag">' + e(RAMA_FAM[h.rama] || h.rama) + '</span></div>';
@@ -1422,11 +1771,12 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
         + '<p style="font-size:14px; margin:0 0 6px;"><b>Contacto guardado:</b> ' + e(h.contacto || 'sin rellenar') + '</p>'
         + (grupo ? '<p style="font-size:14px; margin:0 0 6px;"><b>' + (GRUPO_FAM[h.rama] || 'Patrulla') + ':</b> ' + e(grupo) + '</p>' : '')
         + '<p style="font-size:14px; margin:0 0 6px;"><b>Responsable de seguimiento:</b> ' + e(h.responsable || 'sin asignar todavía') + '</p>'
-        + '<p style="font-size:14px; margin:0;"><b>Rosa de los vientos:</b> ' + vientos.length + ' de 6'
-        + (vientos.length ? ' · ' + vientos.map(v => '🏅 ' + VIENTO_FAM[v]).join(' · ') : '')
-        + (ins.includes('rosa') ? ' · 🌟 Paso de rama' : '') + '</p>'
+        + '<p style="font-size:14px; margin:0;"><b>' + e(M.simbolo) + ':</b> ' + logros.items.length + ' de ' + M.items.length
+        + (logros.items.length ? ' · ' + logros.items.map(v => (M.sinInsignias ? '✅ ' : '🏅 ') + e(v.nombre)).join(' · ') : '')
+        + (logros.paso ? ' · ' + e(M.cierre.hecho) : '') + '</p>'
         + '<p style="font-size:14px; margin:6px 0 0;"><b>Puntos:</b> ' + Object.keys(PUNTOS_FAM).map(k => PUNTOS_FAM[k] + ' ' + (Number(puntos[k]) || 0)).join(' · ') + '</p>'
-        + '<h3 style="font-size:15px; margin:14px 0 4px;">🧭 Progresos</h3>' + htmlProgresosFam(h.progresos)
+        + '<h3 style="font-size:15px; margin:14px 0 8px;">🪪 Su carta</h3>' + htmlCartaFamilia(h)
+        + '<h3 style="font-size:15px; margin:14px 0 4px;">🧭 Progresos</h3>' + htmlProgresosFam(h.rama, h.progresos)
         + '<h3 style="font-size:15px; margin:14px 0 4px;">🎯 Misiones</h3>'
         + (misiones.map(m => '<div style="border-top:1px solid var(--gris-100); padding:8px 0; font-size:14px;"><b>' + e(m.titulo) + '</b> · ' + (m.veces > 1 ? '✅ Conseguida ' + Number(m.veces) + ' veces' : m.veces ? '✅ Conseguida' : 'En marcha')
           + (m.fecha_fin ? ' · hasta el ' + e(fecha(m.fecha_fin)) : '') + (m.descripcion ? '<br>' + e(m.descripcion) : '') + '</div>').join('') || vacio('No tiene misiones activas.')) + '</section>';
@@ -1441,11 +1791,12 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     async function cargar() {
       const caja = document.getElementById('fam-contenido');
       if (!caja) return;
-      const [rH, rF, rN, rC] = await Promise.all([
+      const [rH, rF, rN, rC, rO] = await Promise.all([
         db.rpc('mis_hijos'),
         db.rpc('fichas_hijos'),
         db.from('notas').select('id,tipo,titulo,mensaje,destino,rama,lugar,fecha,hora,creada,fecha_limite_confirmacion').order('creada', { ascending: false }),
-        db.from('chats').select('id,tipo,subtipo,rama_id,zona')
+        db.from('chats').select('id,tipo,subtipo,rama_id,zona'),
+        db.from('carta_objetos').select('id,key,nombre,origen,img,insignia,x,y,tam,giro').order('creado') // la base solo devuelve los de sus hijos
       ]);
       if (rH.error || rN.error) {
         console.error('Error al cargar la familia:', rH.error || rN.error);
@@ -1454,9 +1805,11 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       }
       if (rF.error) console.error('Error al cargar las fichas:', rF.error); // se muestra lo básico
       if (rC.error) console.error('Error al cargar los grupos:', rC.error);
+      if (rO.error) console.error('Error al cargar las colecciones:', rO.error); // la carta sale sin objetos
       const grupos = (rC.data || []).filter(c => c.zona === 'familias' || (c.tipo === 'rama' && c.subtipo === 'padres'))
         .sort((a, b) => (a.rama_id ? 1 : 0) - (b.rama_id ? 1 : 0));
-      const hijos = (rH.data || []).map(h => Object.assign({}, h, (rF.data || []).find(x => x.educando_id === h.educando_id)));
+      const hijos = (rH.data || []).map(h => Object.assign({}, h, (rF.data || []).find(x => x.educando_id === h.educando_id),
+        { objetos: (rO.data || []).filter(o => o.key === 'e:' + h.educando_id) }));
       const notas = (rN.data || []).filter(n => !n.rama || hijos.some(h => h.rama === n.rama));
       if (!hijos.length) {
         caja.innerHTML = '<div class="card">' + vacio('Tu cuenta aún no está vinculada a ningún educando. Escribe abajo el código de familia que te haya dado la Jefatura.') + '</div>';
@@ -1582,8 +1935,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
   // responsables y el chat de su rama.
   // ==========================================
   function iniciarEducando(miId, nombre) {
-    const TABS = [['patrulla', '⛺ Mi patrulla'], ['misiones', '🎯 Misiones'], ['progresos', '🧭 Progresos'], ['avisos', '🔔 Avisos'], ['chat', '💬 Chat']];
-    const COLOR = { siroco:'#16A34A', garbino:'#2563EB', poniente:'#EA580C', levante:'#DB2777', mistral:'#7C3AED', gregal:'#B45309' };
+    const TABS = [['patrulla', '⛺ Mi patrulla'], ['misiones', '🎯 Misiones'], ['progresos', '🧭 Progresos'], ['carta', '🪪 Mi carta'], ['avisos', '🔔 Avisos'], ['chat', '💬 Chat']];
     const e = escFam, fecha = fechaFam, vacio = vacioFam;
     const $ = id => document.getElementById(id);
     let tab = 'patrulla', datos = null;
@@ -1632,17 +1984,22 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
         + (hechas.length ? '<section class="card"><h2 class="card-title" style="margin-bottom:10px;">✅ Conseguidas</h2>' + hechas.map(fila).join('') + '</section>' : '');
     }
     function htmlProgresos() {
-      const ins = datos.carta.insignias || [], puntos = datos.carta.puntos || {};
-      return '<section class="card"><h2 class="card-title">🧭 Rosa de los vientos</h2><p class="msg-vacio" style="padding:4px 0 10px;">Con los tres objetivos de un viento consigues su insignia. Llevas '
-        + Object.keys(VIENTO_FAM).filter(v => ins.includes('viento:' + v)).length + ' de 6.' + (ins.includes('rosa') ? ' 🌟 ¡Has dado el paso de rama!' : '') + '</p>'
-        + Object.keys(VIENTO_FAM).map(v => {
-          const p = datos.progresos[v] || {}, o = p.o || [];
-          return '<article style="border-left:5px solid ' + COLOR[v] + '; padding:4px 0 4px 12px; margin:0 0 14px;"><h3 style="font-size:16px; margin:0; color:' + COLOR[v] + ';">' + (ins.includes('viento:' + v) ? '🏅 ' : '') + VIENTO_FAM[v] + '</h3>'
-            + OBJETIVOS_FAM[v].map((t, i) => '<div style="display:flex; justify-content:space-between; gap:10px; font-size:14px; padding:3px 0;"><span>' + t + '</span><b style="color:' + (o[i] ? COLOR[v] : 'var(--gris-500)') + ';">' + (o[i] === 2 ? '✓ ' : '') + (ESTADO_FAM[o[i]] || ESTADO_FAM[0]) + '</b></div>').join('')
+      const logros = logrosDe(datos.ficha.rama, datos.carta.insignias), M = logros.M, puntos = datos.carta.puntos || {};
+      return '<section class="card"><h2 class="card-title">' + M.icon + ' ' + e(M.simbolo) + '</h2><p class="msg-vacio" style="padding:4px 0 10px;">Cada ' + M.uno + ' tiene tres objetivos. Llevas '
+        + logros.items.length + ' de ' + M.items.length + '.' + (logros.paso ? ' 🌟 ' + e(M.cierre.nota) : '') + '</p>'
+        + M.items.map(v => {
+          const p = datos.progresos[v.id] || {}, o = p.o || [];
+          return '<article style="border-left:5px solid ' + v.color + '; padding:4px 0 4px 12px; margin:0 0 14px;"><h3 style="font-size:16px; margin:0; color:' + v.color + ';">' + (logros.items.includes(v) ? (M.sinInsignias ? '✅ ' : '🏅 ') : '') + e(v.nombre) + '</h3>'
+            + v.obj.map((t, i) => '<div style="display:flex; justify-content:space-between; gap:10px; font-size:14px; padding:3px 0;"><span>' + e(t.tag) + '</span><b style="color:' + (o[i] ? v.color : 'var(--gris-500)') + ';">' + (o[i] === 2 ? '✓ ' : '') + (ESTADO_FAM[o[i]] || ESTADO_FAM[0]) + '</b></div>').join('')
             + (p.como ? '<p style="font-size:14px; margin:4px 0 0;"><b>Cómo me encuentro:</b> ' + e(p.como) + '</p>' : '') + (p.mejorar ? '<p style="font-size:14px; margin:4px 0 0;"><b>Cómo podría mejorarlo:</b> ' + e(p.mejorar) + '</p>' : '') + '</article>';
         }).join('') + '</section>'
         + '<section class="card"><h2 class="card-title" style="margin-bottom:10px;">⭐ Mis puntos</h2><div style="display:flex; flex-wrap:wrap; gap:8px;">'
         + Object.keys(PUNTOS_FAM).map(k => '<span class="tag">' + PUNTOS_FAM[k] + ': ' + (Number(puntos[k]) || 0) + '</span>').join('') + '</div></section>';
+    }
+    function htmlCarta() {
+      const f = datos.ficha, clave = 'e:' + f.id;
+      if (OBJ.key !== clave) objAbrir(clave, () => { if ($('edu-panel') && tab === 'carta') pintar(); });
+      return htmlCartaSuelta(f, htmlPegados(clave, datos.carta.insignias, !OBJ.foto), htmlColeccion(datos.carta.insignias, true));
     }
     function htmlAvisos() {
       const hoy = fechaMadrid(new Date()), cita = n => n.fecha + ' ' + (n.hora || '');
@@ -1685,7 +2042,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       if (!datos) return;
       $('edu-main').dataset.rama = datos.ficha.rama; // los colores de su rama
       $('edu-cab').innerHTML = htmlCabecera();
-      $('edu-panel').innerHTML = { patrulla: htmlPatrulla, misiones: () => htmlMisiones(false), progresos: htmlProgresos, avisos: htmlAvisos, chat: () => '' }[tab]();
+      $('edu-panel').innerHTML = { patrulla: htmlPatrulla, misiones: () => htmlMisiones(false), progresos: htmlProgresos, carta: htmlCarta, avisos: htmlAvisos, chat: () => '' }[tab]();
     }
     async function cargar() {
       const r = await Promise.all([
@@ -1707,8 +2064,10 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
           : 'Tu cuenta no está unida a ninguna ficha. Habla con tu responsable.') + '</div>';
         return;
       }
+      const yaEstaba = !!datos;
       datos = { ficha: r[0].data, progresos: (r[1].data || {}).progresos || {}, carta: r[2].data || {}, misiones: r[3].data, notas: r[4].data, companeros: r[5].data || [], responsables: r[6].data || [] };
-      pintar();
+      // Al volver de la cámara se recarga: si se repintara la carta, se perdería la foto a medio guardar
+      if (!(yaEstaba && tab === 'carta')) pintar();
     }
 
     // Chat de la rama: el mismo «Resp. + educandos» que abren los responsables en su espacio
@@ -3921,164 +4280,6 @@ document.addEventListener('click',function(ev){
   if(tabRama==='chat'){ abrirChatZona('reserva'); }
   render();
 });
-/* ===== MÓDULO v7: PROGRESOS (rosa de los vientos) ===== */
-var VIENTOS=[
-  {id:'siroco',nombre:'Siroco',rumbo:'Sureste',abrev:'SE',ang:135,area:'Uno mismo',lema:'Descubro quién soy',color:'#16A34A',obj:[
-    {tag:'Salud',txt:'Conozco y acepto mi cuerpo, y me esfuerzo por cuidarlo.'},
-    {tag:'Autonomía',txt:'Soy consciente de lo que me motiva y me interesa, y me planteo en qué quiero profundizar.'},
-    {tag:'Carácter',txt:'Identifico, controlo y expreso mis emociones con naturalidad.'}]},
-  {id:'garbino',nombre:'Garbino',rumbo:'Suroeste',abrev:'SO',ang:225,area:'Uno mismo',lema:'Demuestro lo que valgo',color:'#2563EB',obj:[
-    {tag:'Destreza',txt:'Aporto soluciones creativas y mi opinión a los problemas del día a día.'},
-    {tag:'Habilidades sociales',txt:'Soy parte activa de los grupos a los que pertenezco.'},
-    {tag:'Interiorización',txt:'Descubro que Dios está a mi lado en las cosas que hago cada día y actúo en consecuencia.'}]},
-  {id:'poniente',nombre:'Poniente',rumbo:'Oeste',abrev:'O',ang:270,area:'Los demás',lema:'Conozco mi entorno',color:'#EA580C',obj:[
-    {tag:'Ciudadanía',txt:'Conozco las razones por las que estoy de acuerdo con los grupos a los que pertenezco y tengo criterio para decidir qué está bien y qué está mal.'},
-    {tag:'Servicio',txt:'Participo aportando mi punto de vista de manera crítica y respetando las opiniones de los demás.'},
-    {tag:'Comunión',txt:'Conozco las semejanzas y diferencias de mi fe con otras religiones y creencias, y las respeto.'}]},
-  {id:'levante',nombre:'Levante',rumbo:'Este',abrev:'E',ang:90,area:'Los demás',lema:'Respeto a los demás',color:'#DB2777',obj:[
-    {tag:'Diversidad',txt:'Respeto las diferencias de los demás.'},
-    {tag:'Compromiso',txt:'Soy capaz de ver qué cosas se pueden mejorar en mi entorno y hago lo que esté en mis manos para conseguirlo.'},
-    {tag:'Comunidad',txt:'Soy respetuoso, leal y sincero en mis relaciones con los demás.'}]},
-  {id:'mistral',nombre:'Mistral',rumbo:'Noroeste',abrev:'NO',ang:315,area:'Dios',lema:'Mejoro el mundo con la ayuda de Dios',color:'#7C3AED',obj:[
-    {tag:'Naturaleza',txt:'Utilizo de manera responsable los recursos naturales.'},
-    {tag:'Vocación',txt:'Descubro la Misión que Dios tiene preparada para mí en la vida y me dispongo a cumplirla.'},
-    {tag:'Moral cristiana',txt:'Asumo el Ideal cristiano de vida y los valores del Evangelio para con ellos construir un mundo mejor.'}]},
-  {id:'gregal',nombre:'Gregal',rumbo:'Noreste',abrev:'NE',ang:45,area:'Dios',lema:'Tengo a Jesús presente',color:'#B45309',obj:[
-    {tag:'Sabiduría',txt:'Encuentro la conexión de mi fe en Cristo y la Iglesia y profundizo en el sentido y valor de la Palabra de Dios.'},
-    {tag:'Fraternidad',txt:'Quiero a los demás como hermanos, como hijos de Dios, y estoy dispuesto a ayudarles en cualquier situación.'},
-    {tag:'Oración',txt:'Me encuentro personalmente con Jesús a través de la oración.'}]}
-];
-var PROG_EST=['Sin trabajar','En proceso','Conseguido'];
-var progSel=null;
-S.progresos=S.progresos||{};
-
-function progLeer(eid,vid){ var a=S.progresos[eid]; return (a&&a[vid])||{o:[0,0,0],como:'',mejorar:''}; }
-function progDe(eid,vid){
-  var a=S.progresos[eid]=S.progresos[eid]||{};
-  return a[vid]=a[vid]||{o:[0,0,0],como:'',mejorar:''};
-}
-function estadoViento(p){
-  var o=p.o||[0,0,0];
-  if(o.every(function(x){return x>=2;})) return 2;
-  return o.some(function(x){return x>0;})?1:0;
-}
-function insigniasDe(eid){
-  return VIENTOS.filter(function(v){ return estadoViento(progLeer(eid,v.id))===2; });
-}
-// Las insignias se guardan en la carta personal (columna "insignias", que ya se sincroniza con la nube)
-function sincronizarInsignias(eid){
-  var pf=getPerfil('e:'+eid);
-  var nuevas=insigniasDe(eid).map(function(v){return 'viento:'+v.id;});
-  if(nuevas.length===VIENTOS.length) nuevas.push('rosa');
-  pf.insignias=(pf.insignias||[]).filter(function(x){ return String(x).indexOf('viento:')!==0 && x!=='rosa'; }).concat(nuevas);
-}
-function puedeProgresar(e){
-  return puedeRama(e.rama) || soyResponsableDe(e);
-}
-
-function rosaSVG(eid){
-  var cx=100, cy=100, R=66;
-  function pt(b,r){ var a=b*Math.PI/180; return [cx+r*Math.sin(a), cy-r*Math.cos(a)]; }
-  function str(arr){ return arr.map(function(q){return q[0].toFixed(1)+','+q[1].toFixed(1);}).join(' '); }
-  var s='<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Rosa de los vientos">';
-  s+='<circle cx="100" cy="100" r="92" fill="#FFF8EA" stroke="#B9A67E" stroke-width="2"/>';
-  VIENTOS.forEach(function(v){
-    var st=estadoViento(progLeer(eid,v.id));
-    var poly=[[cx,cy],pt(v.ang-24,R*0.38),pt(v.ang,R),pt(v.ang+24,R*0.38)];
-    s+='<polygon points="'+str(poly)+'" fill="'+(st?v.color:'none')+'" fill-opacity="'+(st===1?'.35':'1')+'" stroke="'+(st?v.color:'#9CA3AF')+'" stroke-width="2" stroke-linejoin="round"/>';
-    var l=pt(v.ang,R+14);
-    s+='<text x="'+l[0].toFixed(1)+'" y="'+(l[1]+3).toFixed(1)+'" text-anchor="middle" font-size="9" font-weight="800" fill="'+v.color+'">'+v.abrev+'</text>';
-  });
-  s+='<circle cx="100" cy="100" r="4" fill="#402716"/>';
-  return s+'</svg>';
-}
-function htmlRosa(eid){
-  var ins=insigniasDe(eid);
-  var h='<div class="rosa-wrap">'+rosaSVG(eid)+'</div>';
-  h+='<div class="equilibrio"><b>ROSA DE LOS VIENTOS:</b> '+ins.length+' / '+VIENTOS.length+(ins.length===VIENTOS.length?' · ¡completa! 🌹':'')+'</div>';
-  VIENTOS.forEach(function(v){
-    var st=estadoViento(progLeer(eid,v.id));
-    h+='<div class="dim-fila"><div><b style="color:'+v.color+'">'+(st===2?'🏅 ':'')+esc(v.nombre)+'</b><small>'+esc(v.rumbo)+'</small></div><div><small>'+esc(v.lema)+'</small></div><span>'+PROG_EST[st]+'</span></div>';
-  });
-  return h;
-}
-
-function htmlProgresos(r,edus,ms,puede){
-  var totIns=0, rosas=0, enProceso=0;
-  edus.forEach(function(e){
-    var n=insigniasDe(e.id).length; totIns+=n; if(n===VIENTOS.length) rosas++;
-    VIENTOS.forEach(function(v){ if(estadoViento(progLeer(e.id,v.id))===1) enProceso++; });
-  });
-  var h='<div class="ew-stats">'
-    +'<div class="ew-stat"><b>'+edus.length+'</b><span>Educandos</span></div>'
-    +'<div class="ew-stat"><b>'+totIns+'</b><span>Insignias</span></div>'
-    +'<div class="ew-stat"><b>'+enProceso+'</b><span>Vientos en proceso</span></div>'
-    +'<div class="ew-stat"><b>'+rosas+'</b><span>Rosas completas</span></div></div>';
-  h+='<div class="card"><div class="card-header"><h2 class="card-title">🧭 Progresos de '+esc(r.nombre)+'</h2></div>';
-  h+='<p class="msg-vacio" style="padding:0 0 10px;">Pulsa un viento para marcar sus objetivos. Con los 3 objetivos conseguidos, el educando gana la insignia del viento; con los 6, completa su rosa de los vientos.</p>';
-  if(!edus.length){ return h+'<p class="msg-vacio" style="padding:0;">Aún no hay educandos en esta rama.</p></div>'; }
-  h+='<div class="prog-scroll"><table class="prog-tabla"><thead><tr><th>Nombre y apellidos</th>'
-    +VIENTOS.map(function(v){ return '<th style="--vc:'+v.color+'" title="'+esc(v.area+' · '+v.lema)+'"><span class="prog-rumbo">'+v.abrev+'</span>'+esc(v.nombre)+'</th>'; }).join('')
-    +'<th>🏅</th><th>Encargado</th></tr></thead><tbody>';
-  edus.forEach(function(e){
-    h+='<tr><td><button class="link-nombre" data-act="perfil" data-id="e:'+esc(e.id)+'">'+esc(e.nombre)+'</button></td>';
-    VIENTOS.forEach(function(v){
-      var p=progLeer(e.id,v.id), st=estadoViento(p);
-      var hechos=(p.o||[]).filter(function(x){return x>=2;}).length;
-      h+='<td><button class="prog-pill est-'+st+'" data-act="prog-celda" data-eid="'+esc(e.id)+'" data-vid="'+v.id+'">'+PROG_EST[st]+(st===1?' '+hechos+'/3':'')+'</button></td>';
-    });
-    var n=insigniasDe(e.id).length;
-    h+='<td class="prog-ins">'+n+'/'+VIENTOS.length+(n===VIENTOS.length?' 🌹':'')+'</td>';
-    h+='<td><select class="prog-sel sel-enc" data-id="'+esc(e.id)+'"'+(puede?'':' disabled')+'><option value="">— Sin asignar —</option>'
-      +ms.map(function(n2){ return '<option value="'+esc(n2)+'"'+(n2===e.responsable?' selected':'')+'>'+esc(n2)+'</option>'; }).join('')+'</select></td></tr>';
-  });
-  return h+'</tbody></table></div><p class="msg-vacio" style="padding:8px 0 0;">Encargado: la persona responsable del seguimiento de cada educando (es quien le puede poner misiones personales).</p></div>';
-}
-function camposProgreso(e,v){
-  var p=progLeer(e.id,v.id);
-  var h='<p style="margin:0 0 12px; font-size:13px; color:var(--gris-700);"><b>'+esc(e.nombre)+'</b> · '+esc(v.area)+' · <i>'+esc(v.lema)+'</i></p>';
-  v.obj.forEach(function(o,i){
-    h+='<div class="field prog-obj"><label>'+esc(o.tag)+'</label><small>'+esc(o.txt)+'</small><select name="o'+i+'">'
-      +PROG_EST.map(function(t,k){ return '<option value="'+k+'"'+((p.o[i]||0)===k?' selected':'')+'>'+t+'</option>'; }).join('')+'</select></div>';
-  });
-  h+='<div class="field"><label>¿Cómo me encuentro al respecto?</label><textarea name="como" rows="2">'+esc(p.como||'')+'</textarea></div>';
-  h+='<div class="field"><label>¿Cómo podría mejorarlo?</label><textarea name="mejorar" rows="2">'+esc(p.mejorar||'')+'</textarea></div>';
-  return h;
-}
-
-document.addEventListener('click',function(ev){
-  var el=ev.target.closest('[data-act="prog-celda"]'); if(!el) return;
-  ev.stopImmediatePropagation();
-  var e=S.educandos.find(function(x){return x.id===el.getAttribute('data-eid');});
-  var v=VIENTOS.find(function(x){return x.id===el.getAttribute('data-vid');});
-  if(!e || !v) return;
-  if(!puedeProgresar(e)){ toast('Solo lectura: cambia «Publicar como» en el Corcho',true); return; }
-  progSel={eid:e.id, vid:v.id};
-  abrirModal(esc(v.nombre)+' · Rumbo '+esc(v.rumbo), camposProgreso(e,v), 'progreso');
-});
-document.addEventListener('submit',function(ev){
-  var f=ev.target;
-  if(!f.matches || !f.matches('form[data-tipo="progreso"]')) return;
-  ev.preventDefault(); ev.stopImmediatePropagation();
-  if(!progSel) return;
-  var d=new FormData(f), p=progDe(progSel.eid,progSel.vid);
-  var v=VIENTOS.find(function(x){return x.id===progSel.vid;});
-  var rosaAntes=insigniasDe(progSel.eid).length===VIENTOS.length, antes=estadoViento(p);
-  p.o=[0,1,2].map(function(i){ return Math.min(2,Math.max(0,parseInt(d.get('o'+i),10)||0)); });
-  p.como=(d.get('como')||'').trim(); p.mejorar=(d.get('mejorar')||'').trim();
-  sincronizarInsignias(progSel.eid);
-  var rosaAhora=insigniasDe(progSel.eid).length===VIENTOS.length;
-  var msg='Progreso guardado';
-  if(estadoViento(p)===2 && antes!==2){ msg='🏅 Insignia de '+v.nombre+' conseguida'; }
-  if(rosaAhora && !rosaAntes){ msg='🌹 ¡Rosa de los vientos completa!'; }
-  progSel=null;
-  guardar(); cerrarModal(); render(); toast(msg);
-});
-document.addEventListener('change',function(ev){
-  if(!ev.target.classList || !ev.target.classList.contains('sel-enc')) return;
-  var e=S.educandos.find(function(x){return x.id===ev.target.getAttribute('data-id');});
-  if(e){ e.responsable=ev.target.value; guardar(); toast('Encargado actualizado'); }
-});
 /* ===== MÓDULO: BIBLIOTECA (carpetas y archivos por espacio) =====
    Los permisos los decide la base (supabase/biblioteca.sql); aquí solo se ocultan botones.
    La lista vive en memoria: nada de la biblioteca se guarda en el dispositivo. */
@@ -4543,33 +4744,7 @@ document.addEventListener('submit',async function(ev){
   finally{ b.disabled=false; b.textContent=txt; }
   render();
 },true);
-/* ===== MÓDULO v7: PROGRESOS (rosa de los vientos) ===== */
-var VIENTOS=[
-  {id:'siroco',nombre:'Siroco',rumbo:'Sureste',abrev:'SE',area:'Uno mismo',lema:'Descubro quién soy',color:'#16A34A',obj:[
-    {tag:'Salud',txt:'Conozco y acepto mi cuerpo, y me esfuerzo por cuidarlo.'},
-    {tag:'Autonomía',txt:'Soy consciente de lo que me motiva y me interesa, y me planteo en qué quiero profundizar.'},
-    {tag:'Carácter',txt:'Identifico, controlo y expreso mis emociones con naturalidad.'}]},
-  {id:'garbino',nombre:'Garbino',rumbo:'Suroeste',abrev:'SO',area:'Uno mismo',lema:'Demuestro lo que valgo',color:'#2563EB',obj:[
-    {tag:'Destreza',txt:'Aporto soluciones creativas y mi opinión a los problemas del día a día.'},
-    {tag:'Habilidades sociales',txt:'Soy parte activa de los grupos a los que pertenezco.'},
-    {tag:'Interiorización',txt:'Descubro que Dios está a mi lado en las cosas que hago cada día y actúo en consecuencia.'}]},
-  {id:'poniente',nombre:'Poniente',rumbo:'Oeste',abrev:'O',area:'Los demás',lema:'Conozco mi entorno',color:'#EA580C',obj:[
-    {tag:'Ciudadanía',txt:'Conozco las razones por las que estoy de acuerdo con los grupos a los que pertenezco y tengo criterio para decidir qué está bien y qué está mal.'},
-    {tag:'Servicio',txt:'Participo aportando mi punto de vista de manera crítica y respetando las opiniones de los demás.'},
-    {tag:'Comunión',txt:'Conozco las semejanzas y diferencias de mi fe con otras religiones y creencias, y las respeto.'}]},
-  {id:'levante',nombre:'Levante',rumbo:'Este',abrev:'E',area:'Los demás',lema:'Respeto a los demás',color:'#DB2777',obj:[
-    {tag:'Diversidad',txt:'Respeto las diferencias de los demás.'},
-    {tag:'Compromiso',txt:'Soy capaz de ver qué cosas se pueden mejorar en mi entorno y hago lo que esté en mis manos para conseguirlo.'},
-    {tag:'Comunidad',txt:'Soy respetuoso, leal y sincero en mis relaciones con los demás.'}]},
-  {id:'mistral',nombre:'Mistral',rumbo:'Noroeste',abrev:'NO',area:'Dios',lema:'Mejoro el mundo con la ayuda de Dios',color:'#7C3AED',obj:[
-    {tag:'Naturaleza',txt:'Utilizo de manera responsable los recursos naturales.'},
-    {tag:'Vocación',txt:'Descubro la Misión que Dios tiene preparada para mí en la vida y me dispongo a cumplirla.'},
-    {tag:'Moral cristiana',txt:'Asumo el Ideal cristiano de vida y los valores del Evangelio para con ellos construir un mundo mejor.'}]},
-  {id:'gregal',nombre:'Gregal',rumbo:'Noreste',abrev:'NE',area:'Dios',lema:'Tengo a Jesús presente',color:'#B45309',obj:[
-    {tag:'Sabiduría',txt:'Encuentro la conexión de mi fe en Cristo y la Iglesia y profundizo en el sentido y valor de la Palabra de Dios.'},
-    {tag:'Fraternidad',txt:'Quiero a los demás como hermanos, como hijos de Dios, y estoy dispuesto a ayudarles en cualquier situación.'},
-    {tag:'Oración',txt:'Me encuentro personalmente con Jesús a través de la oración.'}]}
-];
+/* ===== MÓDULO v7: PROGRESOS (la metodología de cada rama está en METODO) ===== */
 // Los 8 puntos de la rosa: el Sur es por defecto, el Norte llega con el paso de rama
 var ROSA_DIRS=[
   {abrev:'N', ang:0,   card:true, clave:'norte'},
@@ -4595,17 +4770,18 @@ function estadoViento(p){
   if(o.every(function(x){return x>=2;})) return 2;
   return o.some(function(x){return x>0;})?1:0;
 }
-function insigniasDe(eid){
-  return VIENTOS.filter(function(v){ return estadoViento(progLeer(eid,v.id))===2; });
+function insigniasDe(e){
+  return metodoDe(e.rama).items.filter(function(v){ return estadoViento(progLeer(e.id,v.id))===2; });
 }
-function pasoRama(eid){ var a=S.progresos[eid]; return !!(a && a._paso); }
-// Las insignias se guardan en la carta personal (columna "insignias", que ya se sincroniza con la nube)
-function sincronizarInsignias(eid){
-  var pf=getPerfil('e:'+eid), ins=insigniasDe(eid);
-  if(ins.length<VIENTOS.length && S.progresos[eid]){ S.progresos[eid]._paso=false; }
-  var nuevas=ins.map(function(v){return 'viento:'+v.id;});
-  if(pasoRama(eid)) nuevas.push('rosa');
-  pf.insignias=(pf.insignias||[]).filter(function(x){ return String(x).indexOf('viento:')!==0 && x!=='rosa'; }).concat(nuevas);
+function pasoRama(e){ var a=S.progresos[e.id]; return !!(a && a[metodoDe(e.rama).clavePaso]); }
+// Las insignias se guardan en la carta personal (columna "insignias", que ya se sincroniza con la nube).
+// Solo se tocan las de su rama: las que trae de ramas anteriores se conservan
+function sincronizarInsignias(e){
+  var M=metodoDe(e.rama), pf=getPerfil('e:'+e.id), ins=insigniasDe(e);
+  if(ins.length<M.items.length && S.progresos[e.id]){ S.progresos[e.id][M.clavePaso]=false; }
+  var nuevas=ins.map(function(v){return M.pref+':'+v.id;});
+  if(pasoRama(e)) nuevas.push(M.paso);
+  pf.insignias=(pf.insignias||[]).filter(function(x){ return String(x).indexOf(M.pref+':')!==0 && x!==M.paso; }).concat(nuevas);
 }
 function puedeProgresar(e){
   return puedeRama(e.rama) || soyResponsableDe(e);
@@ -4613,11 +4789,11 @@ function puedeProgresar(e){
 
 function estadoDir(eid,d){
   if(d.clave==='sur') return 2;
-  if(d.clave==='norte') return pasoRama(eid)?2:0;
+  if(d.clave==='norte') return pasoRama({id:eid,rama:'scouts'})?2:0;
   return estadoViento(progLeer(eid,d.viento));
 }
 function rosaSVG(eid,mini){
-  var cx=100, cy=100, completa=pasoRama(eid);
+  var cx=100, cy=100, completa=pasoRama({id:eid,rama:'scouts'});
   function pt(b,r){ var a=b*Math.PI/180; return [cx+r*Math.sin(a), cy-r*Math.cos(a)]; }
   function str(arr){ return arr.map(function(q){return q[0].toFixed(1)+','+q[1].toFixed(1);}).join(' '); }
   var AZ='#1E9BD7';
@@ -4638,14 +4814,58 @@ function rosaSVG(eid,mini){
   s+='<text x="100" y="'+(mini?106:108)+'" text-anchor="middle" font-size="'+(mini?15:22)+'" fill="#fff">⚜</text>';
   return s+'</svg>';
 }
-function htmlRosa(eid){
-  var ins=insigniasDe(eid), paso=pasoRama(eid);
-  var h='<div class="rosa-wrap">'+rosaSVG(eid)+'</div>';
-  h+='<div class="equilibrio"><b>ROSA DE LOS VIENTOS:</b> '+ins.length+' / '+VIENTOS.length+' vientos'
-    +(paso?' · 🌟 ¡Norte alcanzado, paso de rama dado!':(ins.length===VIENTOS.length?' · listo para el paso de rama':' · el Norte llega con el paso de rama'))+'</div>';
-  VIENTOS.forEach(function(v){
-    var st=estadoViento(progLeer(eid,v.id));
-    h+='<div class="dim-fila"><div><b style="color:'+v.color+'">'+(st===2?'🏅 ':'')+esc(v.nombre)+'</b><small>'+esc(v.rumbo)+'</small></div><div><small>'+esc(v.lema)+'</small></div><span>'+PROG_EST[st]+'</span></div>';
+// El emblema de cada rama. Pieza llena: conseguida; a medias: en proceso; punteada: sin trabajar
+function emblemaSVG(e,mini){
+  if(!METODO[e.rama] || e.rama==='scouts') return rosaSVG(e.id,mini);
+  var M=METODO[e.rama], paso=pasoRama(e);
+  function est(i){ return estadoViento(progLeer(e.id,M.items[i].id)); }
+  function tinta(st,relleno,linea){ return ' fill="'+relleno+'" fill-opacity="'+[0,.45,1][st]+'" stroke="'+linea+'" stroke-opacity="'+(st?1:.5)+'" stroke-width="'+(mini?3:2)+'"'+(st?'':' stroke-dasharray="4 3"'); }
+  var fondo={castores:['#FDE8D0','#B86A0B'],lobatos:['#FEF3B0','#B38A05'],pioneros:['#D80820','#910516'],rutas:['#089030','#045A1E']}[e.rama];
+  var s='<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+esc(M.simbolo)+'">'
+    +'<circle cx="100" cy="100" r="96" fill="'+fondo[0]+'" stroke="'+(paso?'#B8860B':fondo[1])+'" stroke-width="'+(paso?7:3)+'"/>';
+  if(e.rama==='castores'){
+    [0,1,2,3,4].forEach(function(i){ // las cintas cuelgan de la chapa
+      s+='<path transform="rotate('+(48-i*24)+' 100 66)" d="M91 92h18v72l-9 -9l-9 9z" stroke-linejoin="round"'+tinta(est(i),M.items[i].pieza,'#7C2D12')+'/>';
+    });
+    var p=est(5);
+    s+='<circle cx="100" cy="66" r="36" fill="'+(p===2?'#7E22CE':'#F09A22')+'" stroke="'+(p?'#581C87':'#B86A0B')+'" stroke-width="'+(p===1?7:3)+'"/><text x="100" y="80" text-anchor="middle" font-size="38">🦉</text>';
+  } else if(e.rama==='lobatos'){
+    M.items.forEach(function(v,i){
+      var a=i*Math.PI/3, x=100+66*Math.sin(a), y=100-66*Math.cos(a);
+      s+='<g transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') rotate('+(i*60)+')"'+tinta(est(i),v.pieza,'#4B3A05')+'><ellipse cx="0" cy="7" rx="13" ry="10"/><circle cx="-14" cy="-6" r="5"/><circle cx="-5" cy="-13" r="5.5"/><circle cx="5" cy="-13" r="5.5"/><circle cx="14" cy="-6" r="5"/></g>';
+    });
+    s+='<text x="100" y="116" text-anchor="middle" font-size="46">🐺</text>';
+    if(paso) s+='<path d="M93 122h14q0 14 -7 22q-7 -8 -7 -22z" fill="#FFF8E1" stroke="#B8860B" stroke-width="3"/>';
+  } else if(e.rama==='pioneros'){
+    if(paso) s+='<path d="M100 60L16 54L5 90ZM100 60L184 54L195 90Z" fill="#FDE68A" fill-opacity=".55"/>';
+    s+='<path d="M90 72h20l9 88h-38z" fill="#fff"/><path d="M87 98h26l2 18h-30zM83 134h34l2 18h-38z" fill="#910516"/><rect x="88" y="52" width="24" height="20" fill="#FDE68A" stroke="#fff" stroke-width="3"/><path d="M84 52h32l-16 -16z" fill="#fff"/>';
+    var nudos=['M-18 0a10 8 0 0 1 24 0a10 8 0 0 1 -24 0M-6 0a10 8 0 0 1 24 0a10 8 0 0 1 -24 0','M0 0c-14 -6 -10 -18 0 -18s14 12 0 18s-10 18 0 18s14 -12 0 -18','M-18 8h20a9 9 0 0 0 0 -18h-10v26M-18 -2h36','M-20 0h40M-12 0a6 8 0 0 1 12 0a6 8 0 0 1 -12 0M0 0a6 8 0 0 1 12 0a6 8 0 0 1 -12 0'];
+    [[45,66],[155,66],[45,134],[155,134]].forEach(function(c,i){
+      var st=est(i);
+      s+='<g transform="translate('+c[0]+' '+c[1]+')"><circle r="28"'+tinta(st,'#fff','#fff')+'/><path d="'+nudos[i]+'" fill="none" stroke="'+(st===2?'#910516':'#fff')+'" stroke-opacity="'+(st?1:.6)+'" stroke-width="4" stroke-linecap="round"/></g>';
+    });
+  } else {
+    s+='<rect x="95" y="24" width="10" height="150" rx="4" fill="#fff"/>';
+    M.items.forEach(function(v,i){
+      var y=34+i*25, d=i%2?'M108 '+y+'h50l12 10l-12 10h-50z':'M92 '+y+'h-50l-12 10l12 10h50z';
+      s+='<path d="'+d+'" stroke-linejoin="round"'+tinta(est(i),'#fff','#fff')+'/>';
+    });
+    if(paso) s+='<text x="100" y="188" text-anchor="middle" font-size="26">⭐</text>';
+  }
+  return s+'</svg>';
+}
+function etapaDe(e){
+  var M=metodoDe(e.rama); if(!M.etapas) return '';
+  return M.etapas[pasoRama(e)?2:M.items.some(function(v){ return estadoViento(progLeer(e.id,v.id))>0; })?1:0];
+}
+function htmlEmblema(e){
+  var M=metodoDe(e.rama), ins=insigniasDe(e), paso=pasoRama(e), etapa=etapaDe(e);
+  var h='<div class="rosa-wrap">'+emblemaSVG(e)+'</div>';
+  h+='<div class="equilibrio"><b>'+esc(M.simbolo.toUpperCase())+':</b> '+ins.length+' / '+M.items.length+' '+M.varios
+    +(paso?' · 🌟 '+esc(M.cierre.nota):' · '+esc(M.cierre.falta))+(etapa?'<br><b>ETAPA:</b> '+esc(etapa):'')+'</div>';
+  M.items.forEach(function(v){
+    var st=estadoViento(progLeer(e.id,v.id));
+    h+='<div class="dim-fila"><div><b style="color:'+v.color+'">'+(st===2?(M.sinInsignias?'✅ ':'🏅 '):'')+esc(v.nombre)+'</b><small>'+esc(v.rumbo)+'</small></div><div><small>'+esc(v.lema)+'</small></div><span>'+PROG_EST[st]+'</span></div>';
   });
   return h;
 }
@@ -4653,17 +4873,17 @@ function htmlRosa(eid){
 function pillViento(e,v){
   var p=progLeer(e.id,v.id), st=estadoViento(p);
   var hechos=(p.o||[]).filter(function(x){return x>=2;}).length;
-  var txt = st===2 ? '🏅 '+v.nombre+' · '+v.abrev : PROG_EST[st]+(st===1?' '+hechos+'/3':'');
+  var M=metodoDe(e.rama), txt = st===2 ? (M.sinInsignias?'✅ ':'🏅 ')+v.nombre+(M===METODO.scouts?' · '+v.abrev:'') : PROG_EST[st]+(st===1?' '+hechos+'/3':'');
   return '<button class="prog-pill est-'+st+'" data-act="prog-celda" data-eid="'+esc(e.id)+'" data-vid="'+v.id+'">'+txt+'</button>';
 }
 function btnRosa(e){
-  var n=insigniasDe(e.id).length;
-  return '<button class="prog-rosa-btn" data-act="perfil" data-id="e:'+esc(e.id)+'" title="Rosa de los vientos: '+n+'/'+VIENTOS.length+' vientos">'+rosaSVG(e.id,true)+'</button>';
+  var M=metodoDe(e.rama), t=esc(M.simbolo)+': '+insigniasDe(e).length+'/'+M.items.length+' '+M.varios;
+  return '<button class="prog-rosa-btn" data-act="perfil" data-id="e:'+esc(e.id)+'" title="'+t+'" aria-label="'+t+'">'+emblemaSVG(e,true)+'</button>';
 }
 function htmlPaso(e){
-  var listo=pasoRama(e.id), n=insigniasDe(e.id).length;
-  if(listo) return '<button class="prog-paso on" data-act="prog-paso" data-eid="'+esc(e.id)+'">🌟 Paso de rama</button>';
-  if(n===VIENTOS.length && puedeProgresar(e)) return '<button class="prog-paso" data-act="prog-paso" data-eid="'+esc(e.id)+'">➡️ Dar el paso de rama</button>';
+  var M=metodoDe(e.rama);
+  if(pasoRama(e)) return '<button class="prog-paso on" data-act="prog-paso" data-eid="'+esc(e.id)+'">'+esc(M.cierre.hecho)+'</button>';
+  if(insigniasDe(e).length===M.items.length && puedeProgresar(e)) return '<button class="prog-paso" data-act="prog-paso" data-eid="'+esc(e.id)+'">'+esc(M.cierre.boton)+'</button>';
   return '';
 }
 function selEncargado(e,ms,puede){
@@ -4674,28 +4894,28 @@ function selEncargado(e,ms,puede){
 function htmlProgresos(r,edus,ms,puede){
   var todos=edus.length;
   edus=edus.filter(veCompleto);
-  var totIns=0, pasos=0, enProceso=0;
+  var M=metodoDe(r.id), totIns=0, pasos=0, enProceso=0;
   edus.forEach(function(e){
-    totIns+=insigniasDe(e.id).length; if(pasoRama(e.id)) pasos++;
-    VIENTOS.forEach(function(v){ if(estadoViento(progLeer(e.id,v.id))===1) enProceso++; });
+    totIns+=insigniasDe(e).length; if(pasoRama(e)) pasos++;
+    M.items.forEach(function(v){ if(estadoViento(progLeer(e.id,v.id))===1) enProceso++; });
   });
   var h='<div class="ew-stats">'
     +'<div class="ew-stat"><b>'+edus.length+'</b><span>Educandos</span></div>'
-    +'<div class="ew-stat"><b>'+totIns+'</b><span>Insignias</span></div>'
-    +'<div class="ew-stat"><b>'+enProceso+'</b><span>Vientos en proceso</span></div>'
-    +'<div class="ew-stat"><b>'+pasos+'</b><span>Pasos de rama</span></div></div>';
-  h+='<div class="card"><div class="card-header"><h2 class="card-title">🧭 Progresos de '+esc(r.nombre)+'</h2></div>';
-  h+='<p class="msg-vacio" style="padding:0 0 10px;">Pulsa un viento para marcar sus objetivos. Con los 3 objetivos conseguidos, el educando gana la insignia y se enciende su rumbo en la rosa. El Sur está encendido desde el principio y el Norte se enciende con el paso de rama.</p>';
+    +'<div class="ew-stat"><b>'+totIns+'</b><span>'+(M.sinInsignias?'Ámbitos trabajados':'Insignias')+'</span></div>'
+    +'<div class="ew-stat"><b>'+enProceso+'</b><span>'+esc(M.varios.charAt(0).toUpperCase()+M.varios.slice(1))+' en proceso</span></div>'
+    +'<div class="ew-stat"><b>'+pasos+'</b><span>'+esc(M.cierre.stat)+'</span></div></div>';
+  h+='<div class="card"><div class="card-header"><h2 class="card-title">'+M.icon+' Progresos de '+esc(r.nombre)+'</h2></div>';
+  h+='<p class="msg-vacio" style="padding:0 0 10px;">'+esc(M.ayuda)+'</p>';
   if(edus.length<todos){ h+='<p class="msg-vacio" style="padding:0 0 10px;">Aquí solo salen los educandos que llevas. El progreso de los demás lo ven su encargado y la coordinación.</p>'; }
   if(!edus.length){ return h+(todos?'':'<p class="msg-vacio" style="padding:0;">Aún no hay educandos en esta rama.</p>')+'</div>'; }
 
   // Escritorio: tabla
   h+='<div class="prog-desktop"><div class="prog-scroll"><table class="prog-tabla"><thead><tr><th>Nombre y apellidos</th>'
-    +VIENTOS.map(function(v){ return '<th style="--vc:'+v.color+'" title="'+esc(v.area+' · '+v.lema)+'"><span class="prog-rumbo">'+v.abrev+'</span>'+esc(v.nombre)+'</th>'; }).join('')
-    +'<th title="Rosa de los vientos">🌹</th><th>Encargado</th></tr></thead><tbody>';
+    +M.items.map(function(v){ return '<th style="--vc:'+v.color+'" title="'+esc(v.area+' · '+v.lema)+'"><span class="prog-rumbo">'+v.abrev+'</span>'+esc(v.nombre)+'</th>'; }).join('')
+    +'<th title="'+esc(M.simbolo)+'">'+(M===METODO.scouts?'🌹':M.icon)+'</th><th>Encargado</th></tr></thead><tbody>';
   edus.forEach(function(e){
     h+='<tr><td><button class="link-nombre" data-act="perfil" data-id="e:'+esc(e.id)+'">'+esc(e.nombre)+'</button></td>'
-      +VIENTOS.map(function(v){ return '<td>'+pillViento(e,v)+'</td>'; }).join('')
+      +M.items.map(function(v){ return '<td>'+pillViento(e,v)+'</td>'; }).join('')
       +'<td>'+btnRosa(e)+htmlPaso(e)+'</td><td>'+selEncargado(e,ms,puede)+'</td></tr>';
   });
   h+='</tbody></table></div></div>';
@@ -4703,12 +4923,12 @@ function htmlProgresos(r,edus,ms,puede){
   // Móvil: una tarjeta por educando
   h+='<div class="prog-movil">';
   edus.forEach(function(e){
-    var trab=VIENTOS.filter(function(v){ return estadoViento(progLeer(e.id,v.id))===1; });
+    var trab=M.items.filter(function(v){ return estadoViento(progLeer(e.id,v.id))===1; });
     h+='<div class="prog-card"><div class="prog-card-cab"><button class="link-nombre" data-act="perfil" data-id="e:'+esc(e.id)+'">'+esc(e.nombre)+'</button><div>'+btnRosa(e)+htmlPaso(e)+'</div></div>';
     h+='<div class="prog-trab">🧭 Trabajando: '+(trab.length
       ? trab.map(function(v){ return '<span class="prog-chip" style="--vc:'+v.color+'">'+esc(v.nombre)+' · '+esc(v.area)+'</span>'; }).join('')
       : '<span style="font-weight:500;color:var(--gris-500);">nada en proceso</span>')+'</div>';
-    h+='<div class="prog-grid">'+VIENTOS.map(function(v){
+    h+='<div class="prog-grid">'+M.items.map(function(v){
       return '<div class="prog-mcell" style="--vc:'+v.color+'"><span class="prog-mnom">'+v.abrev+' · '+esc(v.nombre)+'</span>'+pillViento(e,v)+'</div>';
     }).join('')+'</div>';
     h+=selEncargado(e,ms,puede)+'</div>';
@@ -4720,8 +4940,9 @@ function htmlProgresos(r,edus,ms,puede){
 function camposProgreso(e,v){
   var p=progLeer(e.id,v.id);
   var h='<p style="margin:0 0 12px; font-size:13px; color:var(--gris-700);"><b>'+esc(e.nombre)+'</b> · '+esc(v.area)+' · <i>'+esc(v.lema)+'</i></p>';
+  if(v.ultima && insigniasDe(e).length<metodoDe(e.rama).items.length-1){ h+='<p class="equilibrio">Se trabaja la última, cuando ha completado las demás.</p>'; }
   v.obj.forEach(function(o,i){
-    h+='<div class="field prog-obj"><label>'+esc(o.tag)+'</label><small>'+esc(o.txt)+'</small><select name="o'+i+'">'
+    h+='<div class="field prog-obj"><label>'+esc(o.tag)+(o.rel?' · '+esc(o.rel):'')+'</label><small>'+esc(o.txt)+'</small><select name="o'+i+'">'
       +PROG_EST.map(function(t,k){ return '<option value="'+k+'"'+((p.o[i]||0)===k?' selected':'')+'>'+t+'</option>'; }).join('')+'</select></div>';
   });
   h+='<div class="field"><label>¿Cómo me encuentro al respecto?</label><textarea name="como" rows="2">'+esc(p.como||'')+'</textarea></div>';
@@ -4735,37 +4956,40 @@ document.addEventListener('click',function(ev){
   var e=S.educandos.find(function(x){return x.id===el.getAttribute('data-eid');});
   if(!e) return;
   if(!puedeProgresar(e)){ toast('Solo lectura: cambia «Publicar como» en el Corcho',true); return; }
+  var M=metodoDe(e.rama);
   if(el.getAttribute('data-act')==='prog-paso'){
     var a=S.progresos[e.id]=S.progresos[e.id]||{};
-    if(a._paso){
-      if(!confirm('¿Quitar el paso de rama de '+e.nombre+'?')) return;
-      a._paso=false; toast('Paso de rama quitado');
+    if(a[M.clavePaso]){
+      if(!confirm('¿Quitar «'+M.cierre.hecho+'» a '+e.nombre+'?')) return;
+      a[M.clavePaso]=false; toast('Quitado: '+M.cierre.hecho);
     } else {
-      if(insigniasDe(e.id).length<VIENTOS.length){ toast('Primero hay que conseguir los 6 vientos',true); return; }
-      a._paso=true; toast('🌟 '+e.nombre+' da el paso de rama: ¡Norte alcanzado!');
+      if(insigniasDe(e).length<M.items.length){ toast('Primero hay que conseguir '+M.todos,true); return; }
+      a[M.clavePaso]=true; toast('🌟 '+e.nombre+' '+M.cierre.toast);
     }
-    sincronizarInsignias(e.id); guardar(); render(); return;
+    sincronizarInsignias(e); guardar(); render(); return;
   }
-  var v=VIENTOS.find(function(x){return x.id===el.getAttribute('data-vid');});
+  var v=M.items.find(function(x){return x.id===el.getAttribute('data-vid');});
   if(!v) return;
   progSel={eid:e.id, vid:v.id};
-  abrirModal(esc(v.nombre)+' · Rumbo '+esc(v.rumbo), camposProgreso(e,v), 'progreso');
+  abrirModal(esc(v.nombre)+' · '+esc(v.rumbo), camposProgreso(e,v), 'progreso');
 });
 document.addEventListener('submit',function(ev){
   var f=ev.target;
   if(!f.matches || !f.matches('form[data-tipo="progreso"]')) return;
   ev.preventDefault(); ev.stopImmediatePropagation();
-  if(!progSel) return;
-  var d=new FormData(f), p=progDe(progSel.eid,progSel.vid);
-  var v=VIENTOS.find(function(x){return x.id===progSel.vid;});
-  var antes=estadoViento(p), insAntes=insigniasDe(progSel.eid).length;
+  var e=progSel && S.educandos.find(function(x){return x.id===progSel.eid;});
+  if(!e) return;
+  var d=new FormData(f), M=metodoDe(e.rama), p=progDe(e.id,progSel.vid);
+  var v=M.items.find(function(x){return x.id===progSel.vid;});
+  if(!v) return;
+  var antes=estadoViento(p), insAntes=insigniasDe(e).length;
   p.o=[0,1,2].map(function(i){ return Math.min(2,Math.max(0,parseInt(d.get('o'+i),10)||0)); });
   p.como=(d.get('como')||'').trim(); p.mejorar=(d.get('mejorar')||'').trim();
-  sincronizarInsignias(progSel.eid);
-  var insAhora=insigniasDe(progSel.eid).length;
+  sincronizarInsignias(e);
+  var insAhora=insigniasDe(e).length;
   var msg='Progreso guardado';
-  if(estadoViento(p)===2 && antes!==2){ msg='🏅 Insignia de '+v.nombre+' · se enciende el rumbo '+v.abrev; }
-  if(insAhora===VIENTOS.length && insAntes<VIENTOS.length){ msg='🧭 ¡Seis vientos! Ya se puede dar el paso de rama'; }
+  if(estadoViento(p)===2 && antes!==2){ msg=(M.sinInsignias?'✅ '+v.nombre+': ámbito trabajado':'🏅 Insignia de '+v.nombre)+(M===METODO.scouts?' · se enciende el rumbo '+v.abrev:''); }
+  if(insAhora===M.items.length && insAntes<M.items.length){ msg='🌟 Ha completado '+M.todos; }
   progSel=null;
   guardar(); cerrarModal(); render(); toast(msg);
 });
@@ -5143,6 +5367,8 @@ document.addEventListener('click',function(ev){
     function pintarPerfil(){
       var edu=perfilKey.indexOf('e:')===0 && S.educandos.find(function(x){return x.id===perfilKey.slice(2);});
       if(edu && !veCompleto(edu)){ pintarFichaGeneral(edu); return; }
+      if(OBJ.key!==perfilKey){ var abierta=perfilKey; objAbrir(abierta,function(){ if(perfilKey===abierta && document.querySelector('.modal.carta-modal')) pintarPerfil(); }); }
+      var antes=document.querySelector('.modal.carta-modal'), alto=antes?antes.scrollTop:0;
       var info=datosPerfil(perfilKey), p=getPerfil(perfilKey), foto=duenoFoto(perfilKey).foto, st=statsPerfil(perfilKey);
       var total=0, filas='';
       DIMS.forEach(function(d){
@@ -5151,13 +5377,13 @@ document.addEventListener('click',function(ev){
         filas+='<div class="dim-fila"><div><b>'+d.icon+' '+d.nombre+'</b><small>Nivel '+n.nivel+(n.max?' · MÁX':'')+'</small></div><div><div class="dim-barra"><i style="width:'+n.pct+'%;background:'+d.color+'"></i></div><small>'+(n.max?'Nivel máximo':Math.floor(n.resto)+' / '+Math.round(n.coste)+' pts')+'</small></div>'+(esJefaturaReal()?'<button class="btn-secondary" data-act="perfil-mas" data-id="'+d.id+'">+25</button>':'')+'</div>';
       });
       var h='<div class="modal-backdrop"><div class="modal carta-modal">';
-      h+='<div class="carta-head"><button class="carta-cerrar" data-act="cerrar" title="Cerrar">✕</button>';
+      h+='<div class="carta-head" data-rama="'+esc(info.ramaId)+'">'+htmlPegados(perfilKey,p.insignias,tabPerfil==='coleccion' && puedeFoto(perfilKey) && !OBJ.foto)+'<button class="carta-cerrar" data-act="cerrar" title="Cerrar">✕</button>';
       h+='<div class="ovr-badge"><b>'+st.ovr+'</b><small>'+esc(info.abrev)+'</small></div>';
       h+='<div class="avatar-anillo"><div class="avatar-foto">'+(foto?'<img src="'+esc(foto)+'" alt="">':AVATAR_SVG)+'</div></div>';
       h+='<div class="carta-nombre-grande">'+esc(info.nombre)+'</div><div class="carta-sub">'+esc(info.sub)+' · '+total+' pts</div>';
       h+=(puedeFoto(perfilKey)?'<label class="btn-foto" for="fotoInput">📷 Cambiar foto</label><input type="file" id="fotoInput" accept="image/*" style="display:none">':'')+'</div>';
       h+='<div class="carta-tabs">';
-      [{id:'camino',txt:'🗺️ Camino'},{id:'insignias',txt:'🏅 Insignias'},{id:'grafico',txt:'📊 Gráfico'}].forEach(function(t){
+      [{id:'camino',txt:'🗺️ Camino'},{id:'insignias',txt:'🏅 Insignias'},{id:'coleccion',txt:'🎒 Colección'},{id:'grafico',txt:'📊 Gráfico'}].forEach(function(t){
         h+='<button class="carta-tab'+(t.id===tabPerfil?' active':'')+'" data-act="perfil-tab" data-id="'+t.id+'">'+t.txt+'</button>';
       });
       h+='</div><div class="carta-body">';
@@ -5166,15 +5392,18 @@ document.addEventListener('click',function(ev){
         h+='<div class="equilibrio">'+equilibrioTxt(st.vals)+'</div>';
         h+=filas;
         if(esJefaturaReal()) h+='<p style="font-size:11px;color:var(--gris-500);margin:10px 0 0;">Los botones +25 son de prueba.</p>';
-           } else if(tabPerfil==='camino'){
+      } else if(tabPerfil==='coleccion'){
+        h+=htmlColeccion(p.insignias,puedeFoto(perfilKey));
+      } else if(tabPerfil==='camino'){
         h+=htmlTareasDe(perfilKey);
       } else {
         h+= perfilKey.indexOf('e:')===0
-          ? htmlRosa(perfilKey.slice(2))
+          ? (edu?htmlEmblema(edu):'')
           : '<p style="text-align:center;color:var(--gris-500);padding:30px 0;">En construcción (Parte B).</p>';
       }
       h+='</div></div></div>';
       modalRoot.innerHTML=h;
+      modalRoot.querySelector('.carta-modal').scrollTop=alto;
     }
 function btnEspacioPatrulla(rid,p){
   return '<button class="rn-btn" data-act="patrulla-abrir" data-rama="'+esc(rid)+'" data-id="'+esc(p.id)+'" title="Abrir el espacio de '+esc(p.nombre)+'" aria-label="Abrir el espacio de '+esc(p.nombre)+'">⛺</button>';
@@ -6182,8 +6411,8 @@ if(act==='msg-zona'){ abrirChatZona(id); MSG.chatId=''; MSG.mensajes=[]; render(
       if(act==='cal-hoy'){ var hoyNow=new Date(); calAnio=hoyNow.getFullYear(); calMes=hoyNow.getMonth(); calDia=iso(calAnio,calMes,hoyNow.getDate()); render(); return; }
       if(act==='cal-dia'){ calDia=id; render(); return; }
 
-      if(act==='perfil'){ perfilKey=id; tabPerfil='grafico'; pintarPerfil(); return; }
-      if(act==='perfil-tab'){ tabPerfil=id; pintarPerfil(); return; }
+      if(act==='perfil'){ OBJ.key=''; perfilKey=id; tabPerfil='grafico'; pintarPerfil(); return; }
+      if(act==='perfil-tab'){ tabPerfil=id; OBJ.foto=null; pintarPerfil(); return; }
       if(act==='perfil-mas'){ var pf=getPerfil(perfilKey); pf.puntos[id]=(pf.puntos[id]||0)+25; guardar(); pintarPerfil(); return; }
 
       if(act==='add-persona'){
