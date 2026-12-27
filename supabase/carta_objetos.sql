@@ -1,7 +1,7 @@
 -- ScoutPath · Colección de la carta personal
 -- Parches, chapas, pines e insignias que cada persona escanea y coloca en su carta.
 --
---   Ver:      quien ya puede ver esa carta (puede_ver_perfil), y el educando la suya.
+--   Ver:      quien ya puede ver esa carta (puede_ver_perfil), el educando la suya y cada familia la de sus hijos.
 --   Cambiar:  quien ya puede editar esa carta (puede_editar_perfil), y el educando la suya.
 --   No cambia ninguna tabla ni regla existente. Se deshace con carta_objetos_deshacer.sql.
 --
@@ -41,7 +41,8 @@ grant insert (key, tipo, nombre, origen, fecha, img, insignia, x, y, tam, giro) 
 grant update (tipo, nombre, origen, fecha, x, y, tam, giro) on public.carta_objetos to authenticated;
 
 create policy objetos_ver on public.carta_objetos for select to authenticated
-  using (grupo_id = mi_grupo() and (puede_ver_perfil(key) or key = 'e:' || mi_ficha()));
+  using (grupo_id = mi_grupo() and (puede_ver_perfil(key) or key = 'e:' || mi_ficha()
+         or key in (select 'e:' || h.educando_id from mis_hijos() h)));
 create policy objetos_crear on public.carta_objetos for insert to authenticated
   with check (grupo_id = mi_grupo() and (puede_editar_perfil(key) or key = 'e:' || mi_ficha()));
 create policy objetos_cambiar on public.carta_objetos for update to authenticated

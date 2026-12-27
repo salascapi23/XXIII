@@ -284,6 +284,7 @@ button.obj-celda{cursor:pointer;}
 .obj-celda.sel{border-color:var(--azul-600);}
 .obj-celda img,.obj-celda svg{width:58px; height:58px; object-fit:contain;}
 .obj-celda span{font-size:11.5px; font-weight:700; text-align:center; overflow-wrap:anywhere;}
+.obj-celda small{font-size:10.5px; color:var(--gris-700); text-align:center;}
 .obj-celda i{font-size:10.5px; font-style:normal; font-weight:700; color:var(--verde-800);}
 .obj-ficha{background:#fff; border-radius:12px; padding:12px; margin-bottom:10px; font-size:13px;}
 .obj-ficha small{display:block; color:var(--gris-700); margin-bottom:8px;}
@@ -1528,13 +1529,26 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
   function objEstilo(o){ return 'left:'+Number(o.x)+'%;top:'+Number(o.y)+'%;width:'+Number(o.tam)+'%;transform:translate(-50%,-50%) rotate('+Number(o.giro)+'deg);'; }
   // Lo que va pegado en la cabecera de la carta. Con «editar», se arrastra o se mueve con las flechas
   function htmlPegados(key,insignias,editar){
-    if(OBJ.key!==key) return '';
-    var g=insigniasGanadas(insignias);
-    return '<div class="obj-capa">'+OBJ.lista.filter(function(o){ return o.x!==null && o.x!==undefined; }).map(function(o){
+    return OBJ.key===key?htmlCapa(OBJ.lista,insigniasGanadas(insignias),editar):'';
+  }
+  function htmlCapa(lista,g,editar){
+    return '<div class="obj-capa">'+lista.filter(function(o){ return o.x!==null && o.x!==undefined; }).map(function(o){
       var d=objDibujo(o,g); if(!d) return '';
       return editar?'<button type="button" class="obj-pieza'+(OBJ.sel===o.id?' sel':'')+'" data-obj="pieza" data-id="'+escFam(o.id)+'" style="'+objEstilo(o)+'" aria-label="'+escFam(o.nombre)+': arrastra o usa las flechas para moverlo">'+d+'</button>'
         :'<span class="obj-pieza" role="img" aria-label="'+escFam(o.nombre)+'" style="'+objEstilo(o)+'">'+d+'</span>';
     }).join('')+'</div>';
+  }
+  // La carta fuera del Kraal: la del educando y, solo para mirar, la que ven las familias
+  function htmlCartaSuelta(f,capa,cuerpo){
+    return '<div class="carta-suelta"><div class="carta-head" data-rama="'+escFam(f.rama)+'">'+capa
+      +'<div class="avatar-anillo"><div class="avatar-foto">'+(/^data:image\//.test(f.foto||'')?'<img src="'+escFam(f.foto)+'" alt="">':AVATAR_SVG)+'</div></div>'
+      +'<div class="carta-nombre-grande">'+escFam(f.nombre)+'</div><div class="carta-sub">'+escFam(RAMA_FAM[f.rama]||f.rama)+'</div></div>'
+      +(cuerpo?'<div class="carta-body">'+cuerpo+'</div>':'')+'</div>';
+  }
+  function htmlCartaFamilia(h){
+    var g=insigniasGanadas(h.insignias), l=(h.objetos||[]).filter(function(o){ return !o.insignia; });
+    return htmlCartaSuelta(h, htmlCapa(h.objetos||[],g,false), l.length?'<h3 class="obj-titulo" style="margin-top:0;">Su colección ('+l.length+')</h3><div class="obj-rejilla">'
+      +l.map(function(o){ return '<div class="obj-celda">'+objDibujo(o,g)+'<span>'+escFam(o.nombre)+'</span>'+(o.origen?'<small>'+escFam(o.origen)+'</small>':'')+'</div>'; }).join('')+'</div>':'');
   }
   function htmlColeccion(insignias,puede){
     OBJ.puede=puede;
@@ -1761,6 +1775,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
         + (logros.items.length ? ' · ' + logros.items.map(v => (M.sinInsignias ? '✅ ' : '🏅 ') + e(v.nombre)).join(' · ') : '')
         + (logros.paso ? ' · ' + e(M.cierre.hecho) : '') + '</p>'
         + '<p style="font-size:14px; margin:6px 0 0;"><b>Puntos:</b> ' + Object.keys(PUNTOS_FAM).map(k => PUNTOS_FAM[k] + ' ' + (Number(puntos[k]) || 0)).join(' · ') + '</p>'
+        + '<h3 style="font-size:15px; margin:14px 0 8px;">🪪 Su carta</h3>' + htmlCartaFamilia(h)
         + '<h3 style="font-size:15px; margin:14px 0 4px;">🧭 Progresos</h3>' + htmlProgresosFam(h.rama, h.progresos)
         + '<h3 style="font-size:15px; margin:14px 0 4px;">🎯 Misiones</h3>'
         + (misiones.map(m => '<div style="border-top:1px solid var(--gris-100); padding:8px 0; font-size:14px;"><b>' + e(m.titulo) + '</b> · ' + (m.veces > 1 ? '✅ Conseguida ' + Number(m.veces) + ' veces' : m.veces ? '✅ Conseguida' : 'En marcha')
@@ -1776,11 +1791,12 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     async function cargar() {
       const caja = document.getElementById('fam-contenido');
       if (!caja) return;
-      const [rH, rF, rN, rC] = await Promise.all([
+      const [rH, rF, rN, rC, rO] = await Promise.all([
         db.rpc('mis_hijos'),
         db.rpc('fichas_hijos'),
         db.from('notas').select('id,tipo,titulo,mensaje,destino,rama,lugar,fecha,hora,creada,fecha_limite_confirmacion').order('creada', { ascending: false }),
-        db.from('chats').select('id,tipo,subtipo,rama_id,zona')
+        db.from('chats').select('id,tipo,subtipo,rama_id,zona'),
+        db.from('carta_objetos').select('id,key,nombre,origen,img,insignia,x,y,tam,giro').order('creado') // la base solo devuelve los de sus hijos
       ]);
       if (rH.error || rN.error) {
         console.error('Error al cargar la familia:', rH.error || rN.error);
@@ -1789,9 +1805,11 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       }
       if (rF.error) console.error('Error al cargar las fichas:', rF.error); // se muestra lo básico
       if (rC.error) console.error('Error al cargar los grupos:', rC.error);
+      if (rO.error) console.error('Error al cargar las colecciones:', rO.error); // la carta sale sin objetos
       const grupos = (rC.data || []).filter(c => c.zona === 'familias' || (c.tipo === 'rama' && c.subtipo === 'padres'))
         .sort((a, b) => (a.rama_id ? 1 : 0) - (b.rama_id ? 1 : 0));
-      const hijos = (rH.data || []).map(h => Object.assign({}, h, (rF.data || []).find(x => x.educando_id === h.educando_id)));
+      const hijos = (rH.data || []).map(h => Object.assign({}, h, (rF.data || []).find(x => x.educando_id === h.educando_id),
+        { objetos: (rO.data || []).filter(o => o.key === 'e:' + h.educando_id) }));
       const notas = (rN.data || []).filter(n => !n.rama || hijos.some(h => h.rama === n.rama));
       if (!hijos.length) {
         caja.innerHTML = '<div class="card">' + vacio('Tu cuenta aún no está vinculada a ningún educando. Escribe abajo el código de familia que te haya dado la Jefatura.') + '</div>';
@@ -1981,10 +1999,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     function htmlCarta() {
       const f = datos.ficha, clave = 'e:' + f.id;
       if (OBJ.key !== clave) objAbrir(clave, () => { if ($('edu-panel') && tab === 'carta') pintar(); });
-      return '<div class="carta-suelta"><div class="carta-head" data-rama="' + e(f.rama) + '">' + htmlPegados(clave, datos.carta.insignias, !OBJ.foto)
-        + '<div class="avatar-anillo"><div class="avatar-foto">' + (/^data:image\//.test(f.foto || '') ? '<img src="' + e(f.foto) + '" alt="">' : AVATAR_SVG) + '</div></div>'
-        + '<div class="carta-nombre-grande">' + e(f.nombre) + '</div><div class="carta-sub">' + e(RAMA_FAM[f.rama] || f.rama) + '</div></div>'
-        + '<div class="carta-body">' + htmlColeccion(datos.carta.insignias, true) + '</div></div>';
+      return htmlCartaSuelta(f, htmlPegados(clave, datos.carta.insignias, !OBJ.foto), htmlColeccion(datos.carta.insignias, true));
     }
     function htmlAvisos() {
       const hoy = fechaMadrid(new Date()), cita = n => n.fecha + ' ' + (n.hora || '');
@@ -4820,7 +4835,7 @@ function emblemaSVG(e,mini){
       s+='<g transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+') rotate('+(i*60)+')"'+tinta(est(i),v.pieza,'#4B3A05')+'><ellipse cx="0" cy="7" rx="13" ry="10"/><circle cx="-14" cy="-6" r="5"/><circle cx="-5" cy="-13" r="5.5"/><circle cx="5" cy="-13" r="5.5"/><circle cx="14" cy="-6" r="5"/></g>';
     });
     s+='<text x="100" y="116" text-anchor="middle" font-size="46">🐺</text>';
-    if(paso) s+='<path d="M92 126h16q0 16 -8 24q-8 -8 -8 -24z" fill="#FFF8E1" stroke="#B8860B" stroke-width="3"/>';
+    if(paso) s+='<path d="M93 122h14q0 14 -7 22q-7 -8 -7 -22z" fill="#FFF8E1" stroke="#B8860B" stroke-width="3"/>';
   } else if(e.rama==='pioneros'){
     if(paso) s+='<path d="M100 60L16 54L5 90ZM100 60L184 54L195 90Z" fill="#FDE68A" fill-opacity=".55"/>';
     s+='<path d="M90 72h20l9 88h-38z" fill="#fff"/><path d="M87 98h26l2 18h-30zM83 134h34l2 18h-38z" fill="#910516"/><rect x="88" y="52" width="24" height="20" fill="#FDE68A" stroke="#fff" stroke-width="3"/><path d="M84 52h32l-16 -16z" fill="#fff"/>';
