@@ -256,6 +256,44 @@ button.bib-nombre{cursor:pointer;} button.bib-nombre:hover b{text-decoration:und
 .ovr-badge b{display:block; font-family:var(--font-display); font-size:36px; font-weight:800;}
 .ovr-badge small{font-size:11px; font-weight:800; opacity:.85;}
 
+/* COLECCIÓN DE LA CARTA: lo pegado en la cabecera y el escáner */
+.carta-head[data-rama="castores"]{background:linear-gradient(180deg,#C2700C,#6B3A06);}
+.carta-head[data-rama="lobatos"]{background:linear-gradient(180deg,#A37B04,#574202);}
+.carta-head[data-rama="scouts"]{background:linear-gradient(180deg,#1A86BA,#0C4A6E);}
+.carta-head[data-rama="pioneros"]{background:linear-gradient(180deg,#D80820,#6E0412);}
+.carta-head[data-rama="rutas"]{background:linear-gradient(180deg,#089030,#04491A);}
+.carta-head[data-rama="kraal"]{background:linear-gradient(180deg,#4F46E5,#312E81);}
+.carta-head{overflow:hidden;}
+.carta-cerrar,.carta-head .btn-foto{z-index:2;}
+.carta-head .btn-foto{position:relative;}
+.carta-suelta{max-width:440px; margin:0 auto 14px; background:#F3E9D2; border-radius:var(--radius-lg); overflow:hidden;}
+.obj-capa{position:absolute; inset:0; pointer-events:none;}
+.obj-pieza{position:absolute; display:block; padding:0; border:none; background:none; line-height:0; filter:drop-shadow(0 2px 3px rgba(0,0,0,.45));}
+button.obj-pieza{pointer-events:auto; cursor:grab; touch-action:none;}
+.obj-pieza.sel{outline:2px dashed #fff; outline-offset:3px; border-radius:6px;}
+.obj-pieza img,.obj-pieza svg{width:100%; height:auto; display:block;}
+.obj-botones{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:0 0 10px;}
+.obj-botones label{cursor:pointer; position:relative;}
+.obj-botones label:focus-within{outline:3px solid var(--azul-300); outline-offset:2px;}
+.obj-botones input{position:absolute; opacity:0; width:1px; height:1px;}
+.obj-botones .sel{background:var(--azul-600); color:#fff;}
+.obj-titulo{font-size:14px; margin:14px 0 8px;}
+.obj-rejilla{display:grid; grid-template-columns:repeat(auto-fill,minmax(88px,1fr)); gap:8px;}
+.obj-celda{display:flex; flex-direction:column; align-items:center; gap:4px; min-width:0; padding:8px 4px; border:2px solid transparent; border-radius:12px; background:#fff; color:inherit; font:inherit;}
+button.obj-celda{cursor:pointer;}
+.obj-celda.sel{border-color:var(--azul-600);}
+.obj-celda img,.obj-celda svg{width:58px; height:58px; object-fit:contain;}
+.obj-celda span{font-size:11.5px; font-weight:700; text-align:center; overflow-wrap:anywhere;}
+.obj-celda i{font-size:10.5px; font-style:normal; font-weight:700; color:var(--verde-800);}
+.obj-ficha{background:#fff; border-radius:12px; padding:12px; margin-bottom:10px; font-size:13px;}
+.obj-ficha small{display:block; color:var(--gris-700); margin-bottom:8px;}
+.obj-ficha label{display:flex; align-items:center; gap:10px; margin-bottom:8px; font-weight:700;}
+.obj-ficha label[hidden]{display:none;}
+.obj-ficha input[type=range]{flex:1; min-width:0;}
+.obj-borrar{color:#B91C1C;}
+.obj-aviso{margin:0 0 10px; font-size:13px; font-weight:700; color:#B91C1C;}
+#obj-lienzo{display:block; width:min(240px,100%); margin:0 auto 12px; cursor:move; touch-action:none; border-radius:10px; background:repeating-conic-gradient(#D6D3CB 0 25%,#fff 0 50%) 0 0/20px 20px;}
+
 /* CARTA ESTILO FIFA */
 .fifa-grid{display:flex; flex-wrap:wrap; gap:14px; margin-top:12px;}
 .fifa{position:relative; width:132px; height:210px; border-radius:14px 14px 28px 28px; padding:8px; display:flex; flex-direction:column; align-items:center; cursor:pointer; color:#1F2937; box-shadow:0 8px 14px rgba(0,0,0,.35); border:3px solid transparent; background:linear-gradient(160deg,var(--c1,#FDFBFB),var(--c2,#E5E7EB)) padding-box, linear-gradient(160deg,var(--b1,var(--oro-1)),var(--b2,var(--oro-2))) border-box; transition:transform .2s;}
@@ -1453,6 +1491,214 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       + (n.mensaje ? '<p style="font-size:14px; margin:6px 0 0; white-space:pre-wrap;">' + escFam(n.mensaje) + '</p>' : '') + '</article>';
   }
 
+  // ===== COLECCIÓN DE LA CARTA PERSONAL (parches, chapas, pines e insignias) =====
+  // La usan la carta del Kraal y la del educando. Quién ve y cambia cada una lo decide la base (carta_objetos.sql).
+  var OBJ={key:'', estado:'', lista:[], sel:'', foto:null, puede:false, aviso:'', repintar:function(){}};
+  var OBJ_TIPOS={parche:'🧵 Parche', chapa:'🔘 Chapa', pin:'📌 Pin', insignia:'🏅 Insignia', objeto:'🎒 Objeto'};
+  var OBJ_LADO=240;
+  async function objAbrir(key, repintar){
+    OBJ={key:key, estado:'cargando', lista:[], sel:'', foto:null, puede:false, aviso:'', repintar:repintar};
+    var mio=OBJ, r=await db.from('carta_objetos').select('id,tipo,nombre,origen,fecha,img,insignia,x,y,tam,giro').eq('key',key).order('creado');
+    if(OBJ!==mio) return;
+    if(r.error) console.error('Colección:',r.error);
+    // PGRST205 y 42P01: la base aún no tiene esta parte
+    OBJ.estado=!r.error?'lista':(r.error.code==='PGRST205'||r.error.code==='42P01')?'sin':'error';
+    OBJ.lista=r.data||[];
+    repintar();
+  }
+  // Las insignias ganadas en la app, de su rama y de las anteriores
+  function insigniasGanadas(insignias){
+    var l=[], ins=Array.isArray(insignias)?insignias:[];
+    Object.keys(METODO).forEach(function(r){
+      var M=METODO[r]; if(M.sinInsignias) return;
+      M.items.forEach(function(v){ if(ins.indexOf(M.pref+':'+v.id)>-1) l.push({clave:M.pref+':'+v.id, nombre:v.nombre, color:v.color, txt:v.abrev}); });
+      if(ins.indexOf(M.paso)>-1) l.push({clave:M.paso, nombre:M.cierre.hecho.replace(/^\S+ /,''), color:'#B8860B', txt:M.icon});
+    });
+    return l;
+  }
+  function objDibujo(o,ganadas){
+    if(!o.insignia) return /^data:image\/(webp|png);base64,/.test(o.img||'')?'<img src="'+escFam(o.img)+'" alt="" draggable="false">':'';
+    var g=ganadas.find(function(x){ return x.clave===o.insignia; });
+    return g?objChapa(g):'';
+  }
+  function objChapa(g){
+    return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="'+g.color+'" stroke="#F5D27A" stroke-width="7"/><circle cx="50" cy="50" r="36" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>'
+      +'<text x="50" y="62" text-anchor="middle" font-size="'+(g.txt.length>2&&/^\w+$/.test(g.txt)?24:34)+'" font-weight="800" fill="#fff">'+escFam(g.txt)+'</text></svg>';
+  }
+  function objEstilo(o){ return 'left:'+Number(o.x)+'%;top:'+Number(o.y)+'%;width:'+Number(o.tam)+'%;transform:translate(-50%,-50%) rotate('+Number(o.giro)+'deg);'; }
+  // Lo que va pegado en la cabecera de la carta. Con «editar», se arrastra o se mueve con las flechas
+  function htmlPegados(key,insignias,editar){
+    if(OBJ.key!==key) return '';
+    var g=insigniasGanadas(insignias);
+    return '<div class="obj-capa">'+OBJ.lista.filter(function(o){ return o.x!==null && o.x!==undefined; }).map(function(o){
+      var d=objDibujo(o,g); if(!d) return '';
+      return editar?'<button type="button" class="obj-pieza'+(OBJ.sel===o.id?' sel':'')+'" data-obj="pieza" data-id="'+escFam(o.id)+'" style="'+objEstilo(o)+'" aria-label="'+escFam(o.nombre)+': arrastra o usa las flechas para moverlo">'+d+'</button>'
+        :'<span class="obj-pieza" role="img" aria-label="'+escFam(o.nombre)+'" style="'+objEstilo(o)+'">'+d+'</span>';
+    }).join('')+'</div>';
+  }
+  function htmlColeccion(insignias,puede){
+    OBJ.puede=puede;
+    if(OBJ.estado==='cargando') return vacioFam('Cargando la colección…');
+    if(OBJ.estado==='sin') return vacioFam('La colección todavía no está activada.');
+    if(OBJ.estado==='error') return vacioFam('No se ha podido cargar la colección. Comprueba la conexión y vuelve a abrir la carta.');
+    if(OBJ.foto) return htmlEscaner();
+    var g=insigniasGanadas(insignias), sel=OBJ.lista.find(function(o){ return o.id===OBJ.sel; }), h='';
+    if(OBJ.aviso) h+='<p class="obj-aviso" role="alert">'+escFam(OBJ.aviso)+'</p>';
+    if(puede) h+='<div class="obj-botones"><label class="btn-primary">📷 Escanear<input type="file" accept="image/*" capture="environment" data-obj-foto></label><label class="btn-secondary">🖼️ Elegir una foto<input type="file" accept="image/*" data-obj-foto></label></div>'
+      +'<p class="msg-vacio" style="padding:0 0 10px;">Haz una foto a un parche, una chapa o un pin, guárdalo y tócalo para ponerlo en la carta.</p>';
+    if(puede && sel){
+      h+='<div class="obj-ficha"><b>'+escFam(sel.nombre)+'</b><small>'+escFam([sel.insignia?'🏅 Ganada en ScoutPath':OBJ_TIPOS[sel.tipo], sel.origen, sel.fecha&&fechaFam(sel.fecha)].filter(Boolean).join(' · '))+'</small>'
+        +(sel.x===null||sel.x===undefined?'<button type="button" class="btn-primary" data-obj="poner">Poner en la carta</button>'
+          :'<label>Tamaño<input type="range" min="8" max="45" value="'+Number(sel.tam)+'" data-obj-aj="tam"></label><label>Giro<input type="range" min="-180" max="180" step="5" value="'+Number(sel.giro)+'" data-obj-aj="giro"></label><button type="button" class="btn-secondary" data-obj="quitar">Quitar de la carta</button>')
+        +(sel.insignia?'':' <button type="button" class="btn-secondary obj-borrar" data-obj="borrar">Borrar de la colección</button>')+'</div>';
+    }
+    // Una insignia ganada ocupa fila en la base solo si se ha colocado alguna vez
+    var celdas=OBJ.lista.filter(function(o){ return !o.insignia; }).map(function(o){ return {o:o, dib:objDibujo(o,g), nombre:o.nombre}; });
+    var ganadas=g.map(function(x){ return {o:OBJ.lista.find(function(o){ return o.insignia===x.clave; }), clave:x.clave, dib:objChapa(x), nombre:x.nombre}; });
+    function rejilla(titulo,l,nada){
+      return '<h3 class="obj-titulo">'+titulo+'</h3>'+(l.length?'<div class="obj-rejilla">'+l.map(function(c){
+        var en=c.o && c.o.x!==null && c.o.x!==undefined, dentro=c.dib+'<span>'+escFam(c.nombre)+'</span>'+(en?'<i>En la carta</i>':'');
+        return puede?'<button type="button" class="obj-celda'+(c.o&&c.o.id===OBJ.sel?' sel':'')+'" data-obj="elegir" data-id="'+escFam(c.o?c.o.id:'')+'" data-clave="'+escFam(c.clave||'')+'">'+dentro+'</button>':'<div class="obj-celda">'+dentro+'</div>';
+      }).join('')+'</div>':vacioFam(nada));
+    }
+    return h+rejilla('Escaneados ('+celdas.length+')',celdas,'Todavía no hay nada escaneado.')+(g.length?rejilla('Ganadas en ScoutPath ('+g.length+')',ganadas,''):'');
+  }
+
+  // --- Escáner: encuadrar, recortar y guardar. La foto entera no sale del móvil ---
+  function htmlEscaner(){
+    var f=OBJ.foto;
+    return '<form data-obj-form><p class="obj-aviso" role="alert" id="obj-error" hidden></p><canvas id="obj-lienzo" width="'+OBJ_LADO+'" height="'+OBJ_LADO+'" aria-label="Vista previa: arrastra para encuadrar"></canvas>'
+      +'<div class="obj-botones" role="group" aria-label="Forma del recorte">'+[['circulo','⚪ Redondo'],['cuadro','⬜ Cuadrado'],['silueta','✂️ Quitar el fondo']].map(function(x){ return '<button type="button" class="btn-secondary'+(f.forma===x[0]?' sel':'')+'" aria-pressed="'+(f.forma===x[0])+'" data-obj="forma" data-id="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div>'
+      +'<div class="obj-ficha"><label>Acercar<input type="range" min="1" max="5" step="0.05" value="'+f.zoom+'" data-obj-foto-aj="zoom"></label>'
+      +'<label id="obj-tol"'+(f.forma==='silueta'?'':' hidden')+'>Cuánto fondo quitar<input type="range" min="10" max="150" value="'+f.tol+'" data-obj-foto-aj="tol"></label></div>'
+      +'<div class="field"><label for="obj-nombre">¿Qué es?</label><input id="obj-nombre" name="nombre" maxlength="60" required placeholder="Ej: Parche del campamento"></div>'
+      +'<div class="field"><label for="obj-tipo">Tipo</label><select id="obj-tipo" name="tipo">'+Object.keys(OBJ_TIPOS).map(function(t){ return '<option value="'+t+'">'+OBJ_TIPOS[t]+'</option>'; }).join('')+'</select></div>'
+      +'<div class="field"><label for="obj-origen">¿De dónde es? (opcional)</label><input id="obj-origen" name="origen" maxlength="80" placeholder="Ej: San Jorge 2026"></div>'
+      +'<div class="field"><label for="obj-fecha">Fecha (opcional)</label><input id="obj-fecha" name="fecha" type="date"></div>'
+      +'<div class="modal-actions"><button type="button" class="btn-secondary" data-obj="cancelar">Cancelar</button><button type="submit" class="btn-primary">Guardar</button></div></form>';
+  }
+  function objRecorte(lado){
+    var f=OBJ.foto, c=document.createElement('canvas'), x=c.getContext('2d',{willReadFrequently:true}), e=lado/Math.min(f.img.width,f.img.height)*f.zoom;
+    c.width=c.height=lado;
+    var w=f.img.width*e, h=f.img.height*e, mx=(w-lado)/2, my=(h-lado)/2; // no se puede arrastrar más allá de la foto
+    f.dx=Math.max(-mx/lado,Math.min(mx/lado,f.dx)); f.dy=Math.max(-my/lado,Math.min(my/lado,f.dy));
+    if(f.forma==='circulo'){ x.beginPath(); x.arc(lado/2,lado/2,lado/2-1,0,7); x.clip(); }
+    x.drawImage(f.img,(lado-w)/2+f.dx*lado,(lado-h)/2+f.dy*lado,w,h);
+    if(f.forma==='silueta') objQuitarFondo(x,lado,f.tol);
+    return c;
+  }
+  // Borra desde los bordes hacia dentro todo lo que se parece al color del borde
+  function objQuitarFondo(x,lado,tol){
+    var im=x.getImageData(0,0,lado,lado), d=im.data, cola=[], visto=new Uint8Array(lado*lado), m=[[],[],[]], i;
+    for(i=0;i<lado;i++) [i,(lado-1)*lado+i,i*lado,i*lado+lado-1].forEach(function(p){ cola.push(p); m[0].push(d[p*4]); m[1].push(d[p*4+1]); m[2].push(d[p*4+2]); });
+    m=m.map(function(l){ return l.sort(function(a,b){return a-b;})[l.length>>1]; });
+    while(cola.length){
+      var p=cola.pop(); if(visto[p]) continue; visto[p]=1;
+      if(Math.hypot(d[p*4]-m[0],d[p*4+1]-m[1],d[p*4+2]-m[2])>tol) continue;
+      d[p*4+3]=0;
+      var cx=p%lado; if(cx) cola.push(p-1); if(cx<lado-1) cola.push(p+1); if(p>=lado) cola.push(p-lado); if(p<lado*(lado-1)) cola.push(p+lado);
+    }
+    x.putImageData(im,0,0);
+  }
+  function objPintarLienzo(){
+    var c=document.getElementById('obj-lienzo'); if(!c || !OBJ.foto) return;
+    var x=c.getContext('2d'); x.clearRect(0,0,OBJ_LADO,OBJ_LADO); x.drawImage(objRecorte(OBJ_LADO),0,0);
+  }
+  function objRefrescar(){ OBJ.repintar(); objPintarLienzo(); }
+  function objElegido(){ return OBJ.lista.find(function(o){ return o.id===OBJ.sel; }); }
+  async function objGuardarSitio(o){
+    var r=await db.from('carta_objetos').update({x:o.x,y:o.y,tam:o.tam,giro:o.giro}).eq('id',o.id);
+    if(r.error){ console.error('Colección:',r.error); OBJ.aviso='No se ha guardado el último cambio. Comprueba la conexión.'; objRefrescar(); }
+  }
+  async function objCrear(fila){
+    var mio=OBJ, r=await db.from('carta_objetos').insert(Object.assign({key:OBJ.key},fila)).select('id,tipo,nombre,origen,fecha,img,insignia,x,y,tam,giro').single();
+    if(r.error){ console.error('Colección:',r.error); return /coleccion_llena/.test(r.error.message)?'La colección está llena: borra algo antes de añadir más.':'No se ha podido guardar. Comprueba la conexión.'; }
+    if(OBJ===mio){ OBJ.lista.push(r.data); OBJ.sel=r.data.id; OBJ.aviso=''; }
+    return '';
+  }
+  // Sitios libres a los lados de la foto, para que lo nuevo no caiga siempre encima
+  function objSitio(){
+    var n=OBJ.lista.filter(function(o){ return o.x!==null && o.x!==undefined; }).length, s=[[14,45],[86,55],[14,78],[86,85],[30,22],[70,22]][n%6];
+    return {x:s[0],y:s[1]};
+  }
+  document.addEventListener('click',async function(ev){
+    var b=ev.target.closest('[data-obj]'); if(!b || !OBJ.puede) return;
+    var a=b.getAttribute('data-obj'), id=b.getAttribute('data-id'), o=objElegido();
+    if(a==='elegir'){
+      var clave=b.getAttribute('data-clave');
+      if(id){ OBJ.sel=id; }
+      else { b.disabled=true; OBJ.aviso=await objCrear(Object.assign({tipo:'insignia',nombre:b.querySelector('span').textContent,insignia:clave},objSitio())); }
+      objRefrescar();
+    }
+    else if(a==='pieza'){ if(OBJ.sel!==id){ OBJ.sel=id; objRefrescar(); } }
+    else if(a==='poner' && o){ Object.assign(o,objSitio()); objRefrescar(); objGuardarSitio(o); }
+    else if(a==='quitar' && o){ o.x=o.y=null; objRefrescar(); objGuardarSitio(o); }
+    else if(a==='borrar' && o){
+      if(!confirm('¿Borrar «'+o.nombre+'» de la colección? No se puede deshacer.')) return;
+      var mio=OBJ, r=await db.from('carta_objetos').delete().eq('id',o.id); if(OBJ!==mio) return;
+      if(r.error){ console.error('Colección:',r.error); OBJ.aviso='No se ha podido borrar. Comprueba la conexión.'; }
+      else { OBJ.lista=OBJ.lista.filter(function(x){ return x!==o; }); OBJ.sel=''; }
+      objRefrescar();
+    }
+    else if(a==='cancelar'){ OBJ.foto=null; objRefrescar(); }
+    else if(a==='forma' && OBJ.foto){
+      OBJ.foto.forma=id;
+      document.querySelectorAll('[data-obj="forma"]').forEach(function(x){ var si=x.getAttribute('data-id')===id; x.classList.toggle('sel',si); x.setAttribute('aria-pressed',si); });
+      document.getElementById('obj-tol').hidden=id!=='silueta'; objPintarLienzo();
+    }
+  });
+  document.addEventListener('change',function(ev){
+    var t=ev.target;
+    if(t.matches('[data-obj-aj]')){ var o=objElegido(); if(o) objGuardarSitio(o); return; }
+    if(!t.matches('[data-obj-foto]') || !t.files[0] || !OBJ.puede) return;
+    var mio=OBJ, img=new Image(), url=URL.createObjectURL(t.files[0]);
+    img.onload=function(){ if(OBJ===mio){ OBJ.aviso=''; OBJ.foto={img:img,zoom:1,dx:0,dy:0,forma:'circulo',tol:60}; objRefrescar(); } };
+    img.onerror=function(){ if(OBJ===mio){ OBJ.aviso='No se ha podido abrir esa foto. Prueba con otra.'; objRefrescar(); } };
+    img.src=url;
+  });
+  document.addEventListener('input',function(ev){
+    var t=ev.target, aj=t.getAttribute('data-obj-aj'), fa=t.getAttribute('data-obj-foto-aj'), o=objElegido();
+    if(aj && o){ o[aj]=Number(t.value); var p=document.querySelector('.obj-pieza.sel'); if(p) p.style.cssText=objEstilo(o); }
+    if(fa && OBJ.foto){ OBJ.foto[fa]=Number(t.value); objPintarLienzo(); }
+  });
+  document.addEventListener('submit',async function(ev){
+    if(!ev.target.matches('[data-obj-form]')) return;
+    ev.preventDefault(); ev.stopImmediatePropagation();
+    var d=new FormData(ev.target), b=ev.target.querySelector('[type=submit]'), er=document.getElementById('obj-error'), mio=OBJ, img='', lado=OBJ_LADO;
+    var nombre=String(d.get('nombre')).trim();
+    if(!nombre || !OBJ.foto) return;
+    // Donde no hay webp sale png, que pesa más: se reduce hasta que quepa
+    do{ img=objRecorte(lado).toDataURL('image/webp',.85); lado=Math.round(lado*.8); } while(img.length>140000 && lado>60);
+    b.disabled=true;
+    var fallo=await objCrear(Object.assign({tipo:d.get('tipo'),nombre:nombre,origen:String(d.get('origen')).trim(),fecha:d.get('fecha')||null,img:img},objSitio()));
+    if(OBJ!==mio) return;
+    if(fallo){ b.disabled=false; er.textContent=fallo; er.hidden=false; er.scrollIntoView({block:'nearest'}); return; }
+    OBJ.foto=null; objRefrescar();
+  },true);
+  // Arrastrar: la pieza por la carta, o la foto dentro del recorte
+  document.addEventListener('pointerdown',function(ev){
+    var pieza=ev.target.closest('.obj-pieza[data-obj]'), lienzo=ev.target.id==='obj-lienzo', el=pieza||ev.target;
+    if(!(pieza||lienzo) || !OBJ.puede) return;
+    var o=pieza && OBJ.lista.find(function(x){ return x.id===pieza.getAttribute('data-id'); }), f=OBJ.foto;
+    var caja=(pieza?pieza.parentNode:el).getBoundingClientRect(), x0=ev.clientX, y0=ev.clientY, ini=o?{x:o.x,y:o.y}:{x:f.dx,y:f.dy}, movido=false;
+    ev.preventDefault(); el.setPointerCapture(ev.pointerId);
+    function mover(e){
+      var dx=(e.clientX-x0)/caja.width, dy=(e.clientY-y0)/caja.height;
+      if(Math.abs(e.clientX-x0)+Math.abs(e.clientY-y0)>3) movido=true;
+      if(o){ o.x=Math.max(2,Math.min(98,ini.x+dx*100)); o.y=Math.max(2,Math.min(98,ini.y+dy*100)); el.style.cssText=objEstilo(o); }
+      else { f.dx=ini.x+dx; f.dy=ini.y+dy; objPintarLienzo(); }
+    }
+    function fin(){ el.removeEventListener('pointermove',mover); el.removeEventListener('pointerup',fin); el.removeEventListener('pointercancel',fin); if(o && movido) objGuardarSitio(o); }
+    el.addEventListener('pointermove',mover); el.addEventListener('pointerup',fin); el.addEventListener('pointercancel',fin);
+  });
+  document.addEventListener('keydown',function(ev){
+    var p=ev.target.closest && ev.target.closest('.obj-pieza[data-obj]'), d={ArrowLeft:[-2,0],ArrowRight:[2,0],ArrowUp:[0,-2],ArrowDown:[0,2]}[ev.key];
+    if(!p || !d || !OBJ.puede) return;
+    var o=OBJ.lista.find(function(x){ return x.id===p.getAttribute('data-id'); }); if(!o) return;
+    ev.preventDefault(); o.x=Math.max(2,Math.min(98,o.x+d[0])); o.y=Math.max(2,Math.min(98,o.y+d[1])); p.style.cssText=objEstilo(o);
+    clearTimeout(o.t); o.t=setTimeout(function(){ objGuardarSitio(o); },500);
+  });
+
   // Única: al aprobarla cobran todos los destinatarios. Con frecuencia: cobra quien la haga, una vez por periodo.
   // «aprobadas» guarda 'persona' o 'persona|periodo', igual que aprobar_mision en Supabase
   function esRepetible(m){ return !!m.frecuencia && m.frecuencia!=='unica'; }
@@ -1671,7 +1917,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
   // responsables y el chat de su rama.
   // ==========================================
   function iniciarEducando(miId, nombre) {
-    const TABS = [['patrulla', '⛺ Mi patrulla'], ['misiones', '🎯 Misiones'], ['progresos', '🧭 Progresos'], ['avisos', '🔔 Avisos'], ['chat', '💬 Chat']];
+    const TABS = [['patrulla', '⛺ Mi patrulla'], ['misiones', '🎯 Misiones'], ['progresos', '🧭 Progresos'], ['carta', '🪪 Mi carta'], ['avisos', '🔔 Avisos'], ['chat', '💬 Chat']];
     const e = escFam, fecha = fechaFam, vacio = vacioFam;
     const $ = id => document.getElementById(id);
     let tab = 'patrulla', datos = null;
@@ -1732,6 +1978,14 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
         + '<section class="card"><h2 class="card-title" style="margin-bottom:10px;">⭐ Mis puntos</h2><div style="display:flex; flex-wrap:wrap; gap:8px;">'
         + Object.keys(PUNTOS_FAM).map(k => '<span class="tag">' + PUNTOS_FAM[k] + ': ' + (Number(puntos[k]) || 0) + '</span>').join('') + '</div></section>';
     }
+    function htmlCarta() {
+      const f = datos.ficha, clave = 'e:' + f.id;
+      if (OBJ.key !== clave) objAbrir(clave, () => { if ($('edu-panel') && tab === 'carta') pintar(); });
+      return '<div class="carta-suelta"><div class="carta-head" data-rama="' + e(f.rama) + '">' + htmlPegados(clave, datos.carta.insignias, !OBJ.foto)
+        + '<div class="avatar-anillo"><div class="avatar-foto">' + (/^data:image\//.test(f.foto || '') ? '<img src="' + e(f.foto) + '" alt="">' : AVATAR_SVG) + '</div></div>'
+        + '<div class="carta-nombre-grande">' + e(f.nombre) + '</div><div class="carta-sub">' + e(RAMA_FAM[f.rama] || f.rama) + '</div></div>'
+        + '<div class="carta-body">' + htmlColeccion(datos.carta.insignias, true) + '</div></div>';
+    }
     function htmlAvisos() {
       const hoy = fechaMadrid(new Date()), cita = n => n.fecha + ' ' + (n.hora || '');
       const citas = datos.notas.filter(n => n.fecha && n.fecha >= hoy).sort((a, b) => cita(a).localeCompare(cita(b)));
@@ -1773,7 +2027,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       if (!datos) return;
       $('edu-main').dataset.rama = datos.ficha.rama; // los colores de su rama
       $('edu-cab').innerHTML = htmlCabecera();
-      $('edu-panel').innerHTML = { patrulla: htmlPatrulla, misiones: () => htmlMisiones(false), progresos: htmlProgresos, avisos: htmlAvisos, chat: () => '' }[tab]();
+      $('edu-panel').innerHTML = { patrulla: htmlPatrulla, misiones: () => htmlMisiones(false), progresos: htmlProgresos, carta: htmlCarta, avisos: htmlAvisos, chat: () => '' }[tab]();
     }
     async function cargar() {
       const r = await Promise.all([
@@ -1795,8 +2049,10 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
           : 'Tu cuenta no está unida a ninguna ficha. Habla con tu responsable.') + '</div>';
         return;
       }
+      const yaEstaba = !!datos;
       datos = { ficha: r[0].data, progresos: (r[1].data || {}).progresos || {}, carta: r[2].data || {}, misiones: r[3].data, notas: r[4].data, companeros: r[5].data || [], responsables: r[6].data || [] };
-      pintar();
+      // Al volver de la cámara se recarga: si se repintara la carta, se perdería la foto a medio guardar
+      if (!(yaEstaba && tab === 'carta')) pintar();
     }
 
     // Chat de la rama: el mismo «Resp. + educandos» que abren los responsables en su espacio
@@ -5096,6 +5352,8 @@ document.addEventListener('click',function(ev){
     function pintarPerfil(){
       var edu=perfilKey.indexOf('e:')===0 && S.educandos.find(function(x){return x.id===perfilKey.slice(2);});
       if(edu && !veCompleto(edu)){ pintarFichaGeneral(edu); return; }
+      if(OBJ.key!==perfilKey){ var abierta=perfilKey; objAbrir(abierta,function(){ if(perfilKey===abierta && document.querySelector('.modal.carta-modal')) pintarPerfil(); }); }
+      var antes=document.querySelector('.modal.carta-modal'), alto=antes?antes.scrollTop:0;
       var info=datosPerfil(perfilKey), p=getPerfil(perfilKey), foto=duenoFoto(perfilKey).foto, st=statsPerfil(perfilKey);
       var total=0, filas='';
       DIMS.forEach(function(d){
@@ -5104,13 +5362,13 @@ document.addEventListener('click',function(ev){
         filas+='<div class="dim-fila"><div><b>'+d.icon+' '+d.nombre+'</b><small>Nivel '+n.nivel+(n.max?' · MÁX':'')+'</small></div><div><div class="dim-barra"><i style="width:'+n.pct+'%;background:'+d.color+'"></i></div><small>'+(n.max?'Nivel máximo':Math.floor(n.resto)+' / '+Math.round(n.coste)+' pts')+'</small></div>'+(esJefaturaReal()?'<button class="btn-secondary" data-act="perfil-mas" data-id="'+d.id+'">+25</button>':'')+'</div>';
       });
       var h='<div class="modal-backdrop"><div class="modal carta-modal">';
-      h+='<div class="carta-head"><button class="carta-cerrar" data-act="cerrar" title="Cerrar">✕</button>';
+      h+='<div class="carta-head" data-rama="'+esc(info.ramaId)+'">'+htmlPegados(perfilKey,p.insignias,tabPerfil==='coleccion' && puedeFoto(perfilKey) && !OBJ.foto)+'<button class="carta-cerrar" data-act="cerrar" title="Cerrar">✕</button>';
       h+='<div class="ovr-badge"><b>'+st.ovr+'</b><small>'+esc(info.abrev)+'</small></div>';
       h+='<div class="avatar-anillo"><div class="avatar-foto">'+(foto?'<img src="'+esc(foto)+'" alt="">':AVATAR_SVG)+'</div></div>';
       h+='<div class="carta-nombre-grande">'+esc(info.nombre)+'</div><div class="carta-sub">'+esc(info.sub)+' · '+total+' pts</div>';
       h+=(puedeFoto(perfilKey)?'<label class="btn-foto" for="fotoInput">📷 Cambiar foto</label><input type="file" id="fotoInput" accept="image/*" style="display:none">':'')+'</div>';
       h+='<div class="carta-tabs">';
-      [{id:'camino',txt:'🗺️ Camino'},{id:'insignias',txt:'🏅 Insignias'},{id:'grafico',txt:'📊 Gráfico'}].forEach(function(t){
+      [{id:'camino',txt:'🗺️ Camino'},{id:'insignias',txt:'🏅 Insignias'},{id:'coleccion',txt:'🎒 Colección'},{id:'grafico',txt:'📊 Gráfico'}].forEach(function(t){
         h+='<button class="carta-tab'+(t.id===tabPerfil?' active':'')+'" data-act="perfil-tab" data-id="'+t.id+'">'+t.txt+'</button>';
       });
       h+='</div><div class="carta-body">';
@@ -5119,7 +5377,9 @@ document.addEventListener('click',function(ev){
         h+='<div class="equilibrio">'+equilibrioTxt(st.vals)+'</div>';
         h+=filas;
         if(esJefaturaReal()) h+='<p style="font-size:11px;color:var(--gris-500);margin:10px 0 0;">Los botones +25 son de prueba.</p>';
-           } else if(tabPerfil==='camino'){
+      } else if(tabPerfil==='coleccion'){
+        h+=htmlColeccion(p.insignias,puedeFoto(perfilKey));
+      } else if(tabPerfil==='camino'){
         h+=htmlTareasDe(perfilKey);
       } else {
         h+= perfilKey.indexOf('e:')===0
@@ -5128,6 +5388,7 @@ document.addEventListener('click',function(ev){
       }
       h+='</div></div></div>';
       modalRoot.innerHTML=h;
+      modalRoot.querySelector('.carta-modal').scrollTop=alto;
     }
 function btnEspacioPatrulla(rid,p){
   return '<button class="rn-btn" data-act="patrulla-abrir" data-rama="'+esc(rid)+'" data-id="'+esc(p.id)+'" title="Abrir el espacio de '+esc(p.nombre)+'" aria-label="Abrir el espacio de '+esc(p.nombre)+'">⛺</button>';
@@ -6135,8 +6396,8 @@ if(act==='msg-zona'){ abrirChatZona(id); MSG.chatId=''; MSG.mensajes=[]; render(
       if(act==='cal-hoy'){ var hoyNow=new Date(); calAnio=hoyNow.getFullYear(); calMes=hoyNow.getMonth(); calDia=iso(calAnio,calMes,hoyNow.getDate()); render(); return; }
       if(act==='cal-dia'){ calDia=id; render(); return; }
 
-      if(act==='perfil'){ perfilKey=id; tabPerfil='grafico'; pintarPerfil(); return; }
-      if(act==='perfil-tab'){ tabPerfil=id; pintarPerfil(); return; }
+      if(act==='perfil'){ OBJ.key=''; perfilKey=id; tabPerfil='grafico'; pintarPerfil(); return; }
+      if(act==='perfil-tab'){ tabPerfil=id; OBJ.foto=null; pintarPerfil(); return; }
       if(act==='perfil-mas'){ var pf=getPerfil(perfilKey); pf.puntos[id]=(pf.puntos[id]||0)+25; guardar(); pintarPerfil(); return; }
 
       if(act==='add-persona'){
