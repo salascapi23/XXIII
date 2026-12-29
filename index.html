@@ -232,7 +232,7 @@ button.bib-nombre{cursor:pointer;} button.bib-nombre:hover b{text-decoration:und
 .hist-curso{font-size:13px; color:var(--gris-700); margin:14px 0 2px;}
 .hist-detalle{padding:4px 0 12px 30px; border-bottom:1px solid var(--gris-100);}
 .hist-texto{font-size:13.5px; margin:6px 0; white-space:pre-wrap; overflow-wrap:anywhere;}
-.field .hist-check{display:flex; gap:8px; align-items:center; font-weight:500; min-height:32px;} .field .hist-check input{width:20px; height:20px; padding:0; flex:none;}
+.hist-obj{flex-wrap:wrap;} .hist-obj small{display:block;} .hist .card-header button{white-space:nowrap;} .hist-obj .bib-nombre{flex:1 1 180px;} .sel-obj{border:1px solid var(--gris-300,#D1D5DB); border-radius:var(--radius-sm); background:#fff; padding:8px; min-height:40px; font:inherit; font-size:13px;}
 .hist-fecha[hidden]{display:none;}
 .cal-item small{display:block; color:var(--gris-500); font-size:11.5px;}
 
@@ -4160,7 +4160,7 @@ function campEsDeZona(zid){ return esJefaturaReal() || esMiembro(zonaInfo(zid));
 function campNotaToca(n){
   var p=String(n.destino||'grupo').split(':');
   if(p[0]==='rama') return campEsDeZona('coord_'+p[1]);
-  if(p[0]==='comision') return campEsDeZona(p[1]);
+  if(p[0]==='comision') return !zonaTerminada(p[1]) && campEsDeZona(p[1]); // las de un evento terminado no avisan
   return !(n.tipo==='reunion' && n.rama) || campEsDeZona('coord_'+n.rama);
 }
 function campItems(){
@@ -4743,7 +4743,10 @@ document.addEventListener('submit',function(ev){
    Los permisos los decide la base (supabase/historia.sql); aquí solo se ocultan botones.
    Un evento terminado no se borra: deja de salir en el Kraal porque tiene su resumen en la historia. */
 var HIST={estado:'',lista:[],plantillas:[],filtro:'todo',abierto:''};
-var HIST_TIPOS={evento:'🏁 Eventos',progreso:'📈 Progreso',proyecto:'🗂️ Proyectos'};
+var HIST_TIPOS={evento:'🏁 Eventos',progreso:'📈 Progreso',proyecto:'🎯 Objetivos'};
+// Un «proyecto» de la base es un objetivo de un cargo para una ronda solar (de septiembre a agosto)
+var OBJ_EST={pendiente:'⚪ Pendiente',marcha:'🟡 En marcha',logrado:'🟢 Conseguido'};
+var histRonda='';
 var HIST_COLS='id,tipo,ref,zona,titulo,fecha,texto,datos,creado_por';
 async function histCargar(){
   var rs=await Promise.all([db.from('grupo_historia').select(HIST_COLS).order('fecha',{ascending:false}),
@@ -4891,6 +4894,24 @@ async function histArrancar(){
   }
   espPintar=true; pintarEspacios();
 }
+function rondaDe(x){ return (x.datos||{}).ronda||cursoDe(x.fecha); }
+function objEstado(x){ var e=(x.datos||{}).estado; return OBJ_EST[e]?OBJ_EST[e]+(e==='logrado'?' · '+fechaES(x.fecha):''):OBJ_EST.pendiente; }
+// En la historia, los objetivos de un cargo en una ronda van en una sola línea
+function histLineas(){
+  var g={}, l=[];
+  HIST.lista.forEach(function(x){
+    if(x.tipo!=='proyecto'){ l.push(x); return; }
+    var k='obj:'+rondaDe(x)+':'+x.zona, y=g[k];
+    if(!y){ y=g[k]={id:k, tipo:'proyecto', zona:x.zona, fecha:x.fecha, datos:{ronda:rondaDe(x)}, objetivos:[]}; l.push(y); }
+    y.objetivos.push(x); if(x.fecha>y.fecha) y.fecha=x.fecha;
+  });
+  l.forEach(function(y){ if(!y.objetivos) return;
+    var z=zonaInfo(y.zona), n=y.objetivos.length;
+    y.titulo='Objetivos · '+(z.tipo==='?'?y.zona:z.nombre);
+    y.sub=y.objetivos.filter(function(o){ return (o.datos||{}).estado==='logrado'; }).length+' de '+n+(n===1?' conseguido':' conseguidos');
+  });
+  return l.sort(function(a,b){ return rondaDe(b).localeCompare(rondaDe(a)) || b.fecha.localeCompare(a.fecha); });
+}
 function htmlHistDetalle(x){
   var d=x.datos||{}, h='';
   if(x.texto) h+='<p class="hist-texto">'+esc(x.texto)+'</p>';
@@ -4901,18 +4922,16 @@ function htmlHistDetalle(x){
     var r=RAMAS.find(function(y){ return y.id===f.r; }), M=metodoDe(f.r); if(!r) return '';
     return '<div class="cal-item"><span>'+r.icon+'</span><div><b>'+esc(r.nombre)+'</b><small>'+f.n+(f.n===1?' educando':' educandos')
       +(f.p===undefined?(f.n?' · sin más cifras por ser menos de 3':''):' · '+f.p+' de '+f.de+' '+M.varios+' · '+esc(M.cierre.stat)+': '+f.c)+'</small></div></div>'; }).join('');
-  if(x.tipo==='proyecto'){
-    if((d.equipo||[]).length) h+='<p class="hist-texto"><b>Equipo:</b> '+esc(d.equipo.join(', '))+'</p>';
-    h+=(d.tareas||[]).map(function(t){ return '<div class="cal-item"><span>✔️</span><div>'+esc(t.t)+'</div></div>'; }).join('');
-  }
+  if(x.objetivos) h+=x.objetivos.map(function(o){ var od=o.datos||{};
+    return '<div class="cal-item"><div><b>'+esc(o.titulo)+'</b><small>'+objEstado(o)+'</small>'+(o.texto?'<p class="hist-texto">'+esc(o.texto)+'</p>':'')+(od.mejorar?'<p class="hist-texto"><b>Para la próxima vez:</b> '+esc(od.mejorar)+'</p>':'')+'</div></div>'; }).join('');
   return h||'<p class="hist-texto">Sin más detalles.</p>';
 }
 function htmlHistFila(x){
   var ico=x.tipo==='evento'?(x.datos||{}).icono||'🏁':x.tipo==='progreso'?'📈':(zonaInfo(x.zona).tipo==='?'?'🗂️':zonaInfo(x.zona).icono);
   var sub=[fechaES(x.fecha)], ab=HIST.abierto===x.id, mid='hist:'+x.id, vivo=x.tipo==='evento' && EVENTOS.some(function(e){ return e.id===x.ref; });
-  if(x.tipo==='proyecto') sub.push(zonaInfo(x.zona).tipo==='?'?x.zona:zonaInfo(x.zona).nombre);
+  if(x.objetivos) sub=[x.sub];
   function op(a,t){ return '<button data-act="hist-'+a+'" data-id="'+esc(x.id)+'">'+t+'</button>'; }
-  var b=histPuede(x)?(x.tipo==='progreso'?'':op('editar','✏️ Editar'))+(vivo?op('plantilla','📋 Crear plantilla')+op('borrar','↩️ Reabrir el evento'):op('borrar','🗑️ Borrar')):'';
+  var b=histPuede(x)&&!x.objetivos?(x.tipo==='progreso'?'':op('editar','✏️ Editar'))+(vivo?op('plantilla','📋 Crear plantilla')+op('borrar','↩️ Reabrir el evento'):op('borrar','🗑️ Borrar')):'';
   return '<div class="bib-fila"><span class="bib-ico" aria-hidden="true">'+esc(ico)+'</span><button class="bib-nombre" data-act="hist-abrir" data-id="'+esc(x.id)+'" aria-expanded="'+ab+'"><b>'+esc(x.titulo)+'</b><small>'+esc(sub.join(' · '))+'</small></button>'
     +(b?'<div class="bib-menu"><button class="bib-mas" data-act="menu-nota" data-id="'+esc(mid)+'" aria-label="Opciones de '+esc(x.titulo)+'">⋮</button>'+(menuAbierto===mid?'<div class="menu-pop">'+b+'</div>':'')+'</div>':'')+'</div>'
     +(ab?'<div class="hist-detalle">'+htmlHistDetalle(x)+'</div>':'');
@@ -4924,34 +4943,45 @@ function htmlHistoria(){
   if(HIST.estado==='error') return h+'<p class="msg-vacio" style="padding:0 0 12px;">No se ha podido cargar la historia.</p><button class="btn-secondary" data-act="hist-recargar">Reintentar</button></div>';
   h+='<div class="ew-tabs hist-tabs">'+['todo'].concat(Object.keys(HIST_TIPOS)).map(function(t){
     return '<button class="ew-tab'+(HIST.filtro===t?' active':'')+'" data-act="hist-filtro" data-id="'+t+'">'+(HIST_TIPOS[t]||'Todo')+'</button>'; }).join('')+'</div>';
-  var l=HIST.lista.filter(function(x){ return HIST.filtro==='todo'||x.tipo===HIST.filtro; }), curso='';
-  if(!l.length) return h+'<p class="msg-vacio" style="padding:0;">Todavía no hay nada. Aquí se guardan los eventos terminados, el progreso general de cada mes y los proyectos de cada cargo.</p></div>';
+  var l=histLineas().filter(function(x){ return HIST.filtro==='todo'||x.tipo===HIST.filtro; }), curso='';
+  if(!l.length) return h+'<p class="msg-vacio" style="padding:0;">Todavía no hay nada. Aquí se guardan los eventos terminados, el progreso general de cada mes y los objetivos de cada cargo por ronda solar.</p></div>';
   l.forEach(function(x){
-    var c=cursoDe(x.fecha);
-    if(c!==curso){ curso=c; h+='<h3 class="hist-curso">Curso '+c+'</h3>'; }
+    var c=rondaDe(x);
+    if(c!==curso){ curso=c; h+='<h3 class="hist-curso">Ronda solar '+c+'</h3>'; }
     h+=htmlHistFila(x);
   });
   return h+'</div>';
 }
-// Proyectos de un cargo, junto a su flujo de tareas
-function htmlProyectos(zid,puede){
+// Objetivos de un cargo para la ronda, junto a su flujo de tareas
+function rondasDe(zid){
+  var hoy=hoyLocal(), act=cursoDe(hoy), l=[act], mes=Number(hoy.slice(5,7));
+  if(mes>=6 && mes<9) l.push(cursoDe(sumarDias(hoy,92))); // al acabar la ronda ya se prepara la siguiente
+  HIST.lista.forEach(function(x){ if(x.tipo==='proyecto' && x.zona===zid && l.indexOf(rondaDe(x))<0) l.push(rondaDe(x)); });
+  return l.sort().reverse();
+}
+function htmlObjetivos(zid,puede){
   if(HIST.estado!=='ok') return '';
-  var l=HIST.lista.filter(function(x){ return x.tipo==='proyecto' && x.zona===zid; });
-  return '<div class="card hist"><div class="card-header"><h2 class="card-title">🗂️ Proyectos terminados</h2>'+(puede?'<button class="btn-primary" data-act="hist-proyecto">Terminar un proyecto</button>':'')+'</div>'
-    +(l.length?l.map(htmlHistFila).join(''):'<p class="msg-vacio" style="padding:0;">Al terminar un proyecto, su resumen queda aquí y en la historia del grupo.</p>')+'</div>';
+  var rs=rondasDe(zid), ronda=rs.indexOf(histRonda)>-1?histRonda:cursoDe(hoyLocal());
+  var l=HIST.lista.filter(function(x){ return x.tipo==='proyecto' && x.zona===zid && rondaDe(x)===ronda; }).reverse();
+  var h='<div class="card hist"><div class="card-header"><h2 class="card-title">🎯 Objetivos · Ronda solar '+ronda+'</h2>'+(puede?'<button class="btn-primary" data-act="hist-objetivo" data-id="'+ronda+'">+ Objetivo</button>':'')+'</div>';
+  if(rs.length>1) h+='<div class="ew-tabs hist-tabs">'+rs.map(function(r){ return '<button class="ew-tab'+(r===ronda?' active':'')+'" data-act="hist-ronda" data-id="'+r+'">'+r+'</button>'; }).join('')+'</div>';
+  if(!l.length) return h+'<p class="msg-vacio" style="padding:0;">Todavía no hay objetivos para esta ronda. Los que añadáis salen también en la historia del grupo.</p></div>';
+  return h+l.map(function(x){
+    var d=x.datos||{}, p=histPuede(x), mid='hist:'+x.id;
+    return '<div class="bib-fila hist-obj"><div class="bib-nombre"><b>'+esc(x.titulo)+'</b>'+(x.texto?'<small class="hist-texto">'+esc(x.texto)+'</small>':'')+(d.mejorar?'<small class="hist-texto">Para la próxima vez: '+esc(d.mejorar)+'</small>':'')+'</div>'
+      +(p?'<select class="sel-obj" data-id="'+esc(x.id)+'" aria-label="Estado de '+esc(x.titulo)+'">'+Object.keys(OBJ_EST).map(function(k){ return '<option value="'+k+'"'+(k===(d.estado||'pendiente')?' selected':'')+'>'+OBJ_EST[k]+'</option>'; }).join('')+'</select>'
+        +'<div class="bib-menu"><button class="bib-mas" data-act="menu-nota" data-id="'+esc(mid)+'" aria-label="Opciones de '+esc(x.titulo)+'">⋮</button>'+(menuAbierto===mid?'<div class="menu-pop"><button data-act="hist-editar" data-id="'+esc(x.id)+'">✏️ Editar</button><button data-act="hist-borrar" data-id="'+esc(x.id)+'">🗑️ Borrar</button></div>':'')+'</div>'
+        :'<small>'+objEstado(x)+'</small>')+'</div>'; }).join('')+'</div>';
 }
 function camposHist(x){
+  var ob=x.tipo==='proyecto';
   return '<input type="hidden" name="id" value="'+esc(x.id||'')+'"><input type="hidden" name="ref" value="'+esc(x.ref||'')+'">'
-    +'<div class="field"><label>Título</label><input name="titulo" maxlength="80" required value="'+esc(x.titulo||'')+'"></div>'
-    +'<div class="field"><label>'+(x.tipo==='evento'?'Fecha del evento':'Fecha')+'</label><input type="date" name="fecha" required value="'+esc(x.fecha||hoyLocal())+'"></div>'
-    +'<div class="field"><label>'+(x.tipo==='evento'?'Cómo fue':'Qué se ha hecho')+'</label><textarea name="texto" rows="4" maxlength="4000">'+esc(x.texto||'')+'</textarea></div>'
-    +'<div class="field"><label>Para la próxima vez (opcional)</label><textarea name="mejorar" rows="3" maxlength="4000">'+esc((x.datos||{}).mejorar||'')+'</textarea></div>';
+    +'<div class="field"><label>'+(ob?'Objetivo':'Título')+'</label><input name="titulo" maxlength="80" required value="'+esc(x.titulo||'')+'"></div>'
+    +(ob?'<input type="hidden" name="fecha" value="'+esc(x.fecha||hoyLocal())+'">':'<div class="field"><label>Fecha del evento</label><input type="date" name="fecha" required value="'+esc(x.fecha||hoyLocal())+'"></div>')
+    +'<div class="field"><label>'+(ob?'Detalles o resultado (opcional)':'Cómo fue')+'</label><textarea name="texto" rows="4" maxlength="4000">'+esc(x.texto||'')+'</textarea></div>'
+    +(ob&&!x.id?'':'<div class="field"><label>Para la próxima vez (opcional)</label><textarea name="mejorar" rows="3" maxlength="4000">'+esc((x.datos||{}).mejorar||'')+'</textarea></div>');
 }
 var HIST_AVISO='<p class="bib-pie">Lo leerá todo el Kraal. No escribas nombres de educandos ni datos de salud.</p>';
-function tareasSinArchivar(zid){
-  var ya={}; HIST.lista.forEach(function(x){ if(x.tipo==='proyecto' && x.zona===zid) ((x.datos||{}).tareas||[]).forEach(function(t){ ya[t.id]=1; }); });
-  return flujoDe(zid).nodos.filter(function(n){ return (n.prog||0)>=100 && !ya[n.id]; });
-}
 async function histHacer(consulta,hecho){
   var r=await consulta;
   // Sin permiso, un cambio o un borrado no da error: no toca ninguna fila
@@ -4993,13 +5023,12 @@ document.addEventListener('click',function(ev){
       +camposHist({tipo:'evento',ref:id,titulo:t.nombre+(t.sub?' · '+t.sub:'')})+HIST_AVISO,'hist-evento');
     modalRoot.querySelector('[type=submit]').textContent='Terminar y guardar'; return;
   }
-  if(act==='proyecto'){
-    var ts=tareasSinArchivar(zona);
-    abrirModal('🗂️ Terminar un proyecto',camposHist({tipo:'proyecto'})
-      +(ts.length?'<div class="field"><label>Tareas hechas que entran en el resumen</label>'+ts.map(function(n){ return '<label class="hist-check"><input type="checkbox" name="tarea" value="'+esc(n.id)+'" checked> '+esc(n.titulo)+'</label>'; }).join('')+'</div>':'')+HIST_AVISO,'hist-proyecto'); return;
+  if(act==='ronda'){ histRonda=id; render(); return; }
+  if(act==='objetivo'){
+    abrirModal('🎯 Nuevo objetivo · '+esc(id),'<input type="hidden" name="ronda" value="'+esc(id)+'">'+camposHist({tipo:'proyecto'})+HIST_AVISO,'hist-objetivo'); return;
   }
   if(!x) return;
-  if(act==='editar'){ render(); abrirModal('✏️ Editar resumen',camposHist(x)+HIST_AVISO,'hist-editar'); return; }
+  if(act==='editar'){ render(); abrirModal(x.tipo==='proyecto'?'✏️ Editar objetivo':'✏️ Editar resumen',camposHist(x)+HIST_AVISO,'hist-editar'); return; }
   if(act==='borrar'){
     render();
     var vivo=x.tipo==='evento' && EVENTOS.some(function(y){ return y.id===x.ref; });
@@ -5008,6 +5037,11 @@ document.addEventListener('click',function(ev){
   }
 },true);
 document.addEventListener('change',function(ev){
+  if(ev.target.classList && ev.target.classList.contains('sel-obj')){
+    var o=HIST.lista.find(function(x){ return x.id===ev.target.getAttribute('data-id'); }), est=ev.target.value; if(!o) return;
+    histHacer(db.from('grupo_historia').update({fecha:hoyLocal(), datos:Object.assign({},o.datos,{estado:est})}).eq('id',o.id).select('id'),est==='logrado'?'¡Objetivo conseguido!':'Estado cambiado').then(function(ok){ if(!ok) render(); });
+    return;
+  }
   if(!ev.target.classList || !ev.target.classList.contains('sel-plantilla')) return;
   var f=ev.target.form, p=plantillasTodas().find(function(x){ return x.id===ev.target.value; }), i=f.elements.icono;
   f.querySelector('.hist-fecha').hidden=!(p && p.datos.comisiones.some(function(c){ return c.tareas.some(function(t){ return t.dias!==null; }); }));
@@ -5034,12 +5068,9 @@ document.addEventListener('submit',function(ev){
   } else {
     var base={titulo:v('titulo'), fecha:v('fecha'), texto:v('texto')}, datos={}, th=db.from('grupo_historia');
     if(!base.titulo) return;
-    if(t==='hist-editar'){ datos=Object.assign({},(HIST.lista.find(function(x){ return x.id===v('id'); })||{}).datos); hecho='Resumen cambiado'; }
+    if(t==='hist-editar'){ datos=Object.assign({},(HIST.lista.find(function(x){ return x.id===v('id'); })||{}).datos); hecho='Cambio guardado'; }
     if(t==='hist-evento') datos=resumenEvento(v('ref'));
-    if(t==='hist-proyecto'){
-      var marcadas=d.getAll('tarea');
-      datos={equipo:zonaInfo(zona).miembros.slice(), tareas:flujoDe(zona).nodos.filter(function(n){ return marcadas.indexOf(n.id)>-1; }).map(function(n){ return {id:n.id,t:n.titulo}; })};
-    }
+    if(t==='hist-objetivo') { datos={ronda:v('ronda'), estado:'pendiente'}; hecho='Objetivo añadido'; }
     if(v('mejorar')) datos.mejorar=v('mejorar'); else delete datos.mejorar;
     base.datos=datos;
     q=t==='hist-editar'?th.update(base).eq('id',v('id')).select('id')
@@ -5562,7 +5593,7 @@ function vZona(){
     else { h+='<p class="msg-vacio" style="padding:0;">Sin miembros asignados todavía.</p>'; }
     h+='</div>';
     h+=htmlFlujo(z, puedeEditarFlujo(z));
-    if(car){ h+=htmlProyectos(zid, puedeEditarFlujo(z)); }
+    if(car){ h+=htmlObjetivos(zid, puedeEditarFlujo(z)); }
     if(com){ h+=htmlEquipoEvento(z); }
   }
     else if(tabRama==='biblioteca'){ h+=htmlBiblioteca(zid); }
