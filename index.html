@@ -652,6 +652,23 @@ button.fl-resp{color:var(--azul-700); text-align:left; width:100%;}
 .tarea-fila[data-act]:hover{background:var(--gris-50);}
 .tarea-fila.vencida small{color:var(--rojo); font-weight:700;}
 .home-tareas .card-header{flex-wrap:wrap;}
+.home-tareas{margin-bottom:var(--space-5);}
+.tarea-fila>div{flex:1; min-width:0; overflow-wrap:anywhere;}
+.tarea-fila .btn-hecha{align-self:center; flex:none; min-height:36px; padding:6px 12px; border:2px solid var(--verde-700); border-radius:var(--radius-sm); background:#fff; color:var(--verde-700); font-size:12px; font-weight:800;}
+.tarea-fila.hecha b{text-decoration:line-through; color:var(--gris-500);}
+.tarea-fila.hecha .btn-hecha{border-color:var(--gris-300); color:var(--gris-700);}
+.ver-pasadas{width:100%; margin-top:4px;}
+/* Campana: resumen de lo pendiente */
+.camp-tit{margin:14px 0 2px; font-size:12px; font-weight:800; color:var(--gris-700);}
+.camp-fila{width:100%; min-height:44px; align-items:center; padding:8px 6px; border:none; border-bottom:1px solid var(--gris-100); background:none; color:inherit; font-family:inherit; text-align:left; cursor:pointer;}
+.camp-fila:hover{background:var(--gris-50);}
+.camp-fila>div{flex:1; min-width:0; overflow-wrap:anywhere;}
+.camp-fila.vencida small{color:var(--rojo); font-weight:700;}
+.camp-nuevo{flex:none; padding:2px 7px; border-radius:8px; background:var(--rojo); color:#fff; font-size:10px; font-weight:800;}
+.hoja-camp .modal{max-height:85vh; overflow-y:auto;}
+@media(min-width:769px){ .hoja-mas.hoja-camp .modal{max-width:420px;} }
+@keyframes destello{0%,60%{box-shadow:0 0 0 4px #F59E0B;} 100%{box-shadow:0 0 0 4px transparent;}}
+.destello{animation:destello 2.6s ease-out;}
 html{-webkit-text-size-adjust:100%; -webkit-tap-highlight-color:transparent;}
 body{overscroll-behavior-y:none; touch-action:manipulation;}
 @media(max-width:768px){
@@ -2450,11 +2467,14 @@ function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contac
 }
 
     // Borrado explícito en la nube (el upsert nunca elimina filas)
+    var BORRADOS={}; // para que un refresco a medias no devuelva a la pantalla lo recién borrado
     async function borrarEnNube(tabla,id){
+      BORRADOS[tabla+':'+id]=1;
       try{
         var r=await db.from(tabla).delete().eq('id',id);
         if(r.error) throw r.error;
       }catch(err){
+        delete BORRADOS[tabla+':'+id];
         console.error('Error al borrar en la nube:',err);
         toast("Error al borrar en la nube", true);
       }
@@ -2699,8 +2719,35 @@ function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contac
       if(document.hidden) return;
       await sincronizarEspacios();
       if(await traerEspacios()){ await cargarMiembrosNube(); espPintar=true; }
+      if(await traerNotasMisiones()){ espPintar=true; }
+      actualizarCampana();
       pintarEspacios();
     }
+    // Notas y misiones de los demás. Devuelve true si ha cambiado algo; si aquí hay algo a medias, lo deja para la próxima vez
+    async function traerNotasMisiones(){
+      function foto(){ return JSON.stringify([(S.notas||[]).map(notaAFila),(S.misiones||[]).map(function(m){ return [misionAFila(m),m.creador_uid]; })]); }
+      function pendiente(){ return filasCambiadas('notas',(S.notas||[]).map(notaAFila)).length || filasCambiadas('misiones',(S.misiones||[]).map(misionAFila)).length; }
+      if(!datosListos || pendiente()) return false;
+      var antes=foto();
+      try{
+        var rs=await Promise.all([db.from('notas').select('*'),db.from('misiones').select('*')]);
+        rs.forEach(function(r){ if(r.error) throw r.error; });
+        if(pendiente() || foto()!==antes) return false;
+        var hoy=hoyReal();
+        var notas=rs[0].data.filter(function(r){ return !BORRADOS['notas:'+r.id]; }).map(filaANota)
+          .sort(function(a,b){ return String(b.creada).localeCompare(String(a.creada)) || String(a.id).localeCompare(String(b.id)); });
+        var misiones=rs[1].data.filter(function(r){ return !BORRADOS['misiones:'+r.id]; }).map(filaAMision)
+          .filter(function(m){ return m.fecha_fin && m.fecha_fin>=hoy; }); // las vencidas se quitan al arrancar
+        var pos={}; S.misiones.forEach(function(m,i){ pos[m.id]=i+1; });
+        misiones.sort(function(a,b){ return (pos[a.id]||1e6)-(pos[b.id]||1e6); });
+        S.notas=notas; S.misiones=misiones;
+        anotarNube('notas',notas.map(notaAFila));
+        anotarNube('misiones',misiones.map(misionAFila));
+        guardarCopia();
+        return foto()!==antes;
+      }catch(err){ console.error('Error al refrescar notas y misiones:',err); return false; }
+    }
+    function hoyReal(){ var d=new Date(); return iso(d.getFullYear(),d.getMonth(),d.getDate()); }
     function toast(msg,error){
       var t=document.createElement('div'); t.className='toast'+(error?' error':''); t.textContent=msg;
       toastRoot.appendChild(t); setTimeout(function(){t.remove();},2800);
@@ -2967,7 +3014,7 @@ function camposMision(alcances,defecto){
 
 function htmlMision(m){
   var dest=destinatarios(m), rep=esRepetible(m), puede=puedeAprobar(m);
-  var h='<li class="mision-item" style="flex-direction:column; align-items:stretch; gap:8px;">';
+  var h='<li class="mision-item" data-mision="'+esc(m.id)+'" style="flex-direction:column; align-items:stretch; gap:8px;">';
   h+='<div style="display:flex; justify-content:space-between; gap:10px;"><div><div class="mision-txt" style="font-size:15px; font-weight:800;">'+esc(m.texto)+'</div>';
   if(m.descripcion){ h+='<div style="font-size:12.5px; color:var(--gris-700); white-space:pre-wrap; margin-top:2px;">'+esc(m.descripcion)+'</div>'; }
   h+='</div>'+(puedeBorrarMision(m)?'<button class="btn-danger" data-act="borrar-mision" data-id="'+esc(m.id)+'" title="Eliminar misión">✕</button>':'')+'</div>';
@@ -3620,7 +3667,7 @@ document.addEventListener('submit',function(ev){
   else {
     var c=fl.nodos.length;
     datos.id=uid(); datos.x=30+(c%4)*200; datos.y=30+Math.floor(c/4)*140;
-    fl.nodos.push(datos);
+    fl.nodos.push(datos); campMarcar(['t:'+zona+':'+datos.id]);
   }
   guardarLocal(); cerrarModal(); render(); toast('Tarea guardada');
 });
@@ -3905,6 +3952,20 @@ function htmlAgendaGrupo(z,puede){
   })+'</div>';
 }
 
+// Las notas con fecha pasada se pliegan al final
+var verPasadas=false;
+function htmlNotas(lista){
+  var hoy=hoyReal(), pasadas=lista.filter(function(n){ return n.fecha && n.fecha<hoy; });
+  var vivas=lista.filter(function(n){ return pasadas.indexOf(n)<0; });
+  var h=vivas.map(postit).join('');
+  if(!vivas.length){ h+='<p style="font-size:13px;color:var(--wood-dark);">'+(pasadas.length?'No hay notas pendientes.':'No hay notas todavía.')+'</p>'; }
+  if(pasadas.length){
+    h+='<button class="btn-secondary ver-pasadas" data-act="ver-pasadas">'+(verPasadas?'Ocultar las pasadas':'🗄️ Ver '+(pasadas.length===1?'1 nota pasada':pasadas.length+' notas pasadas'))+'</button>';
+    if(verPasadas){ h+=pasadas.map(postit).join(''); }
+  }
+  return h;
+}
+
 // El Corcho de un grupo: solo sus notas
 function htmlCorcho(z,puede){
   var h='<div class="corcho-box"><h2>📌 El Corcho · '+esc(z.nombre)+'</h2>';
@@ -3914,8 +3975,7 @@ function htmlCorcho(z,puede){
   }).join('')+'</div>';
   if(puede){ h+='<button class="btn-primary" style="width:100%;margin-bottom:14px;" data-act="nota-grupo">+ Nueva nota</button>'; }
   var lista=(S.notas||[]).filter(function(n){ return n.destino==='comision:'+zona && (tabCorcho==='todo'||n.tipo===tabCorcho); });
-  if(!lista.length){ h+='<p style="font-size:13px;color:var(--wood-dark);">No hay notas todavía.</p>'; }
-  lista.forEach(function(n){ h+=postit(n); });
+  h+=htmlNotas(lista);
   return h+'</div>';
 }
 
@@ -3992,7 +4052,7 @@ render=function(){
   if(cont && !cont.querySelector('.fl-lienzo')){ cont.insertAdjacentHTML('beforeend', htmlFlujo(z,puedeEditarFlujo(z))); }
 };
  /* ===== MÓDULO v6: "Mis tareas y misiones" en la pantalla de inicio ===== */
-var homeLista='mias', homeTodo=false;
+var homeLista='mias', homeTodo=false, homeHechas={}; // homeHechas: lo cerrado en esta visita, por si hay que deshacer
 
 function esMia(k){
   return !!(MSG.yo && k.indexOf('k:')===0 && normNombre(k.slice(2))===normNombre(MSG.yo.nombre_pedagogico));
@@ -4002,12 +4062,13 @@ function destinoDeMision(m){
   var r=ramaDeMision(m);
   return r?'coord_'+r:'';
 }
-function itemsInicio(){
-  var todas=(homeLista==='todas'), its=[];
+function itemsInicio(lista){
+  var todas=(lista==='todas'), its=[];
   var yo=MSG.yo?normNombre(MSG.yo.nombre_pedagogico):'';
   Object.keys(S.flujos||{}).forEach(function(zid){
+    if(typeof zonaTerminada==='function' && zonaTerminada(zid)) return; // evento ya terminado: sus tareas no cuentan
     ((S.flujos[zid]||{}).nodos||[]).forEach(function(n){
-      if((n.prog||0)>=100) return;
+      if((n.prog||0)>=100 && homeHechas[zid+'|'+n.id]===undefined) return;
       if(!todas && !(yo && n.resp && normNombre(n.resp)===yo)) return;
       its.push({tipo:'tarea', zid:zid, n:n, fecha:n.fecha||''});
     });
@@ -4025,26 +4086,30 @@ function itemsInicio(){
 }
 function htmlMisTareas(){
   var hoyISO=iso(hoyD.getFullYear(),hoyD.getMonth(),hoyD.getDate());
-  var its=itemsInicio(), total=its.length, ver=homeTodo?its:its.slice(0,8);
+  var its=itemsInicio(homeLista), total=its.length, ver=homeTodo?its:its.slice(0,8);
   var h='<div class="card home-tareas"><div class="card-header"><h2 class="card-title">🧩 '+(homeLista==='todas'?'Todas las tareas y misiones':'Mis tareas y misiones')+'</h2>'
     +'<span style="display:flex; gap:6px;">'
     +'<button class="'+(homeLista==='mias'?'btn-primary':'btn-secondary')+'" data-act="home-lista" data-id="mias">Mías</button>'
     +'<button class="'+(homeLista==='todas'?'btn-primary':'btn-secondary')+'" data-act="home-lista" data-id="todas">Todas</button></span></div>';
   if(!total){ h+='<p class="msg-vacio" style="padding:0;">'+(homeLista==='mias'?'No tienes nada pendiente. ✔':'Nada pendiente.')+'</p>'; }
   ver.forEach(function(it){
-    var vencida=!!(it.fecha && it.fecha<hoyISO), destino, tab, ico, tit, sub;
+    var vencida=!!(it.fecha && it.fecha<hoyISO), destino, tab, ico, tit, sub, boton='', hecha=false;
     if(it.tipo==='tarea'){
       var p=PRIO[it.n.prio]||PRIO.media;
       ico='<span style="color:'+p.color+'" title="Prioridad '+p.txt+'">●</span>';
       tit=it.n.titulo; destino=it.zid; tab='equipo';
       sub=[etiquetaZona(it.zid), homeLista==='todas'?(it.n.resp||'sin responsable'):'', (it.n.prog||0)+'%'];
+      hecha=(it.n.prog||0)>=100; if(hecha) vencida=false;
+      if(puedeEditarFlujo(zonaInfo(it.zid))){
+        boton='<button class="btn-hecha" data-act="'+(hecha?'tarea-deshacer':'tarea-hecha')+'" data-zona="'+esc(it.zid)+'" data-id="'+esc(it.n.id)+'">'+(hecha?'Deshacer':'✓ Hecha')+'</button>';
+      }
     } else {
       ico='🎯'; tit=it.m.texto; destino=destinoDeMision(it.m); tab=(destino.indexOf('coord_')===0?'resumen':'misiones');
       sub=[etiquetaAlcance(it.m), etiquetaFrecuencia(it.m)];
     }
     if(it.fecha){ sub.push((vencida?'vencida · ':'hasta ')+fechaES(it.fecha)); }
-    h+='<div class="cal-item tarea-fila'+(vencida?' vencida':'')+'"'+(destino?' data-act="ir-espacio" data-id="'+esc(destino)+'" data-tab="'+tab+'"':'')+'>'
-      +'<span>'+ico+'</span><div><b>'+esc(tit)+'</b><small>'+esc(sub.filter(Boolean).join(' · '))+'</small></div></div>';
+    h+='<div class="cal-item tarea-fila'+(vencida?' vencida':'')+(hecha?' hecha':'')+'"'+(destino?' data-act="ir-espacio" data-id="'+esc(destino)+'" data-tab="'+tab+'"':'')+'>'
+      +'<span>'+ico+'</span><div><b>'+esc(tit)+'</b><small>'+esc(sub.filter(Boolean).join(' · '))+'</small></div>'+boton+'</div>';
   });
   if(total>8){ h+='<button class="btn-secondary" style="margin-top:10px; width:100%;" data-act="home-mas">'+(homeTodo?'Ver menos':'Ver las '+total)+'</button>'; }
   return h+'</div>';
@@ -4054,6 +4119,15 @@ document.addEventListener('click',function(ev){
   var el=ev.target.closest('[data-act]'); if(!el) return;
   var act=el.getAttribute('data-act'), id=el.getAttribute('data-id');
   if(act==='home-lista'){ ev.stopImmediatePropagation(); homeLista=id; homeTodo=false; render(); return; }
+  if(act==='ver-pasadas'){ ev.stopImmediatePropagation(); verPasadas=!verPasadas; render(); return; }
+  if(act==='tarea-hecha' || act==='tarea-deshacer'){
+    ev.stopImmediatePropagation();
+    var zt=el.getAttribute('data-zona'), kt=zt+'|'+id, nt=flujoDe(zt).nodos.find(function(x){ return x.id===id; });
+    if(!nt || !puedeEditarFlujo(zonaInfo(zt))) return;
+    if(act==='tarea-hecha'){ homeHechas[kt]=nt.prog||0; nt.prog=100; }
+    else { nt.prog=homeHechas[kt]||0; delete homeHechas[kt]; }
+    guardarLocal(); render(); return;
+  }
   if(act==='home-mas'){ ev.stopImmediatePropagation(); homeTodo=!homeTodo; render(); return; }
   if(act==='ir-espacio'){
     ev.stopImmediatePropagation();
@@ -4065,10 +4139,106 @@ document.addEventListener('click',function(ev){
 var renderBase6=render;
 render=function(){
   renderBase6();
-  if(vista!=='corcho') return;
+  if(vista!=='corcho'){ homeHechas={}; return; }
   var col=document.querySelector('.home-col-izq');
-  if(col && !col.querySelector('.home-tareas')){ col.insertAdjacentHTML('beforeend', htmlMisTareas()); }
+  if(col && !col.querySelector('.home-tareas')){ col.insertAdjacentHTML('afterbegin', htmlMisTareas()); }
 };
+/* ===== CAMPANA: resumen de lo que tiene cada persona, con acceso directo a cada sitio ===== */
+var CAMP={items:[]};
+function campVistos(){ try{ return JSON.parse(localStorage.getItem('scoutpath-visto:'+miCuenta))||[]; }catch(e){ return []; } }
+function campMarcar(claves){ // solo identificadores, nunca el contenido
+  var v=campVistos().filter(function(k){ return claves.indexOf(k)<0; }).concat(claves).slice(-500);
+  try{ localStorage.setItem('scoutpath-visto:'+miCuenta, JSON.stringify(v)); }catch(e){ console.error('localStorage:',e); }
+}
+function campEsDeZona(zid){ return esJefaturaReal() || esMiembro(zonaInfo(zid)); }
+function campNotaToca(n){
+  var p=String(n.destino||'grupo').split(':');
+  if(p[0]==='rama') return campEsDeZona('coord_'+p[1]);
+  if(p[0]==='comision') return campEsDeZona(p[1]);
+  return !(n.tipo==='reunion' && n.rama) || campEsDeZona('coord_'+n.rama);
+}
+function campItems(){
+  if(!MSG.yo) return [];
+  var hoy=hoyReal(), d=new Date(), its=[];
+  d.setDate(d.getDate()+14); var fin=iso(d.getFullYear(),d.getMonth(),d.getDate());
+  var hace=new Date(Date.now()-14*864e5).toISOString();
+  if(SOL.lista.length){ its.push({g:'aprobar', k:'', sol:true, ico:'🔑', tit:SOL.lista.length===1?'1 solicitud de acceso':SOL.lista.length+' solicitudes de acceso', det:'Decidir quién entra'}); }
+  (S.misiones||[]).forEach(function(m){
+    if(esPropuesta(m) && puedeDecidirPropuesta(m)) its.push({g:'aprobar', k:'p:'+m.id, ico:'📝', tit:m.texto, det:'Misión propuesta · '+etiquetaAlcance(m), zona:'', sel:['mision',m.id], mia:esMisionMia(m)});
+  });
+  itemsInicio('mias').forEach(function(it){
+    var venc=!!(it.fecha && it.fecha<hoy), plazo=it.fecha?(venc?'vencida · ':'hasta ')+fechaES(it.fecha):'';
+    if(it.tipo==='tarea'){
+      if((it.n.prog||0)>=100) return;
+      its.push({g:'mias', k:'t:'+it.zid+':'+it.n.id, ico:'🧩', tit:it.n.titulo, det:[etiquetaZona(it.zid),plazo].filter(Boolean).join(' · '), venc:venc, zona:it.zid, tab:'equipo', sel:['nid',it.n.id]});
+    } else {
+      var z=destinoDeMision(it.m);
+      its.push({g:'mias', k:'m:'+it.m.id, ico:'🎯', tit:it.m.texto, det:[etiquetaAlcance(it.m),plazo].filter(Boolean).join(' · '), venc:venc, zona:z, tab:z.indexOf('coord_')===0?'resumen':'misiones', sel:['mision',it.m.id], mia:esMisionMia(it.m)});
+    }
+  });
+  var notas=(S.notas||[]).filter(function(n){ return campNotaToca(n) && !(n.fecha && n.fecha<hoy); });
+  function deNota(n,g){
+    var p=String(n.destino||'grupo').split(':');
+    var det=[n.fecha?fechaES(n.fecha):'', n.hora, n.lugar, nombreDestino(n.destino)];
+    if(n.tipo==='reunion' && n.fecha_limite_confirmacion && n.fecha_limite_confirmacion>=hoy) det.push('confirmar antes del '+fechaES(n.fecha_limite_confirmacion));
+    its.push({g:g, k:'n:'+n.id, ico:ICONOS_TIPO[n.tipo]||'📌', tit:n.titulo, det:det.filter(Boolean).join(' · '), zona:p[0]==='rama'?'coord_'+p[1]:p[0]==='comision'?p[1]:'', tab:'resumen', sel:['nota',n.id]});
+  }
+  notas.filter(function(n){ return n.fecha && n.fecha<=fin; })
+    .sort(function(a,b){ return (a.fecha+(a.hora||'')).localeCompare(b.fecha+(b.hora||'')); }).forEach(function(n){ deNota(n,'agenda'); });
+  notas.filter(function(n){ return !(n.fecha && n.fecha<=fin) && n.creada && new Date(n.creada).toISOString()>=hace; }).forEach(function(n){ deNota(n,'avisos'); });
+  if(noLeidos){ its.push({g:'chat', k:'', chat:true, ico:'💬', tit:noLeidos===1?'1 mensaje nuevo':noLeidos+' mensajes nuevos', det:'Abrir el chat'}); }
+  var v=campVistos();
+  its.forEach(function(i){ i.nuevo=!!i.k && !i.mia && v.indexOf(i.k)<0; });
+  return its;
+}
+function campNumero(){ // lo que no has visto todavía y las solicitudes; los mensajes ya tienen su propia burbuja
+  return datosListos ? campItems().filter(function(i){ return i.nuevo; }).length+SOL.lista.length : 0;
+}
+function pintarCampana(){
+  var its=CAMP.items, h='<div class="modal-backdrop hoja-mas hoja-camp"><div class="modal"><h2 class="modal-title">🔔 Tu resumen</h2>';
+  if(!its.length){ h+='<p class="msg-vacio">No tienes nada pendiente. ✔</p>'; }
+  [['aprobar','Por aprobar'],['mias','Tus tareas y misiones'],['agenda','Próximos 14 días'],['avisos','Avisos recientes'],['chat','Chat']].forEach(function(g){
+    var l=its.filter(function(i){ return i.g===g[0]; });
+    if(!l.length) return;
+    var ver=CAMP.todo===g[0]?l:l.slice(0,6);
+    h+='<h3 class="camp-tit">'+g[1]+(g[0]==='chat'?'':' ('+l.length+')')+'</h3>'+ver.map(function(i){
+      return '<button type="button" class="cal-item camp-fila'+(i.venc?' vencida':'')+'" data-act="camp-ir" data-id="'+its.indexOf(i)+'"><span>'+i.ico+'</span><div><b>'+esc(i.tit)+'</b><small>'+esc(i.det)+'</small></div>'+(i.nuevo?'<span class="camp-nuevo">Nuevo</span>':'')+'</button>';
+    }).join('');
+    if(l.length>ver.length){ h+='<button type="button" class="btn-secondary" style="width:100%; margin-top:8px;" data-act="camp-todo" data-id="'+g[0]+'">Ver '+l.length+'</button>'; }
+  });
+  modalRoot.innerHTML=h+'<div class="modal-actions"><button type="button" class="btn-secondary" data-act="cerrar">Cerrar</button></div></div></div>';
+}
+function abrirCampana(){
+  CAMP.items=campItems(); CAMP.todo='';
+  pintarCampana();
+  campMarcar(CAMP.items.filter(function(i){ return i.nuevo; }).map(function(i){ return i.k; }));
+  actualizarCampana();
+}
+function campDestacar(sel){
+  var e=Array.from(root.querySelectorAll('[data-'+sel[0]+']')).find(function(x){ return x.getAttribute('data-'+sel[0])===sel[1]; });
+  if(!e) return false;
+  e.scrollIntoView({block:'center',inline:'center'}); e.classList.add('destello');
+  return true;
+}
+function campIr(i){
+  cerrarModal();
+  if(i.sol){ cargarSolicitudes().then(abrirSolicitudes); return; }
+  if(i.chat){ vista='mensajes'; abrirMensajes(); return; }
+  tabCorcho='todo'; flLink=null;
+  if(i.zona && puedeEntrar(i.zona)){
+    zonaOrigen='corcho'; zona=i.zona; tabRama=i.tab; chatEv='grupo'; vista='zona'; render();
+    if(campDestacar(i.sel) || i.sel[0]==='nid') return;
+  }
+  vista='corcho'; render(); campDestacar(i.sel); // lo que es de todo el grupo, o no sale en su espacio, está en Inicio
+}
+document.addEventListener('click',function(ev){
+  var el=ev.target.closest('[data-act]'); if(!el) return;
+  var act=el.getAttribute('data-act'), id=el.getAttribute('data-id');
+  if(act==='notificaciones'){ ev.stopImmediatePropagation(); abrirCampana(); }
+  if(act==='camp-todo'){ ev.stopImmediatePropagation(); CAMP.todo=id; pintarCampana(); }
+  if(act==='camp-ir'){ ev.stopImmediatePropagation(); if(CAMP.items[+id]) campIr(CAMP.items[+id]); }
+});
+
 /* ===== MÓDULO v7: hoja "Más" + burbuja de chat ===== */
 var noLeidos=0;
 
@@ -4101,7 +4271,7 @@ var renderBase7=render;
 render=function(){
   renderBase7();
   if(vista==='mensajes'){ noLeidos=0; }
-  pintarBadge();
+  pintarBadge(); actualizarCampana();
 };
 db.channel('badge-global')
   .on('postgres_changes',{event:'INSERT',schema:'public',table:'mensajes'},function(p){
@@ -5167,7 +5337,7 @@ document.addEventListener('click',function(ev){
     function puedeEditar(n){ return publicarComo==='jefatura' || publicarComo===n.autor; }
 
     function postit(n){
-      var h='<div class="postit'+(menuAbierto===n.id?' abierta':'')+'" data-c="'+esc(colorNota(n.destino))+'">';
+      var h='<div class="postit'+(menuAbierto===n.id?' abierta':'')+'" data-nota="'+esc(n.id)+'" data-c="'+esc(colorNota(n.destino))+'">';
       if(puedeEditar(n)){
         h+='<div class="postit-menu"><button class="postit-del" data-act="menu-nota" data-id="'+esc(n.id)+'" title="Opciones">⋮</button>';
         if(menuAbierto===n.id){ h+='<div class="menu-pop"><button data-act="editar-nota" data-id="'+esc(n.id)+'">✏️ Editar</button><button data-act="borrar-nota" data-id="'+esc(n.id)+'">🗑️ Eliminar</button></div>'; }
@@ -5203,8 +5373,7 @@ document.addEventListener('click',function(ev){
   var lista=S.notas.filter(function(n){
     return (tabCorcho==='todo'||n.tipo===tabCorcho) && (!rid || veNotaCal(n,rid));
   });
-  if(!lista.length){ h+='<p style="font-size:13px;color:var(--wood-dark);">No hay notas todavía.</p>'; }
-  lista.forEach(function(n){ h+=postit(n); });
+  h+=htmlNotas(lista);
   return h+'</div>';
 }
 
@@ -6106,8 +6275,9 @@ function esJefaturaReal(){ return !!(MSG.yo && MSG.yo.rol==='jefatura'); }
 function actualizarCampana(){
   var b=document.getElementById('campana-badge');
   if(!b) return;
-  b.textContent=SOL.lista.length;
-  b.style.display=SOL.lista.length?'flex':'none';
+  var n=campNumero();
+  b.textContent=n>99?'99+':n;
+  b.style.display=n?'flex':'none';
 }
 async function cargarSolicitudes(){
   try{
@@ -6316,7 +6486,7 @@ function pintarVista(){
       h+='    <div class="session-select"><label for="curso">Curso</label><select id="curso"><option>2026-2027</option></select></div>';
       
       // NUEVOS BOTONES DE LA ESQUINA
-      h+='    <button class="btn-header-icon" title="Notificaciones" data-act="notificaciones">🔔<span id="campana-badge" class="badge-campana"'+(SOL.lista.length?' style="display:flex"':'')+'>'+SOL.lista.length+'</span></button>';
+      h+='    <button class="btn-header-icon" title="Notificaciones" data-act="notificaciones">🔔<span id="campana-badge" class="badge-campana"></span></button>';
     h+='    <button class="btn-header-icon" title="Ir al Chat" data-act="vista" data-id="mensajes">💬</button>';
      h+='    <div class="avatar" style="cursor:pointer;" title="Mi cuenta" data-act="menu-avatar">'+esc(((MSG.yo&&MSG.yo.nombre_pedagogico)||'M').charAt(0).toUpperCase())+'</div>';
       h+='  </div>';
@@ -6388,11 +6558,6 @@ if(act==='msg-persona'){
         perfilKey='k:'+MSG.yo.nombre_pedagogico;
         tabPerfil='grafico';
         pintarPerfil();
-        return;
-      }
-        if(act==='notificaciones'){
-        if(!esJefaturaReal()){ toast('No tienes notificaciones nuevas'); return; }
-        cargarSolicitudes().then(abrirSolicitudes);
         return;
       }
       if(act==='sol-aceptar'){ resolverSolicitud(id,true); return; }
@@ -6887,7 +7052,7 @@ if(tipoForm==='tarea'){
           if(notaMod){ Object.keys(datos).forEach(function(k){ notaMod[k]=datos[k]; }); toast('Nota actualizada'); }
         } else {
           datos.id=uid(); datos.autor=publicarComo; datos.apuntados=[]; datos.creada=new Date().toISOString();
-          S.notas.unshift(datos);
+          S.notas.unshift(datos); campMarcar(['n:'+datos.id]);
           toast('Nota publicada');
         }
       }
