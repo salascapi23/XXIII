@@ -4646,19 +4646,20 @@ function plantillaLeer(texto,previa){
   });
   return {datos:{comisiones:cs}};
 }
-// Crea en el evento las comisiones y tareas de la plantilla. Devuelve cuántas tareas
+// Crea en el evento las comisiones y tareas de la plantilla
 function aplicarPlantilla(p,eid,fecha){
-  var n=0;
+  // Se suben a la vez y la base las devuelve por hora y, si empatan, por id: los id van en orden
+  var serie=uid(), num=0;
+  function sigId(){ return serie+String(++num).padStart(3,'0'); }
   (p.datos.comisiones||[]).forEach(function(c){
-    var cN={id:'c_'+uid(), evento:eid, nombre:c.nombre, miembros:[]}, f=flujoDe(cN.id), ids={};
+    var cN={id:'c_'+sigId(), evento:eid, nombre:c.nombre, miembros:[]}, f=flujoDe(cN.id), ids={};
     COMISIONES.push(cN); S.comisionesExtra.push(cN);
     c.tareas.forEach(function(t){
-      ids[t.k]=uid(); n++;
+      ids[t.k]=sigId();
       f.nodos.push({id:ids[t.k], titulo:t.t, resp:'', prio:PRIO[t.prio]?t.prio:'media', prog:0, fecha:fecha&&t.dias!==null?sumarDias(fecha,t.dias):'', x:t.x, y:t.y});
     });
     c.enlaces.forEach(function(e){ if(ids[e[0]]&&ids[e[1]]) f.enlaces.push({de:ids[e[0]],a:ids[e[1]]}); });
   });
-  return n;
 }
 function campoPlantilla(){
   return '<div class="field"><label>Plantilla</label><select name="plantilla" class="sel-plantilla"><option value="">Empezar de cero</option>'
@@ -7146,11 +7147,8 @@ if(tipoForm==='evento'){
   var evN={id:'ev_'+uid(), nombre:nomEv, sub:(d.get('sub')||'').trim(), icono:d.get('icono')||'📌'};
   EVENTOS.push(evN); S.eventosExtra.push(evN);
   var plN=plantillasTodas().find(function(x){ return x.id===d.get('plantilla'); });
-  if(plN){ aplicarPlantilla(plN, evN.id, d.get('fecha')||''); }
-  (d.get('comisiones')||'').split('\n').map(function(t){return t.trim();}).filter(Boolean).forEach(function(n){
-    var cN={id:'c_'+uid(), evento:evN.id, nombre:n, miembros:[]};
-    COMISIONES.push(cN); S.comisionesExtra.push(cN);
-  });
+  var otras=plantillaDeLista((d.get('comisiones')||'').split('\n').map(function(t){return t.trim();}).filter(Boolean));
+  aplicarPlantilla({datos:{comisiones:(plN?plN.datos.comisiones:[]).concat(otras.comisiones)}}, evN.id, d.get('fecha')||'');
   toast('Grupo de trabajo creado');
 }
 if(tipoForm==='comision'){
