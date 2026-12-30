@@ -1,7 +1,8 @@
 // ScoutPath · service worker mínimo.
 // Sube el número de CACHE cuando cambies iconos o manifest.
-const CACHE = 'scoutpath-v3';
-const BASICOS = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'scoutpath-v4';
+const BASICOS = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png',
+  'lib/portada.svg', 'lib/portada-movil.svg', 'lib/nationalpark-latin.woff2'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(BASICOS); }));
