@@ -459,7 +459,6 @@ button.obj-celda{cursor:pointer;}
 .slot-edit{position:absolute; top:2px; right:3px; font-size:11px; line-height:1; padding:2px; border-radius:4px;}
 .slot-edit:hover{background:rgba(0,0,0,.12);}
 /* ===== RAMAS: VISTA GENERAL ===== */
-.rm-campo{display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:var(--space-4); align-items:start; padding:var(--space-4);}
 .rm-col{--rc:#94A3B8; --rt:#fff; background:var(--rc); border-radius:14px; padding:12px; box-shadow:0 6px 14px rgba(0,0,0,.35), inset 0 0 0 2px rgba(0,0,0,.15);}
 .rm-col[data-rama="castores"]{--rc:#F09A22; --rt:#352207;}
 .rm-col[data-rama="lobatos"]{--rc:#F2C20E; --rt:#352B03;}
@@ -471,7 +470,6 @@ button.obj-celda{cursor:pointer;}
 .rm-principal:focus-visible{outline:3px solid #fff; outline-offset:2px;}
 .rm-ico{font-size:34px; line-height:1;}
 .rm-nombres span{display:block; font-size:12px; font-weight:700; text-transform:uppercase; line-height:1.25;}
-.rm-cuenta{grid-column:1 / -1; background:rgba(0,0,0,.08); border-radius:8px; padding:5px; text-align:center; font-size:12px; font-weight:700; line-height:1.3;}
 .rm-grupos{margin-top:12px; padding:8px; border-radius:12px; background:rgba(0,0,0,.18);}
 .rm-etq{text-align:center; font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--rt); margin-bottom:8px;}
 .rm-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;}
@@ -532,7 +530,7 @@ button.obj-celda{cursor:pointer;}
 .ew .ew-resumen-col .cal-card{max-width:none;}
 @media(max-width:1000px){ .ew-resumen-grid{grid-template-columns:1fr;} }
 /* Botón ✎ para renombrar patrullas / grupos */
-.rn-btn{border:none; background:rgba(0,0,0,.12); color:inherit; width:22px; height:22px; border-radius:50%; font-size:12px; line-height:1; margin-left:6px; cursor:pointer; vertical-align:middle;}
+.rn-btn{display:inline-flex; align-items:center; justify-content:center; border:none; background:rgba(0,0,0,.12); color:inherit; width:26px; height:26px; border-radius:50%; font-size:12px; line-height:1; margin-left:6px; cursor:pointer; vertical-align:middle;}
 .rn-btn:hover{background:rgba(0,0,0,.25);}
 .rn-btn:focus-visible{outline:2px solid #fff; outline-offset:2px;}
 /* ===== ESPACIO DE EVENTO: FLUJO DE TAREAS ===== */
@@ -665,18 +663,10 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     justify-items:center; gap:var(--space-4) var(--space-3);
   }
 
-  /* Vista Ramas: una tarjeta por rama, de 2 en 2 */
-  .rm-campo{
-    grid-template-columns:repeat(2,minmax(0,1fr));
-    gap:var(--space-3); padding:var(--space-3);
-  }
   .rm-col{padding:8px;}
   .rm-titulo{font-size:16px;}
   .rm-principal{grid-template-columns:1fr; justify-items:center; text-align:center;}
   .rm-grupos{display:none;}
-  .rm-campo > .rm-col:last-child:nth-child(odd){
-    grid-column:1 / -1; justify-self:center; width:calc(50% - var(--space-3) / 2);
-  }
 }
 /* ===== PROGRESOS ===== */
 .prog-scroll{overflow-x:auto; border:1px solid var(--gris-300); border-radius:var(--radius-md);}
@@ -727,7 +717,6 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
 .patrulla-slots .slot-mas-ico{background:rgba(255,255,255,.25);}
 /* ===== MÓVIL: patrullas completas en formación ===== */
 @media(max-width:768px){
-  .rm-campo{grid-template-columns:1fr; gap:var(--space-4); padding:var(--space-3);}
   .rm-grupos{display:block; padding:8px;}
   .rm-grid{grid-template-columns:1fr; gap:10px;}
   .rm-sub:last-child:nth-child(odd){grid-column:auto; justify-self:stretch; width:auto;}
@@ -854,6 +843,30 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
 .kz-nuevo summary{cursor:pointer; min-height:44px; display:flex; align-items:center; color:var(--bosque); font-family:var(--font-display); font-weight:800; font-size:18px; list-style:none;}
 .kz-nuevo summary::-webkit-details-marker{display:none;} .kz-nuevo[open] summary{margin-bottom:var(--space-2);}
 
+/* ===== RAMAS: un estandarte por rama y sus patrullas al lado ===== */
+.es-rama{--c:#F09A22; --t:#352207; --s:#FCEDD7; display:grid; grid-template-columns:270px 1fr; margin-bottom:var(--space-5); border-radius:14px; background:var(--papel); box-shadow:0 2px 0 #D5CAA9, 0 6px 14px rgba(62,36,19,.12); overflow:hidden;}
+.es-rama[data-rama="lobatos"]{--c:#F2C20E; --t:#352B03; --s:#FDF4D4;} .es-rama[data-rama="scouts"]{--c:#35A8D8; --t:#04222F; --s:#D7ECF7;} .es-rama[data-rama="pioneros"]{--c:#C8102E; --t:#fff; --s:#F8D3D7;} .es-rama[data-rama="rutas"]{--c:#0B7F35; --t:#fff; --s:#D3EBDA;}
+.es-banda{--p:26px; position:relative; display:flex; flex-direction:column; align-items:center; gap:3px; width:100%; padding:22px calc(var(--p) + 16px) 22px 18px; border:none; background:var(--c); color:var(--t); text-align:center; cursor:pointer; clip-path:polygon(0 0,calc(100% - var(--p)) 0,100% 50%,calc(100% - var(--p)) 100%,0 100%);}
+.es-banda::before{content:''; position:absolute; inset:8px calc(var(--p) + 8px) 8px 8px; border:2px dashed currentColor; border-radius:8px; opacity:.45; pointer-events:none;}
+.es-banda:hover .fm-parche{transform:translateY(-3px);} .es-banda:focus-visible{outline:none;} .es-banda:focus-visible::before{border-style:solid; border-width:3px; opacity:1;}
+.es-banda .fm-escudo{width:auto; margin:0;} .es-banda .fm-parche{width:84px;}
+.es-nombre{font-family:var(--font-display); font-weight:800; font-size:26px; line-height:1.05;} .es-edad{font-size:13px; font-weight:600;}
+.es-banda .fm-gente{margin:8px 0 6px;} .es-banda .fm-gente span{background:rgba(255,255,255,.88); color:var(--gris-900);} .es-banda .fm-gente .fm-nadie{background:none; color:inherit; font-weight:600;}
+.es-edu{font-size:14px; font-weight:700;} .es-banda .fm-filas{max-width:none; width:auto; height:calc(var(--f) * 13px); max-height:80px; fill:var(--t); stroke:none; opacity:.8;}
+.es-grupos{min-width:0; padding:20px 20px 20px 12px;}
+.es-grupos h2{margin:0 0 12px; font-family:var(--font-display); font-weight:800; font-size:20px; line-height:1.1; color:var(--bosque);}
+.es-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:14px; align-items:start;}
+/* Cada patrulla: su banderín, el guía delante y los demás detrás */
+.es-grid .rm-sub,.es-grid .rm-sub:last-child:nth-child(odd){width:auto; grid-column:auto; justify-self:stretch; gap:6px; padding:0 10px 10px; border-radius:10px; background:#fff; border:2px solid var(--c); overflow:hidden;}
+.es-grid .rm-sub-nombre{display:flex; align-items:center; gap:6px; min-height:44px; margin:0 -10px 2px; padding:4px 6px 4px 12px; background:var(--s); color:var(--gris-900); font-family:var(--font-display); font-size:16px; line-height:1.1; text-align:left; overflow-wrap:anywhere;}
+.es-grid .rn-btn{flex:none; width:32px; height:32px; margin:0; font-size:16px; background:rgba(255,255,255,.75);} .es-grid .rn-btn:first-of-type{margin-left:auto;} .es-grid .rn-btn:hover{background:#fff;} .es-grid .rn-btn:focus-visible{outline-color:var(--azul-600);}
+.es-grid .rm-slots{gap:6px;}
+.es-grid .slot,.es-grid .slot-mas{width:100%; height:48px; padding:3px 6px; border:2px dashed var(--hilo); border-radius:8px; background:none; box-shadow:none; color:var(--gris-500);}
+.es-grid .slot.guia{height:52px;} .es-grid .slot:hover,.es-grid .slot-mas:hover{transform:none; border-color:var(--c); background:var(--s);}
+.es-grid .slot.lleno{border:none; background:var(--s); color:var(--gris-900);} .es-grid .slot.guia.lleno{background:var(--c); color:var(--t);}
+.es-grid .slot-cargo{font-size:10.5px; opacity:1;} .es-grid .slot-nombre{font-size:13.5px; font-weight:700; text-transform:none;} .es-grid .slot-mas-txt{font-size:10.5px; opacity:1; letter-spacing:0;}
+.es-grid .slot-edit{top:3px; right:4px;}
+
 @media(max-width:1000px){
   .home-grid{grid-template-columns:1fr;}
   .portada h1{font-size:44px;} .portada p{max-width:230px;}
@@ -873,6 +886,14 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
 @media(max-width:360px){
   .portada h1{font-size:30px;} .portada .insignia{right:26px; width:54px; height:54px;}
   .sidebar-item{font-size:9.5px;}
+}
+@media(max-width:900px){
+  .es-rama{grid-template-columns:1fr;}
+  .es-banda{--p:22px; display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto auto auto auto 1fr; justify-items:start; align-items:start; gap:2px 16px; padding:22px 20px calc(var(--p) + 20px); text-align:left; clip-path:polygon(0 0,100% 0,100% calc(100% - var(--p)),50% 100%,0 calc(100% - var(--p)));}
+  .es-banda::before{inset:8px 8px calc(var(--p) + 6px);}
+  .es-banda .fm-escudo{grid-row:1 / 6;} .es-banda .fm-filas{display:none;}
+  .es-banda .fm-gente{flex-direction:row; flex-wrap:wrap; justify-content:flex-start;}
+  .es-grupos{padding:14px;} .es-grid{grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));}
 }
 </style>
 </style>
@@ -904,6 +925,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
 <symbol id="i-bota" viewBox="0 0 24 24"><path d="M6 2h8v8.500c1.500 1.700 7.500 1.800 7.500 6V18H3.500c0-3 2.500-4 2.500-8zM3.500 19.300h18V22h-4v-1h-3v1h-11z"/></symbol>
 <symbol id="i-mochila" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9 5V3.500A2 2 0 0 1 11 1.500h2a2 2 0 0 1 2 2V5c2.800.6 4.500 2.800 4.500 6v9.500A2 2 0 0 1 17.500 22.500h-11a2 2 0 0 1-2-2V11C4.500 7.800 6.200 5.600 9 5zM10.800 4.800h2.400V3.500h-2.400zM8 9v2h8V9zM7.500 14v5.500h9V14h-3v2h-3v-2z"/><path d="M1.500 13h2v7h-2zM20.500 13h2v7h-2z"/></symbol>
 <symbol id="i-chincheta" viewBox="0 0 24 24"><path d="M8 2h8v2l-1.300 1v5l3.300 3v2h-5v7l-1 1.500-1-1.500v-7H6v-2l3.300-3V5L8 4z"/></symbol>
+<symbol id="i-lapiz" viewBox="0 0 24 24"><path d="M16.500 2.500 21.500 7.500 19 10 14 5zM12.800 6.200 17.800 11.200 7.500 21.500 2 22l.5-5.500z"/></symbol>
 <symbol id="i-fecha" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M6 1.500h2.500V4h7V1.500H18V4h3.500v18h-19V4H6zM5 9.500v10h14v-10z"/><path d="M7 11.500h3.500V15H7z"/></symbol>
 </svg>
 <div id="root"></div>
@@ -2831,14 +2853,18 @@ function listaGente(ms){
   return '<span class="fm-gente">'+(ms.length ? ms.slice(0,3).map(function(n){return '<span>'+esc(n)+'</span>';}).join('')
     +(ms.length>3?'<span>+'+(ms.length-3)+' más</span>':'') : '<span class="fm-nadie">Sin asignar</span>')+'</span>';
 }
+function parcheFormacion(forma,id){
+  var d=FORMAS[forma], alto=forma==='escudo'?116:100, cy=forma==='escudo'?56:50;
+  function capa(clase,k){ return '<path class="'+clase+'" d="'+d+'" transform="translate('+(50*(1-k))+' '+(cy*(1-k))+') scale('+k+')"/>'; }
+  return '<svg class="fm-parche" viewBox="0 0 100 '+alto+'" aria-hidden="true">'+capa('fm-borde',1)+capa('fm-fondo',.87)+capa('fm-hilo',.76)
+    +'<use href="#i-'+(ICONO_ZONA[id]||'nudo')+'" x="28" y="'+(cy-22)+'" width="44" height="44"/></svg>';
+}
 // o: forma, icono, titulo, miembros, atributos del botón, texto si no hay nadie y línea extra
 function puestoFormacion(o){ // o.lista: enseña a cada persona, como en el Kraal
-  var vacio=!o.miembros.length, d=FORMAS[o.forma], alto=o.forma==='escudo'?116:100, cy=o.forma==='escudo'?56:50;
-  function capa(clase,k){ return '<path class="'+clase+'" d="'+d+'" transform="translate('+(50*(1-k))+' '+(cy*(1-k))+') scale('+k+')"/>'; }
+  var vacio=!o.miembros.length;
   var todos=vacio?(o.nadie||'Sin asignar'):o.miembros.join(', ');
   return '<button class="fm-puesto fm-'+o.forma+(vacio&&!o.nadie&&!o.rama?' fm-vacio':'')+'"'+(o.rama?' data-rama="'+esc(o.rama)+'"':'')+' '+o.attrs+' title="'+esc(todos)+'" aria-label="'+esc(o.abrir+': '+todos+(o.extra?', '+o.extra:''))+'">'
-    +'<svg class="fm-parche" viewBox="0 0 100 '+alto+'" aria-hidden="true">'+capa('fm-borde',1)+capa('fm-fondo',.87)+capa('fm-hilo',.76)
-    +'<use href="#i-'+(ICONO_ZONA[o.id]||'nudo')+'" x="28" y="'+(cy-22)+'" width="44" height="44"/></svg>'
+    +parcheFormacion(o.forma,o.id)
     +'<span class="fm-titulo">'+esc(o.titulo)+'</span>'
     +(o.lista?listaGente(o.miembros):'<span class="fm-nombres">'+esc(vacio?todos:nombresFormacion(o.miembros,2))+'</span>')+(o.pie||'')+'</button>';
 }
@@ -2866,14 +2892,18 @@ function arcoFormacion(items,a,m){
     return '<div class="fm-sitio" style="--ax:'+px(p,212)+'; --ay:'+p.y.toFixed(1)+'px; --mx:'+px(q,130)+'; --my:'+q.y.toFixed(1)+'px">'+h+'</div>';
   }).join('');
 }
+function cuentaEducandos(rid){ return S.educandos.filter(function(e){return e.rama===rid;}).length; }
+// Quien no es de Jefatura solo recibe los educandos de su rama: en las demás no se dice «0»
+function textoEducandos(rid){
+  var ne=cuentaEducandos(rid);
+  return (ne || esJefaturaReal() || esMiembro(zonaInfo('coord_'+rid))) ? ne+' educando'+(ne===1?'':'s') : '';
+}
 function campoHome(){
   function cargo(c,forma){
     return puestoFormacion({id:c.id, forma:forma, titulo:c.nombre, miembros:c.miembros, attrs:'data-act="zona" data-id="'+esc(c.id)+'"', abrir:'Abrir '+c.nombre});
   }
   function rama(r){
-    var ne=S.educandos.filter(function(e){return e.rama===r.id;}).length;
-    // Quien no es de Jefatura solo recibe los educandos de su rama: en las demás no se dice «0»
-    var txt=(ne||esJefaturaReal()) ? ne+' educando'+(ne===1?'':'s') : '';
+    var ne=cuentaEducandos(r.id), txt=textoEducandos(r.id);
     return puestoFormacion({id:r.id, rama:r.id, forma:'escudo', titulo:r.nombre, miembros:respRama(r.id), 
       attrs:'data-act="ir-espacio" data-tab="educandos" data-id="coord_'+esc(r.id)+'"', abrir:'Abrir los subgrupos de '+r.nombre, extra:txt,
       pie:txt?'<span class="fm-edu">'+ne+'<span class="fm-ancho">'+txt.slice(String(ne).length)+'</span></span>'+filasEducandos(ne):''});
@@ -5994,11 +6024,11 @@ document.addEventListener('click',function(ev){
       modalRoot.querySelector('.carta-modal').scrollTop=alto;
     }
 function btnEspacioPatrulla(rid,p){
-  return '<button class="rn-btn" data-act="patrulla-abrir" data-rama="'+esc(rid)+'" data-id="'+esc(p.id)+'" title="Abrir el espacio de '+esc(p.nombre)+'" aria-label="Abrir el espacio de '+esc(p.nombre)+'">⛺</button>';
+  return '<button class="rn-btn" data-act="patrulla-abrir" data-rama="'+esc(rid)+'" data-id="'+esc(p.id)+'" title="Abrir el espacio de '+esc(p.nombre)+'" aria-label="Abrir el espacio de '+esc(p.nombre)+'">'+ico('tienda')+'</button>';
 }
 function btnRenombrar(rid,p,puede){
   if(!puede) return '';
-  return '<button class="rn-btn" data-act="renombrar-patrulla" data-rama="'+esc(rid)+'" data-id="'+esc(p.id)+'" title="Cambiar nombre" aria-label="Cambiar el nombre de '+esc(p.nombre)+'">✎</button>';
+  return '<button class="rn-btn" data-act="renombrar-patrulla" data-rama="'+esc(rid)+'" data-id="'+esc(p.id)+'" title="Cambiar nombre" aria-label="Cambiar el nombre de '+esc(p.nombre)+'">'+ico('lapiz')+'</button>';
 }
     function htmlSlot(rid,p,c,puede){
   var eid=p.cargos[c.id]||'', nom=eid?nombreEducando(eid):'';
@@ -6042,22 +6072,19 @@ function htmlSubgrupo(r,p,puede){
   return h;
 }
 function vRamasResumen(){
-  var h='<h1 class="page-title">Ramas</h1><p class="page-subtitle">Pulsa la tarjeta de una rama para entrar en su espacio de trabajo.</p>';
-  h+='<div class="campo-scout rm-campo">';
+  var h='<h1 class="page-title">Ramas</h1><p class="page-subtitle">Pulsa el estandarte de una rama para entrar en su espacio de trabajo.</p>';
   RAMAS.forEach(function(r){
-    var zid='coord_'+r.id, z=zonaInfo(zid), puede=puedeGestionar(z), g=GRUPOS_RAMA[r.id];
-    var ne=S.educandos.filter(function(e){return e.rama===r.id;}).length;
-    var co=S.ramaCoord[r.id], ms=respRama(r.id);
-    var nombres=ms.length
-      ? ms.slice(0,3).map(function(n){return '<span'+(n===co?' class="nombre-negrita"':'')+'>'+esc(n)+'</span>';}).join('')+(ms.length>3?'<span>+'+(ms.length-3)+' más</span>':'')
-      : '<span>Sin responsables</span>';
-    h+='<section class="rm-col" data-rama="'+esc(r.id)+'">';
-    h+='<div class="rm-titulo">'+esc(r.nombre)+'</div>';
-    h+='<button class="rm-principal" data-act="zona" data-id="'+esc(zid)+'" aria-label="Abrir el espacio de trabajo de '+esc(r.nombre)+'"><span class="rm-ico" aria-hidden="true">'+r.icon+'</span><span class="rm-nombres">'+nombres+'</span><span class="rm-cuenta">'+ne+' educando'+(ne===1?'':'s')+'<br>'+ms.length+' resp.</span></button>';
-    h+='<div class="rm-grupos"><div class="rm-etq">'+esc(g.etq)+'</div><div class="rm-grid">'+patrullasDe(r.id).map(function(p){ return htmlSubgrupo(r,p,puede); }).join('')+'</div></div>';
-    h+='</section>';
+    var zid='coord_'+r.id, puede=puedeGestionar(zonaInfo(zid)), txt=textoEducandos(r.id);
+    h+='<section class="es-rama" data-rama="'+esc(r.id)+'" aria-label="'+esc(r.nombre)+'">'
+      +'<button class="es-banda" data-act="zona" data-id="'+esc(zid)+'" aria-label="Abrir el espacio de trabajo de '+esc(r.nombre)+'">'
+      +'<span class="fm-escudo" data-rama="'+esc(r.id)+'">'+parcheFormacion('escudo',r.id)+'</span>'
+      +'<span class="es-nombre">'+esc(r.nombre)+'</span><span class="es-edad">'+esc(r.edad)+'</span>'
+      +listaGente(respRama(r.id))
+      +(txt?'<span class="es-edu">'+txt+'</span>'+filasEducandos(cuentaEducandos(r.id)):'')+'</button>'
+      +'<div class="es-grupos"><h2>'+esc(GRUPOS_RAMA[r.id].etq)+'</h2><div class="es-grid">'
+      +patrullasDe(r.id).map(function(p){ return htmlSubgrupo(r,p,puede); }).join('')+'</div></div></section>';
   });
-  return h+'</div>';
+  return h;
 }
 // Cuenta propia del educando, desde Rangers. La base comprueba lo mismo en codigo_educando()
 var RAMAS_CON_CUENTA=['scouts','pioneros','rutas'];
