@@ -84,6 +84,7 @@ input,select,textarea{font-family:inherit;}
 .sidebar-item.active .icon{color:#fff;}
 /* Iconos propios: siluetas de un solo color, definidas al principio de la página */
 .ico{width:1em; height:1em; display:block; flex:none; fill:currentColor;}
+.ico.emblema{display:inline-block; font-size:1.2em; vertical-align:-.2em;} .card-title .ico.emblema{font-size:1.4em; vertical-align:-.25em;} .ew-ico .ico.emblema,.rm-ico .ico.emblema{display:block; font-size:1em;}
 .insignia{display:block; flex:none;}
 .main-panel{flex:1; min-width:0; padding:var(--space-6);}
 
@@ -459,7 +460,6 @@ button.obj-celda{cursor:pointer;}
 .slot-edit{position:absolute; top:2px; right:3px; font-size:11px; line-height:1; padding:2px; border-radius:4px;}
 .slot-edit:hover{background:rgba(0,0,0,.12);}
 /* ===== RAMAS: VISTA GENERAL ===== */
-.rm-campo{display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:var(--space-4); align-items:start; padding:var(--space-4);}
 .rm-col{--rc:#94A3B8; --rt:#fff; background:var(--rc); border-radius:14px; padding:12px; box-shadow:0 6px 14px rgba(0,0,0,.35), inset 0 0 0 2px rgba(0,0,0,.15);}
 .rm-col[data-rama="castores"]{--rc:#F09A22; --rt:#352207;}
 .rm-col[data-rama="lobatos"]{--rc:#F2C20E; --rt:#352B03;}
@@ -471,7 +471,6 @@ button.obj-celda{cursor:pointer;}
 .rm-principal:focus-visible{outline:3px solid #fff; outline-offset:2px;}
 .rm-ico{font-size:34px; line-height:1;}
 .rm-nombres span{display:block; font-size:12px; font-weight:700; text-transform:uppercase; line-height:1.25;}
-.rm-cuenta{grid-column:1 / -1; background:rgba(0,0,0,.08); border-radius:8px; padding:5px; text-align:center; font-size:12px; font-weight:700; line-height:1.3;}
 .rm-grupos{margin-top:12px; padding:8px; border-radius:12px; background:rgba(0,0,0,.18);}
 .rm-etq{text-align:center; font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--rt); margin-bottom:8px;}
 .rm-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;}
@@ -532,7 +531,7 @@ button.obj-celda{cursor:pointer;}
 .ew .ew-resumen-col .cal-card{max-width:none;}
 @media(max-width:1000px){ .ew-resumen-grid{grid-template-columns:1fr;} }
 /* Botón ✎ para renombrar patrullas / grupos */
-.rn-btn{border:none; background:rgba(0,0,0,.12); color:inherit; width:22px; height:22px; border-radius:50%; font-size:12px; line-height:1; margin-left:6px; cursor:pointer; vertical-align:middle;}
+.rn-btn{display:inline-flex; align-items:center; justify-content:center; border:none; background:rgba(0,0,0,.12); color:inherit; width:26px; height:26px; border-radius:50%; font-size:12px; line-height:1; margin-left:6px; cursor:pointer; vertical-align:middle;}
 .rn-btn:hover{background:rgba(0,0,0,.25);}
 .rn-btn:focus-visible{outline:2px solid #fff; outline-offset:2px;}
 /* ===== ESPACIO DE EVENTO: FLUJO DE TAREAS ===== */
@@ -665,18 +664,10 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     justify-items:center; gap:var(--space-4) var(--space-3);
   }
 
-  /* Vista Ramas: una tarjeta por rama, de 2 en 2 */
-  .rm-campo{
-    grid-template-columns:repeat(2,minmax(0,1fr));
-    gap:var(--space-3); padding:var(--space-3);
-  }
   .rm-col{padding:8px;}
   .rm-titulo{font-size:16px;}
   .rm-principal{grid-template-columns:1fr; justify-items:center; text-align:center;}
   .rm-grupos{display:none;}
-  .rm-campo > .rm-col:last-child:nth-child(odd){
-    grid-column:1 / -1; justify-self:center; width:calc(50% - var(--space-3) / 2);
-  }
 }
 /* ===== PROGRESOS ===== */
 .prog-scroll{overflow-x:auto; border:1px solid var(--gris-300); border-radius:var(--radius-md);}
@@ -727,7 +718,6 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
 .patrulla-slots .slot-mas-ico{background:rgba(255,255,255,.25);}
 /* ===== MÓVIL: patrullas completas en formación ===== */
 @media(max-width:768px){
-  .rm-campo{grid-template-columns:1fr; gap:var(--space-4); padding:var(--space-3);}
   .rm-grupos{display:block; padding:8px;}
   .rm-grid{grid-template-columns:1fr; gap:10px;}
   .rm-sub:last-child:nth-child(odd){grid-column:auto; justify-self:stretch; width:auto;}
@@ -854,6 +844,30 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
 .kz-nuevo summary{cursor:pointer; min-height:44px; display:flex; align-items:center; color:var(--bosque); font-family:var(--font-display); font-weight:800; font-size:18px; list-style:none;}
 .kz-nuevo summary::-webkit-details-marker{display:none;} .kz-nuevo[open] summary{margin-bottom:var(--space-2);}
 
+/* ===== RAMAS: un estandarte por rama y sus patrullas al lado ===== */
+.es-rama{--c:#F09A22; --t:#352207; --s:#FCEDD7; display:grid; grid-template-columns:270px 1fr; margin-bottom:var(--space-5); border-radius:14px; background:var(--papel); box-shadow:0 2px 0 #D5CAA9, 0 6px 14px rgba(62,36,19,.12); overflow:hidden;}
+.es-rama[data-rama="lobatos"]{--c:#F2C20E; --t:#352B03; --s:#FDF4D4;} .es-rama[data-rama="scouts"]{--c:#35A8D8; --t:#04222F; --s:#D7ECF7;} .es-rama[data-rama="pioneros"]{--c:#C8102E; --t:#fff; --s:#F8D3D7;} .es-rama[data-rama="rutas"]{--c:#0B7F35; --t:#fff; --s:#D3EBDA;}
+.es-banda{--p:26px; position:relative; display:flex; flex-direction:column; align-items:center; gap:3px; width:100%; padding:22px calc(var(--p) + 16px) 22px 18px; border:none; background:var(--c); color:var(--t); text-align:center; cursor:pointer; clip-path:polygon(0 0,calc(100% - var(--p)) 0,100% 50%,calc(100% - var(--p)) 100%,0 100%);}
+.es-banda::before{content:''; position:absolute; inset:8px calc(var(--p) + 8px) 8px 8px; border:2px dashed currentColor; border-radius:8px; opacity:.45; pointer-events:none;}
+.es-banda:hover .fm-parche{transform:translateY(-3px);} .es-banda:focus-visible{outline:none;} .es-banda:focus-visible::before{border-style:solid; border-width:3px; opacity:1;}
+.es-banda .fm-escudo{width:auto; margin:0;} .es-banda .fm-parche{width:84px;}
+.es-nombre{font-family:var(--font-display); font-weight:800; font-size:26px; line-height:1.05;} .es-edad{font-size:13px; font-weight:600;}
+.es-banda .fm-gente{margin:8px 0 6px;} .es-banda .fm-gente span{background:rgba(255,255,255,.88); color:var(--gris-900);} .es-banda .fm-gente .fm-nadie{background:none; color:inherit; font-weight:600;}
+.es-edu{font-size:14px; font-weight:700;} .es-banda .fm-filas{max-width:none; width:auto; height:calc(var(--f) * 13px); max-height:80px; fill:var(--t); stroke:none; opacity:.8;}
+.es-grupos{min-width:0; padding:20px 20px 20px 12px;}
+.es-grupos h2{margin:0 0 12px; font-family:var(--font-display); font-weight:800; font-size:20px; line-height:1.1; color:var(--bosque);}
+.es-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:14px; align-items:start;}
+/* Cada patrulla: su banderín, el guía delante y los demás detrás */
+.es-grid .rm-sub,.es-grid .rm-sub:last-child:nth-child(odd){width:auto; grid-column:auto; justify-self:stretch; gap:6px; padding:0 10px 10px; border-radius:10px; background:#fff; border:2px solid var(--c); overflow:hidden;}
+.es-grid .rm-sub-nombre{display:flex; align-items:center; gap:6px; min-height:44px; margin:0 -10px 2px; padding:4px 6px 4px 12px; background:var(--s); color:var(--gris-900); font-family:var(--font-display); font-size:16px; line-height:1.1; text-align:left; overflow-wrap:anywhere;}
+.es-grid .rn-btn{flex:none; width:32px; height:32px; margin:0; font-size:16px; background:rgba(255,255,255,.75);} .es-grid .rn-btn:first-of-type{margin-left:auto;} .es-grid .rn-btn:hover{background:#fff;} .es-grid .rn-btn:focus-visible{outline-color:var(--azul-600);}
+.es-grid .rm-slots{gap:6px;}
+.es-grid .slot,.es-grid .slot-mas{width:100%; height:48px; padding:3px 6px; border:2px dashed var(--hilo); border-radius:8px; background:none; box-shadow:none; color:var(--gris-500);}
+.es-grid .slot.guia{height:52px;} .es-grid .slot:hover,.es-grid .slot-mas:hover{transform:none; border-color:var(--c); background:var(--s);}
+.es-grid .slot.lleno{border:none; background:var(--s); color:var(--gris-900);} .es-grid .slot.guia.lleno{background:var(--c); color:var(--t);}
+.es-grid .slot-cargo{font-size:10.5px; opacity:1;} .es-grid .slot-nombre{font-size:13.5px; font-weight:700; text-transform:none;} .es-grid .slot-mas-txt{font-size:10.5px; opacity:1; letter-spacing:0;}
+.es-grid .slot-edit{top:3px; right:4px;}
+
 @media(max-width:1000px){
   .home-grid{grid-template-columns:1fr;}
   .portada h1{font-size:44px;} .portada p{max-width:230px;}
@@ -873,6 +887,14 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
 @media(max-width:360px){
   .portada h1{font-size:30px;} .portada .insignia{right:26px; width:54px; height:54px;}
   .sidebar-item{font-size:9.5px;}
+}
+@media(max-width:900px){
+  .es-rama{grid-template-columns:1fr;}
+  .es-banda{--p:22px; display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto auto auto auto 1fr; justify-items:start; align-items:start; gap:2px 16px; padding:22px 20px calc(var(--p) + 20px); text-align:left; clip-path:polygon(0 0,100% 0,100% calc(100% - var(--p)),50% 100%,0 calc(100% - var(--p)));}
+  .es-banda::before{inset:8px 8px calc(var(--p) + 6px);}
+  .es-banda .fm-escudo{grid-row:1 / 6;} .es-banda .fm-filas{display:none;}
+  .es-banda .fm-gente{flex-direction:row; flex-wrap:wrap; justify-content:flex-start;}
+  .es-grupos{padding:14px;} .es-grid{grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));}
 }
 </style>
 </style>
@@ -899,11 +921,13 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
 <symbol id="i-camara" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M8.500 4 7 6.500H3A1.500 1.500 0 0 0 1.500 8v11A1.500 1.500 0 0 0 3 20.500h18a1.500 1.500 0 0 0 1.500-1.500V8A1.500 1.500 0 0 0 21 6.500h-4L15.500 4zM12 8.700a4.500 4.500 0 1 1 0 9 4.500 4.500 0 0 1 0-9zm0 2.100a2.400 2.400 0 1 0 0 4.800 2.400 2.400 0 0 0 0-4.800z"/></symbol>
 <symbol id="i-olla" viewBox="0 0 24 24"><path d="M4 9.500h16V18a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3zM1.500 11h1.800v4H1.500zM20.700 11h1.800v4h-1.800zM3 6.300h18v2H3zM10 3.500h4v2h-4z"/></symbol>
 <symbol id="i-nudo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M2 8.500h8.500a3.500 3.500 0 0 1 0 7H2"/><path d="M22 8.500h-8.500a3.500 3.500 0 0 0 0 7H22"/></g></symbol>
-<symbol id="i-castor" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 1.500C6.500 4 4 9 5 14c.6 3 2.700 5 5.200 5.700V23h3.600v-3.300C16.300 19 18.400 17 19 14c1-5-1.500-10-7-12.500zM12 5l2 2-2 2-2-2zM8.700 8.700l2 2-2 2-2-2zM15.300 8.700l2 2-2 2-2-2zM12 12.300l2 2-2 2-2-2z"/></symbol>
+<symbol id="i-castor" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M4.200 1.700A2.300 2.300 0 0 0 2.400 5.400C1.800 6.400 1.500 7.500 1.500 8.700c0 2.300 1.200 3.900 3 4.800C3.200 15 2.500 17 2.500 19c0 .9.100 1.700.4 2.400C2 21.700 1.500 22.200 1.500 23H14c.9 0 1.500-.3 2-.8 3.800.4 7-3.200 6.900-8.200-.1-3.700-1.600-6.300-3.800-6.300-2.500 0-3.900 2.800-3.900 6.200 0 1.700.2 3.100-.3 4.200-.4-2-1.300-3.600-2.700-4.700 1.700-.9 2.800-2.500 2.800-4.700 0-1.200-.3-2.300-.9-3.300A2.300 2.300 0 0 0 11 1.900C10.200 1.600 9.300 1.500 8.300 1.500S6.300 1.600 5.500 2a2.300 2.300 0 0 0-1.300-.3zM5.700 5.800a1.100 1.100 0 1 1 0 2.200 1.100 1.100 0 0 1 0-2.200zM10.900 5.800a1.100 1.100 0 1 1 0 2.200 1.100 1.100 0 0 1 0-2.200zM8.300 7.700c1.200 0 2 .4 2 1.100 0 .7-.8 1.400-1.500 1.600h1v2.300H8.600v-1.700H8v1.700H6.800v-2.300h1c-.7-.2-1.500-.9-1.500-1.600 0-.7.800-1.100 2-1.100zM19 9.700l1.300 1.500L19 12.700l-1.300-1.500zM17.500 13l1.200 1.500-1.200 1.500-1.200-1.500zM20.600 13l1.200 1.500-1.200 1.500-1.200-1.500zM19 16.300l1.200 1.400-1.200 1.500-1.200-1.500z"/></symbol>
+<symbol id="i-faro" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 1 8.300 4.300V5.500h.9V9H7.700v1.700h8.600V9h-1.500V5.500h.9V4.300zM10.900 5.500h2.200V9h-2.200zM8.700 11.700h6.600l.5 3H8.200zM7.900 16.700h8.200l.5 3H7.400z"/><path d="M6.300 20.700h11.400l.8 2.300h-13zM7.200 5.700v3L1 10.700V3.700zM16.800 5.700v3L23 10.700V3.700z"/></symbol>
 <symbol id="i-brujula" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 1.500a10.500 10.500 0 1 0 0 21 10.500 10.500 0 0 0 0-21zm0 2.500a8 8 0 1 1 0 16 8 8 0 0 1 0-16z"/><path d="m16.500 7.500-2.800 6.200-6.200 2.800 2.800-6.200z"/></symbol>
 <symbol id="i-bota" viewBox="0 0 24 24"><path d="M6 2h8v8.500c1.500 1.700 7.500 1.800 7.500 6V18H3.500c0-3 2.500-4 2.500-8zM3.500 19.300h18V22h-4v-1h-3v1h-11z"/></symbol>
 <symbol id="i-mochila" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9 5V3.500A2 2 0 0 1 11 1.500h2a2 2 0 0 1 2 2V5c2.800.6 4.500 2.800 4.500 6v9.500A2 2 0 0 1 17.500 22.500h-11a2 2 0 0 1-2-2V11C4.500 7.800 6.200 5.600 9 5zM10.800 4.800h2.400V3.500h-2.400zM8 9v2h8V9zM7.500 14v5.500h9V14h-3v2h-3v-2z"/><path d="M1.500 13h2v7h-2zM20.500 13h2v7h-2z"/></symbol>
 <symbol id="i-chincheta" viewBox="0 0 24 24"><path d="M8 2h8v2l-1.300 1v5l3.300 3v2h-5v7l-1 1.500-1-1.500v-7H6v-2l3.300-3V5L8 4z"/></symbol>
+<symbol id="i-lapiz" viewBox="0 0 24 24"><path d="M16.500 2.500 21.500 7.500 19 10 14 5zM12.800 6.200 17.800 11.200 7.500 21.500 2 22l.5-5.500z"/></symbol>
 <symbol id="i-fecha" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M6 1.500h2.500V4h7V1.500H18V4h3.500v18h-19V4H6zM5 9.500v10h14v-10z"/><path d="M7 11.500h3.500V15H7z"/></symbol>
 </svg>
 <div id="root"></div>
@@ -1377,17 +1401,22 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     nombre_invalido: 'Escribe un nombre válido (entre 2 y 40 letras)'
   };
   // Lo que comparten las pantallas de familias y de educandos
-  const RAMA_FAM = { castores:'🦫 Castores', lobatos:'🐺 Lobatos', scouts:'🧭 Rangers', pioneros:'🏕️ Pioneros', rutas:'🥾 Rutas' };
+  const RAMA_FAM = { castores:'Castores', lobatos:'Lobatos', scouts:'Rangers', pioneros:'Pioneros', rutas:'Rutas' };
+  // En HTML, con el emblema delante
+  function ramaFam(id){ return RAMA_FAM[id] ? emblemaRama(id)+' '+RAMA_FAM[id] : escFam(id); }
   // Dibujos definidos al principio de la página
   function ico(id){ return '<svg class="ico" aria-hidden="true"><use href="#i-'+id+'"/></svg>'; }
+  var ICONO_ZONA={secretaria:'pluma', tesoreria:'saca', ap:'libro', af:'vela', imagen:'camara', intendencia:'olla', relaciones:'nudo',
+  castores:'castor', lobatos:'lobo', scouts:'brujula', pioneros:'faro', rutas:'bota', reserva:'mochila', viejoslobos:'lobo', padres:'casa'};
+  function emblemaRama(id){ return ico(ICONO_ZONA[id]||'tienda').replace('"ico"','"ico emblema"'); }
   function insignia(){ return '<svg class="insignia" aria-hidden="true" viewBox="0 0 512 512"><use href="#insignia"/></svg>'; }
   // Las ramas, las patrullas y sus cargos los usa también la app del Kraal
   var RAMAS=[
-    {id:'castores',nombre:'Castores',icon:'🦫',edad:'6-8 años',color:'#F09A22'},
-    {id:'lobatos',nombre:'Lobatos',icon:'🐺',edad:'8-11 años',color:'#F2C20E'},
-    {id:'scouts',nombre:'Rangers',icon:'🧭',edad:'11-14 años',color:'#2098D0'},
-    {id:'pioneros',nombre:'Pioneros',icon:'🏕️',edad:'14-17 años',color:'#D80820'},
-    {id:'rutas',nombre:'Rutas',icon:'🥾',edad:'17-21 años',color:'#089030'}
+    {id:'castores',nombre:'Castores',icon:emblemaRama('castores'),edad:'6-8 años',color:'#F09A22'},
+    {id:'lobatos',nombre:'Lobatos',icon:emblemaRama('lobatos'),edad:'8-11 años',color:'#F2C20E'},
+    {id:'scouts',nombre:'Rangers',icon:emblemaRama('scouts'),edad:'11-14 años',color:'#2098D0'},
+    {id:'pioneros',nombre:'Pioneros',icon:emblemaRama('pioneros'),edad:'14-17 años',color:'#D80820'},
+    {id:'rutas',nombre:'Rutas',icon:emblemaRama('rutas'),edad:'17-21 años',color:'#089030'}
   ];
   var CARGOS_PATRULLA=[
     {id:'guia',nombre:'Guía',abrev:'GUÍA'},
@@ -1400,11 +1429,11 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     {id:'sanitario',nombre:'Sanitario',abrev:'SAN'}
   ];
   var GRUPOS_RAMA={
-    castores:{etq:'Pequeños grupos', prefijo:'Madriguera', icono:'🦫', n:3},
-    lobatos:{etq:'Pequeños grupos', prefijo:'Seisena', icono:'🐺', n:3},
-    scouts:{etq:'Patrullas Rangers', prefijo:'Patrulla', icono:'🧭', n:4},
-    pioneros:{etq:'Equipos Pioneros', prefijo:'Equipo', icono:'🏕️', n:4},
-    rutas:{etq:'Equipos Rutas', prefijo:'Equipo', icono:'🥾', n:1}
+    castores:{etq:'Pequeños grupos', prefijo:'Madriguera', icono:emblemaRama('castores'), n:3},
+    lobatos:{etq:'Pequeños grupos', prefijo:'Seisena', icono:emblemaRama('lobatos'), n:3},
+    scouts:{etq:'Patrullas Rangers', prefijo:'Patrulla', icono:emblemaRama('scouts'), n:4},
+    pioneros:{etq:'Equipos Pioneros', prefijo:'Equipo', icono:emblemaRama('pioneros'), n:4},
+    rutas:{etq:'Equipos Rutas', prefijo:'Equipo', icono:emblemaRama('rutas'), n:1}
   };
   // La metodología de cada rama, según los cuadernos de Scouts MSC. La usan el Kraal, las familias y los educandos.
   // Todas funcionan igual: piezas con tres objetivos y un cierre. Los id se guardan en la base: no cambiarlos.
@@ -1423,7 +1452,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     return [{tag:'Objetivos',txt:objetivo},{tag:'Acciones',txt:'Decido cómo voy a hacerlo y lo pruebo con un proyecto propio, acompañado por un mentor.'},{tag:'Integración',txt:'Reviso con el clan qué aporta a mi vida adulta y ajusto lo necesario.'}];
   }
   var METODO={
-    castores:{icon:'🦫', simbolo:'Paletas de Glaux', uno:'paleta', varios:'paletas', todos:'las 6 paletas', pref:'paleta', paso:'paso:castores', clavePaso:'_paso_castores',
+    castores:{icon:emblemaRama('castores'), simbolo:'Paletas de Glaux', uno:'paleta', varios:'paletas', todos:'las 6 paletas', pref:'paleta', paso:'paso:castores', clavePaso:'_paso_castores',
       etapas:['Chapoteando','Salida de Paletas','Migración'],
       ayuda:'Pulsa una paleta para marcar sus objetivos. Con los 3 objetivos conseguidos, el castor completa la paleta de ese consejo de Glaux. La de Personalidad se trabaja la última: con ella, la chapa naranja pasa a morada.',
       cierre:{boton:'➡️ Empezar la Migración', hecho:'🌊 Migración', stat:'En Migración', toast:'empieza la Migración hacia Lobatos', falta:'la Migración llega con las 6 paletas', nota:'¡En Migración, camino de Lobatos!'},
@@ -1441,7 +1470,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
         {id:'c_personalidad',nombre:'Personalidad',rumbo:'Chapa morada',abrev:'🟣',area:'Desarrollo de la personalidad',lema:'Soy valiente ayudando a la gente',color:'#7E22CE',pieza:'#7E22CE',ultima:true,obj:objetivosArea(TAGS_AREA.personalidad,[
           'Me atrevo con cosas nuevas y cumplo lo que prometo cada día.','Estoy disponible para ayudar y termino las tareas que me encargan.','Distingo lo que está bien de lo que está mal e intento actuar como quiere Jesús.'])}
       ]},
-    lobatos:{icon:'🐺', simbolo:'Huellas de los territorios', uno:'territorio', varios:'territorios', todos:'los 6 territorios', pref:'territorio', paso:'paso:lobatos', clavePaso:'_paso_lobatos',
+    lobatos:{icon:emblemaRama('lobatos'), simbolo:'Huellas de los territorios', uno:'territorio', varios:'territorios', todos:'los 6 territorios', pref:'territorio', paso:'paso:lobatos', clavePaso:'_paso_lobatos',
       etapas:['Acecho','Atravesando la Selva','Mudando el Pelaje'],
       ayuda:'Pulsa un territorio para marcar sus lecciones. Con las 3 lecciones conseguidas, el lobato gana la huella de ese territorio. El Colmillo de Akela pide los 6 territorios, vivir las máximas y el acuerdo de toda la manada.',
       cierre:{boton:'🦷 Dar el Colmillo de Akela', hecho:'🦷 Colmillo de Akela', stat:'Colmillos de Akela', toast:'recibe el Colmillo de Akela', falta:'el Colmillo de Akela pide los 6 territorios y el acuerdo de la manada', nota:'¡Colmillo de Akela conseguido!'},
@@ -1459,7 +1488,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
         {id:'t_kaa',nombre:'Kaa',rumbo:'Huella lila',abrev:'🐍',area:'Desarrollo de la personalidad',lema:'Pienso primero en los demás y ayudo con alegría',color:'#7E22CE',pieza:'#C084FC',obj:objetivosArea(TAGS_AREA.personalidad,[
           'Me pongo objetivos, pienso en las consecuencias y cumplo mis compromisos.','Veo qué necesitan los demás y cumplo lo que asumo con ellos.','Compruebo si actúo según el Evangelio y hago lo mejor.'])}
       ]},
-    scouts:{icon:'🧭', simbolo:'Rosa de los vientos', uno:'viento', varios:'vientos', todos:'los 6 vientos', pref:'viento', paso:'rosa', clavePaso:'_paso',
+    scouts:{icon:emblemaRama('scouts'), simbolo:'Rosa de los vientos', uno:'viento', varios:'vientos', todos:'los 6 vientos', pref:'viento', paso:'rosa', clavePaso:'_paso',
       etapas:['Descubrimiento','Exploración','Orientación'],
       ayuda:'Pulsa un viento para marcar sus objetivos. Con los 3 objetivos conseguidos, el educando gana la insignia y se enciende su rumbo en la rosa. El Sur está encendido desde el principio y el Norte se enciende con el paso de rama.',
       cierre:{boton:'➡️ Dar el paso de rama', hecho:'🌟 Paso de rama', stat:'Pasos de rama', toast:'da el paso de rama: ¡Norte alcanzado!', falta:'el Norte llega con el paso de rama', nota:'¡Norte alcanzado, paso de rama dado!'},
@@ -1489,7 +1518,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
           {tag:'Fraternidad',txt:'Quiero a los demás como hermanos, como hijos de Dios, y estoy dispuesto a ayudarles en cualquier situación.'},
           {tag:'Oración',txt:'Me encuentro personalmente con Jesús a través de la oración.'}]}
       ]},
-    pioneros:{icon:'🏕️', simbolo:'Faro y nudos', uno:'nudo', varios:'nudos', todos:'los 4 nudos', pref:'nudo', paso:'paso:pioneros', clavePaso:'_paso_pioneros',
+    pioneros:{icon:emblemaRama('pioneros'), simbolo:'Faro y nudos', uno:'nudo', varios:'nudos', todos:'los 4 nudos', pref:'nudo', paso:'paso:pioneros', clavePaso:'_paso_pioneros',
       etapas:['Soltando amarras','La Travesía','¡Tierra a la vista!'],
       ayuda:'Pulsa un nudo para seguir su desafío, que es un proyecto personal de servicio. Con la intención, la acción y la revisión conseguidas, el pionero completa el nudo. El faro está encendido desde el principio y, con los 4 nudos, llega ¡Tierra a la vista!',
       cierre:{boton:'➡️ ¡Tierra a la vista!', hecho:'🌅 ¡Tierra a la vista!', stat:'Tierra a la vista', toast:'llega a ¡Tierra a la vista!', falta:'¡Tierra a la vista! llega con los 4 nudos', nota:'¡Tierra a la vista, camino de Rutas!'},
@@ -1503,7 +1532,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
         {id:'n_espiritualidad',nombre:'Espiritualidad',rumbo:'Nudo pescador',abrev:'ESP',area:'Mi fe',lema:'Profundizo en mi fe y la comparto',color:'#7E22CE',obj:pasosDesafio(
           'Pienso en cómo vivo mi fe y elijo cómo quiero profundizar en ella.','Colaboro con la comunidad cristiana en una tarea concreta.')}
       ]},
-    rutas:{icon:'🥾', simbolo:'Proyecto Personal de Vida', uno:'ámbito', varios:'ámbitos', todos:'los 5 ámbitos', pref:'ppv', paso:'paso:rutas', clavePaso:'_paso_rutas', sinInsignias:true,
+    rutas:{icon:emblemaRama('rutas'), simbolo:'Proyecto Personal de Vida', uno:'ámbito', varios:'ámbitos', todos:'los 5 ámbitos', pref:'ppv', paso:'paso:rutas', clavePaso:'_paso_rutas', sinInsignias:true,
       ayuda:'Pulsa un ámbito para seguir el Proyecto Personal de Vida. En Rutas no hay insignias nuevas: cada ámbito trabajado enciende un cartel de la encrucijada. El proyecto se comparte y se revisa con el clan.',
       cierre:{boton:'➡️ Revisar el proyecto con el clan', hecho:'🛤️ Proyecto revisado', stat:'Proyectos revisados', toast:'ha revisado su proyecto con el clan', falta:'al final, el proyecto se revisa con el clan', nota:'¡Proyecto revisado con el clan!'},
       items:[
@@ -1532,7 +1561,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
   function htmlNotaFam(n) {
     const d = String(n.destino || '');
     const rama = n.rama || (d.startsWith('rama:') ? d.slice(5) : '');
-    return '<article style="border-top:1px solid var(--gris-100); padding:12px 0;"><div><span class="tag">' + escFam(TIPO_FAM[n.tipo] || n.tipo) + '</span> <span class="tag">' + escFam(rama ? (RAMA_FAM[rama] || rama) : 'Todo el grupo') + '</span></div>'
+    return '<article style="border-top:1px solid var(--gris-100); padding:12px 0;"><div><span class="tag">' + escFam(TIPO_FAM[n.tipo] || n.tipo) + '</span> <span class="tag">' + (rama ? ramaFam(rama) : 'Todo el grupo') + '</span></div>'
       + '<h3 style="font-size:15px; margin:6px 0 2px;">' + escFam(n.titulo) + '</h3>'
       + (n.fecha ? '<p style="font-size:13px; margin:0;">📅 ' + escFam(fechaFam(n.fecha)) + (n.hora ? ' · 🕐 ' + escFam(String(n.hora).slice(0, 5)) : '') + '</p>' : '')
       + (n.lugar ? '<p style="font-size:13px; margin:0;">📍 ' + escFam(n.lugar) + '</p>' : '')
@@ -1561,7 +1590,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     Object.keys(METODO).forEach(function(r){
       var M=METODO[r]; if(M.sinInsignias) return;
       M.items.forEach(function(v){ if(ins.indexOf(M.pref+':'+v.id)>-1) l.push({clave:M.pref+':'+v.id, nombre:v.nombre, color:v.color, txt:v.abrev}); });
-      if(ins.indexOf(M.paso)>-1) l.push({clave:M.paso, nombre:M.cierre.hecho.replace(/^\S+ /,''), color:'#B8860B', txt:M.icon});
+      if(ins.indexOf(M.paso)>-1) l.push({clave:M.paso, nombre:M.cierre.hecho.replace(/^\S+ /,''), color:'#B8860B', txt:'', rama:r});
     });
     return l;
   }
@@ -1572,7 +1601,8 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
   }
   function objChapa(g){
     return '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="50" cy="50" r="45" fill="'+g.color+'" stroke="#F5D27A" stroke-width="7"/><circle cx="50" cy="50" r="36" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>'
-      +'<text x="50" y="62" text-anchor="middle" font-size="'+(g.txt.length>2&&/^\w+$/.test(g.txt)?24:34)+'" font-weight="800" fill="#fff">'+escFam(g.txt)+'</text></svg>';
+      +(g.rama?'<use href="#i-'+ICONO_ZONA[g.rama]+'" x="29" y="29" width="42" height="42" fill="#fff"/>'
+        :'<text x="50" y="62" text-anchor="middle" font-size="'+(g.txt.length>2&&/^\w+$/.test(g.txt)?24:34)+'" font-weight="800" fill="#fff">'+escFam(g.txt)+'</text>')+'</svg>';
   }
   function objEstilo(o){ return 'left:'+Number(o.x)+'%;top:'+Number(o.y)+'%;width:'+Number(o.tam)+'%;transform:translate(-50%,-50%) rotate('+Number(o.giro)+'deg);'; }
   // Lo que va pegado en la cabecera de la carta. Con «editar», se arrastra o se mueve con las flechas
@@ -1590,7 +1620,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
   function htmlCartaSuelta(f,capa,cuerpo){
     return '<div class="carta-suelta"><div class="carta-head" data-rama="'+escFam(f.rama)+'">'+capa
       +'<div class="avatar-anillo"><div class="avatar-foto">'+(/^data:image\//.test(f.foto||'')?'<img src="'+escFam(f.foto)+'" alt="">':AVATAR_SVG)+'</div></div>'
-      +'<div class="carta-nombre-grande">'+escFam(f.nombre)+'</div><div class="carta-sub">'+escFam(RAMA_FAM[f.rama]||f.rama)+'</div></div>'
+      +'<div class="carta-nombre-grande">'+escFam(f.nombre)+'</div><div class="carta-sub">'+ramaFam(f.rama)+'</div></div>'
       +(cuerpo?'<div class="carta-body">'+cuerpo+'</div>':'')+'</div>';
   }
   function htmlCartaFamilia(h){
@@ -1812,7 +1842,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       const logros = logrosDe(h.rama, h.insignias), M = logros.M;
       const puntos = h.puntos || {}, misiones = h.misiones || [];
       const foto = /^data:image\//.test(h.foto || '') ? '<img src="' + e(h.foto) + '" alt="" style="width:56px; height:56px; border-radius:50%; object-fit:cover; margin-right:12px;">' : '';
-      const cab = '<section class="card"><div class="card-header"><div style="display:flex; align-items:center;">' + foto + '<h2 class="card-title">' + e(h.nombre) + '</h2></div><span class="tag">' + e(RAMA_FAM[h.rama] || h.rama) + '</span></div>';
+      const cab = '<section class="card"><div class="card-header"><div style="display:flex; align-items:center;">' + foto + '<h2 class="card-title">' + e(h.nombre) + '</h2></div><span class="tag">' + ramaFam(h.rama) + '</span></div>';
       if (!h.insignias) return cab + vacio('Su ficha no está disponible ahora mismo.') + '</section>';
       const grupo = String(h.patrulla || '').replace(/^p(\d+)$/, (GRUPO_FAM[h.rama] || 'Patrulla') + ' $1');
       return cab
@@ -1834,7 +1864,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       if (!grupos.length) return '';
       return '<section class="card"><h2 class="card-title">💬 Grupos de familias</h2><div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">'
         + grupos.map(g => '<button type="button" class="btn-primary" data-fam-chat="' + e(g.id) + '" data-rama="' + e(g.rama_id || '') + '">'
-          + e(g.rama_id ? (RAMA_FAM[g.rama_id] || g.rama_id) : '👨‍👩‍👧 Todo el grupo') + '</button>').join('') + '</div></section>';
+          + (g.rama_id ? ramaFam(g.rama_id) : '👨‍👩‍👧 Todo el grupo') + '</button>').join('') + '</div></section>';
     }
     async function cargar() {
       const caja = document.getElementById('fam-contenido');
@@ -2007,10 +2037,10 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       const f = datos.ficha, yo = datos.companeros.find(c => c.id === f.id) || {}, pat = nombrePatrulla(yo.patrulla);
       if (tab === 'patrulla') {
         const r = RAMAS.find(x => x.id === f.rama) || {}, n = datos.companeros.filter(c => !yo.grupo || c.grupo === yo.grupo).length;
-        return '<div class="ew-banner edu-banner"><span class="ew-ico" aria-hidden="true">' + (r.icon || '⛺') + '</span><div><h1 class="ew-titulo">' + e(pat || r.nombre) + '</h1><div class="ew-sub">' + (pat ? e(r.nombre) + ' · ' : '') + n + ' integrante' + (n === 1 ? '' : 's') + '</div></div></div>';
+        return '<div class="ew-banner edu-banner"><span class="ew-ico" aria-hidden="true">' + emblemaRama(r.id) + '</span><div><h1 class="ew-titulo">' + e(pat || r.nombre) + '</h1><div class="ew-sub">' + (pat ? e(r.nombre) + ' · ' : '') + n + ' integrante' + (n === 1 ? '' : 's') + '</div></div></div>';
       }
       return '<section class="card" style="display:flex; align-items:center; gap:14px;">' + avatar(f.foto, 64)
-        + '<div><h1 class="page-title" style="margin:0;">Hola, ' + e(f.nombre) + '</h1><span class="tag">' + e(RAMA_FAM[f.rama] || f.rama) + '</span>' + (pat ? ' <span class="tag">' + e(pat) + '</span>' : '') + '</div></section>';
+        + '<div><h1 class="page-title" style="margin:0;">Hola, ' + e(f.nombre) + '</h1><span class="tag">' + ramaFam(f.rama) + '</span>' + (pat ? ' <span class="tag">' + e(pat) + '</span>' : '') + '</div></section>';
     }
     // «aprobadas» guarda «e:<id>» o, si la misión se repite, «e:<id>|<periodo>»
     function htmlMisiones(soloPatrulla) {
@@ -2033,7 +2063,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     }
     function htmlProgresos() {
       const logros = logrosDe(datos.ficha.rama, datos.carta.insignias), M = logros.M, puntos = datos.carta.puntos || {};
-      return '<section class="card"><h2 class="card-title">' + M.icon + ' ' + e(M.simbolo) + '</h2><p class="msg-vacio" style="padding:4px 0 10px;">Cada ' + M.uno + ' tiene tres objetivos. Llevas '
+      return '<section class="card"><h2 class="card-title">' + emblemaRama(datos.ficha.rama) + ' ' + e(M.simbolo) + '</h2><p class="msg-vacio" style="padding:4px 0 10px;">Cada ' + M.uno + ' tiene tres objetivos. Llevas '
         + logros.items.length + ' de ' + M.items.length + '.' + (logros.paso ? ' 🌟 ' + e(M.cierre.nota) : '') + '</p>'
         + M.items.map(v => {
           const p = datos.progresos[v.id] || {}, o = p.o || [];
@@ -2074,7 +2104,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       return (mia ? '<div class="campo-scout edu-campo">' + ordenar(datos.companeros.filter(c => c.grupo === mia)).map(carta).join('') + '</div>' + htmlMisiones(true)
           : '<div class="card">' + vacio('Todavía no tienes ' + (GRUPO_FAM[f.rama] || 'patrulla').toLowerCase() + '. Mientras tanto, esta es tu rama.') + '</div>')
         + '<div class="campo-scout edu-rama"><section class="rm-col" data-rama="' + e(f.rama) + '"><div class="rm-titulo">' + e(rama.nombre) + '</div>'
-        + '<div class="rm-principal"><span class="rm-ico" aria-hidden="true">' + rama.icon + '</span><span class="rm-nombres"><small>Responsables</small>' + (datos.responsables.map(r => '<span>' + e(r.nombre) + (r.es_coord ? ' · coordina' : '') + '</span>').join('') || '<span>Sin asignar</span>') + '</span></div>'
+        + '<div class="rm-principal"><span class="rm-ico" aria-hidden="true">' + emblemaRama(rama.id) + '</span><span class="rm-nombres"><small>Responsables</small>' + (datos.responsables.map(r => '<span>' + e(r.nombre) + (r.es_coord ? ' · coordina' : '') + '</span>').join('') || '<span>Sin asignar</span>') + '</span></div>'
         + '<div class="rm-grupos"><div class="rm-etq">' + e(grupoRama.etq) + '</div><div class="rm-grid">'
         + grupos.map(g => { const gente = datos.companeros.filter(c => c.grupo === g); return subgrupo(nombrePatrulla(gente[0].patrulla), gente, g === mia); }).join('')
         + (sueltos.length ? subgrupo('Sin grupo', sueltos, false) : '') + '</div></div></section></div>';
@@ -2816,8 +2846,6 @@ function filaAEducando(r){ return {id:r.id, nombre:r.nombre, rama:r.rama, contac
 /* ===== INICIO: la formación =====
    Cada rango es un anillo alrededor de la insignia. El sitio de cada insignia se calcula aquí
    para las dos medidas (ancha y estrecha) y el CSS elige según el ancho que tenga el mapa. */
-var ICONO_ZONA={secretaria:'pluma', tesoreria:'saca', ap:'libro', af:'vela', imagen:'camara', intendencia:'olla', relaciones:'nudo',
-  castores:'castor', lobatos:'lobo', scouts:'brujula', pioneros:'tienda', rutas:'bota', reserva:'mochila', viejoslobos:'lobo', padres:'casa'};
 var FORMAS={
   rombo:'M50 3 97 50 50 97 3 50z',
   circulo:'M50 3a47 47 0 1 1 0 94 47 47 0 1 1 0-94z',
@@ -2831,14 +2859,18 @@ function listaGente(ms){
   return '<span class="fm-gente">'+(ms.length ? ms.slice(0,3).map(function(n){return '<span>'+esc(n)+'</span>';}).join('')
     +(ms.length>3?'<span>+'+(ms.length-3)+' más</span>':'') : '<span class="fm-nadie">Sin asignar</span>')+'</span>';
 }
+function parcheFormacion(forma,id){
+  var d=FORMAS[forma], alto=forma==='escudo'?116:100, cy=forma==='escudo'?56:50;
+  function capa(clase,k){ return '<path class="'+clase+'" d="'+d+'" transform="translate('+(50*(1-k))+' '+(cy*(1-k))+') scale('+k+')"/>'; }
+  return '<svg class="fm-parche" viewBox="0 0 100 '+alto+'" aria-hidden="true">'+capa('fm-borde',1)+capa('fm-fondo',.87)+capa('fm-hilo',.76)
+    +'<use href="#i-'+(ICONO_ZONA[id]||'nudo')+'" x="28" y="'+(cy-22)+'" width="44" height="44"/></svg>';
+}
 // o: forma, icono, titulo, miembros, atributos del botón, texto si no hay nadie y línea extra
 function puestoFormacion(o){ // o.lista: enseña a cada persona, como en el Kraal
-  var vacio=!o.miembros.length, d=FORMAS[o.forma], alto=o.forma==='escudo'?116:100, cy=o.forma==='escudo'?56:50;
-  function capa(clase,k){ return '<path class="'+clase+'" d="'+d+'" transform="translate('+(50*(1-k))+' '+(cy*(1-k))+') scale('+k+')"/>'; }
+  var vacio=!o.miembros.length;
   var todos=vacio?(o.nadie||'Sin asignar'):o.miembros.join(', ');
   return '<button class="fm-puesto fm-'+o.forma+(vacio&&!o.nadie&&!o.rama?' fm-vacio':'')+'"'+(o.rama?' data-rama="'+esc(o.rama)+'"':'')+' '+o.attrs+' title="'+esc(todos)+'" aria-label="'+esc(o.abrir+': '+todos+(o.extra?', '+o.extra:''))+'">'
-    +'<svg class="fm-parche" viewBox="0 0 100 '+alto+'" aria-hidden="true">'+capa('fm-borde',1)+capa('fm-fondo',.87)+capa('fm-hilo',.76)
-    +'<use href="#i-'+(ICONO_ZONA[o.id]||'nudo')+'" x="28" y="'+(cy-22)+'" width="44" height="44"/></svg>'
+    +parcheFormacion(o.forma,o.id)
     +'<span class="fm-titulo">'+esc(o.titulo)+'</span>'
     +(o.lista?listaGente(o.miembros):'<span class="fm-nombres">'+esc(vacio?todos:nombresFormacion(o.miembros,2))+'</span>')+(o.pie||'')+'</button>';
 }
@@ -2866,14 +2898,18 @@ function arcoFormacion(items,a,m){
     return '<div class="fm-sitio" style="--ax:'+px(p,212)+'; --ay:'+p.y.toFixed(1)+'px; --mx:'+px(q,130)+'; --my:'+q.y.toFixed(1)+'px">'+h+'</div>';
   }).join('');
 }
+function cuentaEducandos(rid){ return S.educandos.filter(function(e){return e.rama===rid;}).length; }
+// Quien no es de Jefatura solo recibe los educandos de su rama: en las demás no se dice «0»
+function textoEducandos(rid){
+  var ne=cuentaEducandos(rid);
+  return (ne || esJefaturaReal() || esMiembro(zonaInfo('coord_'+rid))) ? ne+' educando'+(ne===1?'':'s') : '';
+}
 function campoHome(){
   function cargo(c,forma){
     return puestoFormacion({id:c.id, forma:forma, titulo:c.nombre, miembros:c.miembros, attrs:'data-act="zona" data-id="'+esc(c.id)+'"', abrir:'Abrir '+c.nombre});
   }
   function rama(r){
-    var ne=S.educandos.filter(function(e){return e.rama===r.id;}).length;
-    // Quien no es de Jefatura solo recibe los educandos de su rama: en las demás no se dice «0»
-    var txt=(ne||esJefaturaReal()) ? ne+' educando'+(ne===1?'':'s') : '';
+    var ne=cuentaEducandos(r.id), txt=textoEducandos(r.id);
     return puestoFormacion({id:r.id, rama:r.id, forma:'escudo', titulo:r.nombre, miembros:respRama(r.id), 
       attrs:'data-act="ir-espacio" data-tab="educandos" data-id="coord_'+esc(r.id)+'"', abrir:'Abrir los subgrupos de '+r.nombre, extra:txt,
       pie:txt?'<span class="fm-edu">'+ne+'<span class="fm-ancho">'+txt.slice(String(ne).length)+'</span></span>'+filasEducandos(ne):''});
@@ -3411,7 +3447,7 @@ var pendientes=misiones.filter(function(m){return pendientesDe(m)>0;});
    var TABS_RAMA=[{id:'resumen',txt:'🏠 Resumen'},{id:'equipo',txt:'👑 Equipo'},{id:'educandos',txt:'👥 Educandos'},{id:'biblioteca',txt:'📚 Biblioteca'},{id:'progresos',txt:'🧭 Progresos'},{id:'chat',txt:'💬 Chat'}];
   var h='<div style="margin-bottom:12px;"><button class="btn-secondary" data-act="vista" data-id="'+zonaOrigen+'">← Volver</button></div>';
   h+='<div class="ew" data-rama="'+esc(rid)+'">';
-  h+='<div class="ew-banner"><span class="ew-ico">'+r.icon+'</span><div><h1 class="ew-titulo">Espacio de trabajo · '+esc(r.nombre)+'</h1><div class="ew-sub">'+esc(r.edad)+' · '+edus.length+' educando'+(edus.length===1?'':'s')+' · '+ms.length+' responsable'+(ms.length===1?'':'s')+'</div></div></div>';
+  h+='<div class="ew-banner"><span class="ew-ico">'+emblemaRama(r.id)+'</span><div><h1 class="ew-titulo">Espacio de trabajo · '+esc(r.nombre)+'</h1><div class="ew-sub">'+esc(r.edad)+' · '+edus.length+' educando'+(edus.length===1?'':'s')+' · '+ms.length+' responsable'+(ms.length===1?'':'s')+'</div></div></div>';
   h+='<p class="ew-actuando">Actuando como: <b>'+esc(nombreActor(publicarComo))+'</b>'+(puede?'':' · solo lectura')+'</p>';
   h+='<div class="ew-tabs">'+TABS_RAMA.map(function(t){
     return '<button class="ew-tab'+(t.id===tabRama?' active':'')+'" data-act="tab-rama" data-id="'+t.id+'">'+t.txt+'</button>';
@@ -5002,7 +5038,7 @@ function htmlHistFila(x){
   if(x.objetivos) sub=[x.sub];
   function op(a,t){ return '<button data-act="hist-'+a+'" data-id="'+esc(x.id)+'">'+t+'</button>'; }
   var b=histPuede(x)&&!x.objetivos?(x.tipo==='progreso'?'':op('editar','✏️ Editar'))+(vivo?op('plantilla','📋 Crear plantilla')+op('borrar','↩️ Reabrir el evento'):op('borrar','🗑️ Borrar')):'';
-  return '<div class="bib-fila"><span class="bib-ico" aria-hidden="true">'+esc(ico)+'</span><button class="bib-nombre" data-act="hist-abrir" data-id="'+esc(x.id)+'" aria-expanded="'+ab+'"><b>'+esc(x.titulo)+'</b><small>'+esc(sub.join(' · '))+'</small></button>'
+  return '<div class="bib-fila"><span class="bib-ico" aria-hidden="true">'+(/^pat_/.test(x.zona||'')?ico:esc(ico))+'</span><button class="bib-nombre" data-act="hist-abrir" data-id="'+esc(x.id)+'" aria-expanded="'+ab+'"><b>'+esc(x.titulo)+'</b><small>'+esc(sub.join(' · '))+'</small></button>'
     +(b?'<div class="bib-menu"><button class="bib-mas" data-act="menu-nota" data-id="'+esc(mid)+'" aria-label="Opciones de '+esc(x.titulo)+'">⋮</button>'+(menuAbierto===mid?'<div class="menu-pop">'+b+'</div>':'')+'</div>':'')+'</div>'
     +(ab?'<div class="hist-detalle">'+htmlHistDetalle(x)+'</div>':'');
 }
@@ -5492,7 +5528,7 @@ function htmlProgresos(r,edus,ms,puede){
     +'<div class="ew-stat"><b>'+totIns+'</b><span>'+(M.sinInsignias?'Ámbitos trabajados':'Insignias')+'</span></div>'
     +'<div class="ew-stat"><b>'+enProceso+'</b><span>'+esc(M.varios.charAt(0).toUpperCase()+M.varios.slice(1))+' en proceso</span></div>'
     +'<div class="ew-stat"><b>'+pasos+'</b><span>'+esc(M.cierre.stat)+'</span></div></div>';
-  h+='<div class="card"><div class="card-header"><h2 class="card-title">'+M.icon+' Progresos de '+esc(r.nombre)+'</h2></div>';
+  h+='<div class="card"><div class="card-header"><h2 class="card-title">'+emblemaRama(r.id)+' Progresos de '+esc(r.nombre)+'</h2></div>';
   h+='<p class="msg-vacio" style="padding:0 0 10px;">'+esc(M.ayuda)+'</p>';
   if(edus.length<todos){ h+='<p class="msg-vacio" style="padding:0 0 10px;">Aquí solo salen los educandos que llevas. El progreso de los demás lo ven su encargado y la coordinación.</p>'; }
   if(!edus.length){ return h+(todos?'':'<p class="msg-vacio" style="padding:0;">Aún no hay educandos en esta rama.</p>')+'</div>'; }
@@ -5876,7 +5912,7 @@ document.addEventListener('click',function(ev){
       if(key.indexOf('e:')===0){
         var e=S.educandos.find(function(x){return x.id===key.slice(2);});
         var r=e && RAMAS.find(function(x){return x.id===e.rama;});
-        return {nombre:e?e.nombre:'?', sub:r?(r.icon+' '+r.nombre):'Educando', ramaId:r?r.id:'kraal', abrev:r?ABREV_RAMA[r.id]:'EDU'};
+        return {nombre:e?e.nombre:'?', icono:r?r.icon+' ':'', sub:r?r.nombre:'Educando', ramaId:r?r.id:'kraal', abrev:r?ABREV_RAMA[r.id]:'EDU'};
       }
       var nom=key.slice(2);
       var cs=CARGOS.filter(function(c){return c.miembros.indexOf(nom)>-1;});
@@ -5948,7 +5984,7 @@ document.addEventListener('click',function(ev){
       var pat=patrullasDe(e.rama).find(function(p){ return Object.keys(p.cargos).some(function(k){ return p.cargos[k]===e.id; }); });
       modalRoot.innerHTML='<div class="modal-backdrop"><div class="modal"><h2 class="modal-title">'+esc(e.nombre)+'</h2>'
         +'<div class="avatar-anillo"><div class="avatar-foto">'+(e.foto?'<img src="'+esc(e.foto)+'" alt="">':AVATAR_SVG)+'</div></div>'
-        +'<p>'+esc(datosPerfil('e:'+e.id).sub)+(pat?' · '+esc(pat.nombre):'')+'<br>Encargado: '+esc(e.responsable||'sin asignar')+'</p>'
+        +'<p>'+datosPerfil('e:'+e.id).icono+esc(datosPerfil('e:'+e.id).sub)+(pat?' · '+esc(pat.nombre):'')+'<br>Encargado: '+esc(e.responsable||'sin asignar')+'</p>'
         +'<p class="msg-vacio" style="padding:0;">Su contacto, su carta y sus progresos los ven su encargado, la coordinación de la rama y Jefatura.</p>'
         +'<div class="modal-actions"><button type="button" class="btn-primary" data-act="cerrar">Cerrar</button></div></div></div>';
     }
@@ -5968,7 +6004,7 @@ document.addEventListener('click',function(ev){
       h+='<div class="carta-head" data-rama="'+esc(info.ramaId)+'">'+htmlPegados(perfilKey,p.insignias,tabPerfil==='coleccion' && puedeFoto(perfilKey) && !OBJ.foto)+'<button class="carta-cerrar" data-act="cerrar" title="Cerrar">✕</button>';
       h+='<div class="ovr-badge"><b>'+st.ovr+'</b><small>'+esc(info.abrev)+'</small></div>';
       h+='<div class="avatar-anillo"><div class="avatar-foto">'+(foto?'<img src="'+esc(foto)+'" alt="">':AVATAR_SVG)+'</div></div>';
-      h+='<div class="carta-nombre-grande">'+esc(info.nombre)+'</div><div class="carta-sub">'+esc(info.sub)+' · '+total+' pts</div>';
+      h+='<div class="carta-nombre-grande">'+esc(info.nombre)+'</div><div class="carta-sub">'+(info.icono||'')+esc(info.sub)+' · '+total+' pts</div>';
       h+=(puedeFoto(perfilKey)?'<label class="btn-foto" for="fotoInput">📷 Cambiar foto</label><input type="file" id="fotoInput" accept="image/*" style="display:none">':'')+'</div>';
       h+='<div class="carta-tabs">';
       [{id:'camino',txt:'🗺️ Camino'},{id:'insignias',txt:'🏅 Insignias'},{id:'coleccion',txt:'🎒 Colección'},{id:'grafico',txt:'📊 Gráfico'}].forEach(function(t){
@@ -5994,11 +6030,11 @@ document.addEventListener('click',function(ev){
       modalRoot.querySelector('.carta-modal').scrollTop=alto;
     }
 function btnEspacioPatrulla(rid,p){
-  return '<button class="rn-btn" data-act="patrulla-abrir" data-rama="'+esc(rid)+'" data-id="'+esc(p.id)+'" title="Abrir el espacio de '+esc(p.nombre)+'" aria-label="Abrir el espacio de '+esc(p.nombre)+'">⛺</button>';
+  return '<button class="rn-btn" data-act="patrulla-abrir" data-rama="'+esc(rid)+'" data-id="'+esc(p.id)+'" title="Abrir el espacio de '+esc(p.nombre)+'" aria-label="Abrir el espacio de '+esc(p.nombre)+'">'+ico('tienda')+'</button>';
 }
 function btnRenombrar(rid,p,puede){
   if(!puede) return '';
-  return '<button class="rn-btn" data-act="renombrar-patrulla" data-rama="'+esc(rid)+'" data-id="'+esc(p.id)+'" title="Cambiar nombre" aria-label="Cambiar el nombre de '+esc(p.nombre)+'">✎</button>';
+  return '<button class="rn-btn" data-act="renombrar-patrulla" data-rama="'+esc(rid)+'" data-id="'+esc(p.id)+'" title="Cambiar nombre" aria-label="Cambiar el nombre de '+esc(p.nombre)+'">'+ico('lapiz')+'</button>';
 }
     function htmlSlot(rid,p,c,puede){
   var eid=p.cargos[c.id]||'', nom=eid?nombreEducando(eid):'';
@@ -6042,22 +6078,19 @@ function htmlSubgrupo(r,p,puede){
   return h;
 }
 function vRamasResumen(){
-  var h='<h1 class="page-title">Ramas</h1><p class="page-subtitle">Pulsa la tarjeta de una rama para entrar en su espacio de trabajo.</p>';
-  h+='<div class="campo-scout rm-campo">';
+  var h='<h1 class="page-title">Ramas</h1><p class="page-subtitle">Pulsa el estandarte de una rama para entrar en su espacio de trabajo.</p>';
   RAMAS.forEach(function(r){
-    var zid='coord_'+r.id, z=zonaInfo(zid), puede=puedeGestionar(z), g=GRUPOS_RAMA[r.id];
-    var ne=S.educandos.filter(function(e){return e.rama===r.id;}).length;
-    var co=S.ramaCoord[r.id], ms=respRama(r.id);
-    var nombres=ms.length
-      ? ms.slice(0,3).map(function(n){return '<span'+(n===co?' class="nombre-negrita"':'')+'>'+esc(n)+'</span>';}).join('')+(ms.length>3?'<span>+'+(ms.length-3)+' más</span>':'')
-      : '<span>Sin responsables</span>';
-    h+='<section class="rm-col" data-rama="'+esc(r.id)+'">';
-    h+='<div class="rm-titulo">'+esc(r.nombre)+'</div>';
-    h+='<button class="rm-principal" data-act="zona" data-id="'+esc(zid)+'" aria-label="Abrir el espacio de trabajo de '+esc(r.nombre)+'"><span class="rm-ico" aria-hidden="true">'+r.icon+'</span><span class="rm-nombres">'+nombres+'</span><span class="rm-cuenta">'+ne+' educando'+(ne===1?'':'s')+'<br>'+ms.length+' resp.</span></button>';
-    h+='<div class="rm-grupos"><div class="rm-etq">'+esc(g.etq)+'</div><div class="rm-grid">'+patrullasDe(r.id).map(function(p){ return htmlSubgrupo(r,p,puede); }).join('')+'</div></div>';
-    h+='</section>';
+    var zid='coord_'+r.id, puede=puedeGestionar(zonaInfo(zid)), txt=textoEducandos(r.id);
+    h+='<section class="es-rama" data-rama="'+esc(r.id)+'" aria-label="'+esc(r.nombre)+'">'
+      +'<button class="es-banda" data-act="zona" data-id="'+esc(zid)+'" aria-label="Abrir el espacio de trabajo de '+esc(r.nombre)+'">'
+      +'<span class="fm-escudo" data-rama="'+esc(r.id)+'">'+parcheFormacion('escudo',r.id)+'</span>'
+      +'<span class="es-nombre">'+esc(r.nombre)+'</span><span class="es-edad">'+esc(r.edad)+'</span>'
+      +listaGente(respRama(r.id))
+      +(txt?'<span class="es-edu">'+txt+'</span>'+filasEducandos(cuentaEducandos(r.id)):'')+'</button>'
+      +'<div class="es-grupos"><h2>'+esc(GRUPOS_RAMA[r.id].etq)+'</h2><div class="es-grid">'
+      +patrullasDe(r.id).map(function(p){ return htmlSubgrupo(r,p,puede); }).join('')+'</div></div></section>';
   });
-  return h+'</div>';
+  return h;
 }
 // Cuenta propia del educando, desde Rangers. La base comprueba lo mismo en codigo_educando()
 var RAMAS_CON_CUENTA=['scouts','pioneros','rutas'];
