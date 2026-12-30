@@ -896,6 +896,39 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
   .es-banda .fm-gente{flex-direction:row; flex-wrap:wrap; justify-content:flex-start;}
   .es-grupos{padding:14px;} .es-grid{grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));}
 }
+/* ===== ESPACIOS: la misma formación por dentro ===== */
+.ew{--rc:#2F6BB3; --rt:#fff; --s:#E1ECF7;}
+.ew[data-rama="kraal"]{--rc:#2F6BB3; --rt:#fff;} .ew[data-rama="evento"]{--rc:#087D3C; --rt:#fff; --s:#DDF0DC;}
+.ew[data-rama="castores"]{--s:#FCEDD7;} .ew[data-rama="lobatos"]{--s:#FDF4D4;} .ew[data-rama="scouts"]{--rc:#35A8D8; --rt:#04222F; --s:#D7ECF7;} .ew[data-rama="pioneros"]{--rc:#C8102E; --s:#F8D3D7;} .ew[data-rama="rutas"]{--rc:#0B7F35; --s:#D3EBDA;}
+.ew{--c:var(--rc); --t:var(--rt);} .hist-tabs{--rc:#2F6BB3; --rt:#fff;}
+.ew-banner{--p:30px; position:relative; gap:20px; min-height:132px; padding:18px calc(var(--p) + 26px) 18px 28px; border-radius:14px; box-shadow:none; clip-path:polygon(0 0,calc(100% - var(--p)) 0,100% 50%,calc(100% - var(--p)) 100%,0 100%);}
+.ew-banner::before{content:''; position:absolute; inset:8px calc(var(--p) + 6px) 8px 8px; border:2px dashed currentColor; border-radius:8px; opacity:.45; pointer-events:none;}
+.ew-banner>[class^="fm-"]:not(.fm-gente){flex:none; width:auto; margin:0;} .ew-banner .fm-parche{width:84px; margin:0;} .ew-banner .insignia{width:92px; height:92px; display:block;}
+.ew-banner .fm-circulo .fm-borde{fill:#fff;} .ew-banner .fm-circulo .fm-fondo{fill:var(--azul-800);} .ew-banner .fm-circulo .fm-hilo{stroke:#fff;} .ew[data-rama="evento"] .fm-circulo .fm-fondo{fill:var(--verde-800);}
+.ew-cab{flex:1; min-width:0;} .ew-tipo{display:block; font-size:13px; font-weight:700;}
+.ew-titulo{font-size:34px; line-height:1.05; overflow-wrap:anywhere;} .ew-banner .rn-btn{width:32px; height:32px; font-size:16px; background:rgba(255,255,255,.3);}
+.ew-sub{margin-top:4px; font-size:14px; font-weight:600; opacity:1;}
+.ew-banner .fm-gente{flex:0 1 auto; margin:0; align-items:flex-end;} .ew-banner .fm-gente span{background:rgba(255,255,255,.9); color:var(--gris-900);}
+.edu-banner{min-height:0;} .ew-actuando{margin:12px 2px; font-size:13px;}
+.ew-tab{display:inline-flex; align-items:center; gap:7px; min-height:36px; border:2px solid var(--hilo); border-radius:10px; background:var(--papel); color:var(--bosque);}
+.ew-tab:hover{border-color:var(--rc);} .ew-tab.active{border-color:var(--rc);} .ew-tab:focus-visible{outline:3px solid var(--azul-600); outline-offset:2px;}
+.ew-secciones{gap:8px;} .ew-secciones .ew-tab{position:relative; min-height:46px; padding:8px 18px 8px 14px; font-size:15px;} .ew-secciones .ico{font-size:20px;}
+.ew-secciones .ew-tab.active::after{content:''; position:absolute; inset:2px; border:1.5px dashed currentColor; border-radius:7px; opacity:.6; pointer-events:none;}
+.ew-stats{gap:0; border-radius:14px; background:var(--papel); box-shadow:0 2px 0 #D5CAA9, 0 6px 14px rgba(62,36,19,.1); overflow:hidden;}
+.ew-stat{display:flex; align-items:center; justify-content:center; gap:10px; padding:14px 10px; border:none; border-radius:0; background:none; box-shadow:-2px 0 0 -0px var(--lona); text-align:left;}
+.ew-stat b{font-weight:800; font-size:36px; line-height:1; color:var(--bosque);} .ew-stat span{font-size:13.5px; line-height:1.2; color:var(--gris-700);}
+.card-title>.ico:not(.emblema){display:inline-block; font-size:1.15em; vertical-align:-.2em; margin-right:3px; color:var(--verde-700);} .ew-punto{color:var(--verde-700); font-size:17px;}
+.ew .es-grid{grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));}
+.pat-forma{justify-content:center;} .fl-lienzo{border-width:10px; border-radius:12px;}
+@media(max-width:900px){
+  .ew-banner{--p:20px; flex-wrap:wrap; gap:8px 16px; min-height:0; padding:22px 20px calc(var(--p) + 20px); clip-path:polygon(0 0,100% 0,100% calc(100% - var(--p)),50% 100%,0 calc(100% - var(--p)));}
+  .ew-banner::before{inset:8px 8px calc(var(--p) + 4px);} .ew-cab{flex:1 1 0;}
+  .ew-banner .fm-gente{flex:1 0 100%; flex-direction:row; flex-wrap:wrap; justify-content:flex-start;}
+}
+@media(max-width:768px){
+  .ew-banner .fm-parche{width:66px;} .ew-banner .insignia{width:72px; height:72px;} .ew-titulo{font-size:26px; white-space:normal;} .ew-sub{font-size:13.5px; white-space:normal;} .ew-secciones .ew-tab{flex:none; min-height:44px;}
+  .ew-stats{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin-inline:0;} .ew-stat{justify-content:flex-start; padding:10px 14px;} .ew-stat b{font-size:28px;} .ew-stat span{font-size:13px;}
+}
 </style>
 </style>
 <!-- Copia de dist/umd/supabase.js. Para actualizarla, añade el archivo nuevo a lib/ y cambia el nombre y la huella (sha384) -->
@@ -927,6 +960,10 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
 <symbol id="i-bota" viewBox="0 0 24 24"><path d="M6 2h8v8.500c1.500 1.700 7.500 1.800 7.500 6V18H3.500c0-3 2.500-4 2.500-8zM3.500 19.300h18V22h-4v-1h-3v1h-11z"/></symbol>
 <symbol id="i-mochila" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9 5V3.500A2 2 0 0 1 11 1.500h2a2 2 0 0 1 2 2V5c2.800.6 4.500 2.800 4.500 6v9.500A2 2 0 0 1 17.500 22.500h-11a2 2 0 0 1-2-2V11C4.500 7.800 6.200 5.600 9 5zM10.800 4.800h2.400V3.500h-2.400zM8 9v2h8V9zM7.500 14v5.500h9V14h-3v2h-3v-2z"/><path d="M1.500 13h2v7h-2zM20.500 13h2v7h-2z"/></symbol>
 <symbol id="i-chincheta" viewBox="0 0 24 24"><path d="M8 2h8v2l-1.300 1v5l3.300 3v2h-5v7l-1 1.500-1-1.500v-7H6v-2l3.300-3V5L8 4z"/></symbol>
+<symbol id="i-diana" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 1.500a10.500 10.500 0 1 0 0 21 10.500 10.500 0 0 0 0-21zm0 2.700a7.800 7.800 0 1 1 0 15.600 7.800 7.800 0 0 1 0-15.600z"/><path fill-rule="evenodd" d="M12 6.700a5.300 5.300 0 1 0 0 10.600 5.300 5.300 0 0 0 0-10.600zm0 3.100a2.200 2.200 0 1 1 0 4.400 2.200 2.200 0 0 1 0-4.400z"/></symbol>
+<symbol id="i-flujo" viewBox="0 0 24 24"><path d="M1.500 3h8v6.500h-8zM14.500 8.700h8v6.600h-8zM1.500 14.500h8V21h-8zM10.500 5h5.700v2.700h-2.500V7.200h-3.200zM10.500 19h5.700v-2.700h-2.500v.5h-3.200z"/></symbol>
+<symbol id="i-medalla" viewBox="0 0 24 24"><path d="M6 1.500h4.500L13 8H9zM18 1.500h-4.500l-1.200 3L14 8h1z"/><path fill-rule="evenodd" d="M12 8.700a6.900 6.900 0 1 0 0 13.800 6.900 6.900 0 0 0 0-13.800zm0 2.800 1.300 2.700 2.900.4-2.100 2 .5 2.900-2.600-1.400-2.600 1.400.5-2.900-2.100-2 2.900-.4z"/></symbol>
+<symbol id="i-candado" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M6 10V7.500a6 6 0 0 1 12 0V10h2v12H4V10zm2.700 0h6.600V7.500a3.300 3.300 0 0 0-6.600 0zM12 13.500a1.700 1.700 0 0 0-1 3.100V19h2v-2.400a1.700 1.700 0 0 0-1-3.100z"/></symbol>
 <symbol id="i-lapiz" viewBox="0 0 24 24"><path d="M16.500 2.500 21.500 7.500 19 10 14 5zM12.800 6.200 17.800 11.200 7.500 21.500 2 22l.5-5.500z"/></symbol>
 <symbol id="i-fecha" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M6 1.500h2.500V4h7V1.500H18V4h3.500v18h-19V4H6zM5 9.500v10h14v-10z"/><path d="M7 11.500h3.500V15H7z"/></symbol>
 </svg>
@@ -1025,7 +1062,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
 .msg-meta b{color:var(--azul-800);}
 .msg-texto{font-size:14px; white-space:pre-wrap; word-break:break-word;}
 .msg-form{display:flex; gap:var(--space-2); padding:var(--space-3); border-top:1px solid var(--gris-100);}
-.msg-form input{flex:1; padding:10px 12px; border:1.5px solid var(--gris-300); border-radius:var(--radius-sm); font-size:14px;}
+.msg-form input{flex:1; min-width:0; padding:10px 12px; border:1.5px solid var(--gris-300); border-radius:var(--radius-sm); font-size:14px;}
 @media(max-width:768px){
   .msg-layout{grid-template-columns:1fr; height:auto;}
   .msg-lista{max-height:260px;}
@@ -1862,7 +1899,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     // Los grupos de familias: el general y el de cada rama donde tiene hijos. La base solo devuelve los suyos
     function htmlGrupos(grupos) {
       if (!grupos.length) return '';
-      return '<section class="card"><h2 class="card-title">💬 Grupos de familias</h2><div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">'
+      return '<section class="card"><h2 class="card-title">'+ico('chat')+' Grupos de familias</h2><div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">'
         + grupos.map(g => '<button type="button" class="btn-primary" data-fam-chat="' + e(g.id) + '" data-rama="' + e(g.rama_id || '') + '">'
           + (g.rama_id ? ramaFam(g.rama_id) : '👨‍👩‍👧 Todo el grupo') + '</button>').join('') + '</div></section>';
     }
@@ -1899,8 +1936,8 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
       const citas = notas.filter(n => n.fecha && n.fecha >= hoy).sort((a, b) => cita(a).localeCompare(cita(b)));
       const avisos = notas.filter(n => !n.fecha).slice(0, 20);
       caja.innerHTML = hijos.map(htmlHijo).join('') + htmlGrupos(grupos)
-        + '<section class="card"><h2 class="card-title">📅 Próximas fechas</h2>' + (citas.map(htmlNotaFam).join('') || vacio('No hay fechas próximas.')) + '</section>'
-        + '<section class="card"><h2 class="card-title">🔔 Avisos</h2>' + (avisos.map(htmlNotaFam).join('') || vacio('No hay avisos.')) + '</section>';
+        + '<section class="card"><h2 class="card-title">'+ico('fecha')+' Próximas fechas</h2>' + (citas.map(htmlNotaFam).join('') || vacio('No hay fechas próximas.')) + '</section>'
+        + '<section class="card"><h2 class="card-title">'+ico('campana')+' Avisos</h2>' + (avisos.map(htmlNotaFam).join('') || vacio('No hay avisos.')) + '</section>';
     }
 
     // Chat del grupo de familias elegido
@@ -2056,10 +2093,10 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
           + '<p style="font-size:13px; margin:4px 0 0; color:var(--gris-700);">' + [etiquetaFrecuencia(x.m), x.m.fecha_fin && '📅 Hasta el ' + e(fecha(x.m.fecha_fin)), premio, x.veces > 1 && 'Conseguida ' + x.veces + ' veces'].filter(Boolean).join(' · ') + '</p></article>';
       };
       const activas = lista.filter(x => !x.hecha && !x.pasada), hechas = lista.filter(x => x.hecha || (x.pasada && x.veces));
-      if (soloPatrulla) return '<section class="card"><h2 class="card-title" style="margin-bottom:10px;">🎯 Misiones de la patrulla</h2>' + (activas.map(fila).join('') || vacio('No hay misiones pendientes para la patrulla.')) + '</section>';
-      return '<section class="card"><h2 class="card-title">🎯 Por hacer</h2><p class="msg-vacio" style="padding:4px 0 10px;">Cuando termines una, díselo a tu responsable: es quien la da por conseguida.</p>'
+      if (soloPatrulla) return '<section class="card"><h2 class="card-title" style="margin-bottom:10px;">'+ico('diana')+' Misiones de la patrulla</h2>' + (activas.map(fila).join('') || vacio('No hay misiones pendientes para la patrulla.')) + '</section>';
+      return '<section class="card"><h2 class="card-title">'+ico('diana')+' Por hacer</h2><p class="msg-vacio" style="padding:4px 0 10px;">Cuando termines una, díselo a tu responsable: es quien la da por conseguida.</p>'
         + (activas.map(fila).join('') || vacio('No tienes misiones pendientes.')) + '</section>'
-        + (hechas.length ? '<section class="card"><h2 class="card-title" style="margin-bottom:10px;">✅ Conseguidas</h2>' + hechas.map(fila).join('') + '</section>' : '');
+        + (hechas.length ? '<section class="card"><h2 class="card-title" style="margin-bottom:10px;">'+ico('medalla')+' Conseguidas</h2>' + hechas.map(fila).join('') + '</section>' : '');
     }
     function htmlProgresos() {
       const logros = logrosDe(datos.ficha.rama, datos.carta.insignias), M = logros.M, puntos = datos.carta.puntos || {};
@@ -2071,7 +2108,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
             + v.obj.map((t, i) => '<div style="display:flex; justify-content:space-between; gap:10px; font-size:14px; padding:3px 0;"><span>' + e(t.tag) + '</span><b style="color:' + (o[i] ? v.color : 'var(--gris-500)') + ';">' + (o[i] === 2 ? '✓ ' : '') + (ESTADO_FAM[o[i]] || ESTADO_FAM[0]) + '</b></div>').join('')
             + (p.como ? '<p style="font-size:14px; margin:4px 0 0;"><b>Cómo me encuentro:</b> ' + e(p.como) + '</p>' : '') + (p.mejorar ? '<p style="font-size:14px; margin:4px 0 0;"><b>Cómo podría mejorarlo:</b> ' + e(p.mejorar) + '</p>' : '') + '</article>';
         }).join('') + '</section>'
-        + '<section class="card"><h2 class="card-title" style="margin-bottom:10px;">⭐ Mis puntos</h2><div style="display:flex; flex-wrap:wrap; gap:8px;">'
+        + '<section class="card"><h2 class="card-title" style="margin-bottom:10px;">'+ico('medalla')+' Mis puntos</h2><div style="display:flex; flex-wrap:wrap; gap:8px;">'
         + Object.keys(PUNTOS_FAM).map(k => '<span class="tag">' + PUNTOS_FAM[k] + ': ' + (Number(puntos[k]) || 0) + '</span>').join('') + '</div></section>';
     }
     function htmlCarta() {
@@ -2082,8 +2119,8 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
     function htmlAvisos() {
       const hoy = fechaMadrid(new Date()), cita = n => n.fecha + ' ' + (n.hora || '');
       const citas = datos.notas.filter(n => n.fecha && n.fecha >= hoy).sort((a, b) => cita(a).localeCompare(cita(b)));
-      return '<section class="card"><h2 class="card-title">📅 Próximas fechas</h2>' + (citas.map(htmlNotaFam).join('') || vacio('No hay fechas próximas.')) + '</section>'
-        + '<section class="card"><h2 class="card-title">🔔 Avisos</h2>' + (datos.notas.filter(n => !n.fecha).slice(0, 20).map(htmlNotaFam).join('') || vacio('No hay avisos.')) + '</section>';
+      return '<section class="card"><h2 class="card-title">'+ico('fecha')+' Próximas fechas</h2>' + (citas.map(htmlNotaFam).join('') || vacio('No hay fechas próximas.')) + '</section>'
+        + '<section class="card"><h2 class="card-title">'+ico('campana')+' Avisos</h2>' + (datos.notas.filter(n => !n.fecha).slice(0, 20).map(htmlNotaFam).join('') || vacio('No hay avisos.')) + '</section>';
     }
     // Su patrulla en grande, con las mismas cartas del Kraal pero sin puntos, y debajo la rama en pequeño
     function htmlPatrulla() {
@@ -2380,7 +2417,7 @@ var zonaOrigen='corcho';
 var chatEv='grupo', flLink=null, drag=null;
 var NODO_W=170, NODO_H=112, AREA_W=1400, AREA_H=900;
 var PRIO={alta:{txt:'Alta',color:'#DC2626'}, media:{txt:'Media',color:'#F59E0B'}, baja:{txt:'Baja',color:'#16A34A'}};
-var TABS_EV=[{id:'resumen',txt:'🗺️ Resumen'},{id:'equipo',txt:'👥 Equipo'},{id:'biblioteca',txt:'📚 Biblioteca'},{id:'chat',txt:'💬 Chat'}];
+var TABS_EV=[{id:'resumen',txt:'Resumen'},{id:'equipo',txt:'Equipo'},{id:'biblioteca',txt:'Biblioteca'},{id:'chat',txt:'Chat'}];
     var publicarComo=''; // lo fija ajustarActor() según el rol real de la cuenta
     var menuAbierto='';
     var MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
@@ -2859,11 +2896,11 @@ function listaGente(ms){
   return '<span class="fm-gente">'+(ms.length ? ms.slice(0,3).map(function(n){return '<span>'+esc(n)+'</span>';}).join('')
     +(ms.length>3?'<span>+'+(ms.length-3)+' más</span>':'') : '<span class="fm-nadie">Sin asignar</span>')+'</span>';
 }
-function parcheFormacion(forma,id){
+function parcheFormacion(forma,id,dibujo){
   var d=FORMAS[forma], alto=forma==='escudo'?116:100, cy=forma==='escudo'?56:50;
   function capa(clase,k){ return '<path class="'+clase+'" d="'+d+'" transform="translate('+(50*(1-k))+' '+(cy*(1-k))+') scale('+k+')"/>'; }
   return '<svg class="fm-parche" viewBox="0 0 100 '+alto+'" aria-hidden="true">'+capa('fm-borde',1)+capa('fm-fondo',.87)+capa('fm-hilo',.76)
-    +'<use href="#i-'+(ICONO_ZONA[id]||'nudo')+'" x="28" y="'+(cy-22)+'" width="44" height="44"/></svg>';
+    +'<use href="#i-'+(dibujo||ICONO_ZONA[id]||'nudo')+'" x="28" y="'+(cy-22)+'" width="44" height="44"/></svg>';
 }
 // o: forma, icono, titulo, miembros, atributos del botón, texto si no hay nadie y línea extra
 function puestoFormacion(o){ // o.lista: enseña a cada persona, como en el Kraal
@@ -3153,7 +3190,7 @@ function htmlMision(m){
 function htmlPropuestas(){
   var lista=(S.misiones||[]).filter(function(m){ return esPropuesta(m) && (esMisionMia(m) || puedeDecidirPropuesta(m)); });
   if(!lista.length) return '';
-  return '<div class="card"><div class="card-header"><h2 class="card-title">📝 Misiones propuestas</h2></div><ul class="misiones-lista">'+lista.map(htmlMision).join('')+'</ul></div>';
+  return '<div class="card"><div class="card-header"><h2 class="card-title">'+ico('pluma')+' Misiones propuestas</h2></div><ul class="misiones-lista">'+lista.map(htmlMision).join('')+'</ul></div>';
 }
 function htmlListaMisiones(lista,vacio){
   if(!lista.length) return '<p class="msg-vacio" style="padding:0;">'+(vacio||'No hay misiones activas.')+'</p>';
@@ -3222,7 +3259,7 @@ function htmlCalendario(o){
   var evs=eventosCal(rid,o.zid||''), porDia={};
   evs.forEach(function(e){ (porDia[e.f]=porDia[e.f]||[]).push(e); });
 
-  var h='<div class="card cal-card'+(compacto?' cal-compacto':'')+'"><div class="cal-head"><h2 class="card-title">📅 '+MESES[calMes]+' '+calAnio+'</h2>'
+  var h='<div class="card cal-card'+(compacto?' cal-compacto':'')+'"><div class="cal-head"><h2 class="card-title">'+ico('fecha')+' '+MESES[calMes]+' '+calAnio+'</h2>'
     +'<div class="cal-nav"><button data-act="cal-prev" title="Mes anterior">‹</button><button data-act="cal-hoy">Hoy</button><button data-act="cal-next" title="Mes siguiente">›</button></div></div>';
   if(!compacto){ h+='<p style="font-size:12px; color:var(--gris-500); margin:0 0 10px;">Vista de: <b>'+esc(nombreActor(publicarComo))+'</b></p>'; }
   h+='<div class="cal-grid">';
@@ -3243,7 +3280,7 @@ function htmlCalendario(o){
     var fin=new Date(); fin.setDate(fin.getDate()+7);
     var finISO=iso(fin.getFullYear(),fin.getMonth(),fin.getDate());
     var prox=evs.filter(function(e){return e.f>=hoyISO && e.f<=finISO;}).sort(function(a,b){return a.f.localeCompare(b.f);});
-    h+='<div class="cal-resumen"><h3 class="card-title" style="font-size:14px;">⏭️ Próximos 7 días</h3>';
+    h+='<div class="cal-resumen"><h3 class="card-title" style="font-size:14px;">'+ico('fecha')+' Próximos 7 días</h3>';
     if(!prox.length){ h+='<p style="font-size:13px; color:var(--gris-500); margin:8px 0 0;">Nada en los próximos días.</p>'; }
     prox.slice(0,5).forEach(function(e){
       var l=lineaEventoCal(e);
@@ -3255,7 +3292,7 @@ function htmlCalendario(o){
 
   h+='<div class="cal-leyenda"><span><i class="mk" style="background:#2563EB"></i> Grupo</span><span><i class="mk" style="background:#0EA5E9"></i> Rama</span><span><i class="mk mk-letra">AP</i> Comisión</span><span><i class="mk mk-letra" style="background:#B45309">M</i> Misión</span></div>';
   var delDia=porDia[calDia]||[];
-  h+='<div class="cal-resumen"><h3 class="card-title" style="font-size:14px;">📌 Resumen del '+esc(fechaES(calDia))+'</h3>';
+  h+='<div class="cal-resumen"><h3 class="card-title" style="font-size:14px;">'+ico('chincheta')+' Resumen del '+esc(fechaES(calDia))+'</h3>';
   if(!delDia.length){ h+='<p style="font-size:13px; color:var(--gris-500); margin:8px 0 0;">Sin nada este día.</p>'; }
   delDia.forEach(function(e){
     var l=lineaEventoCal(e);
@@ -3273,7 +3310,7 @@ function htmlCalendario(o){
 
   h+=htmlPropuestas();
   // MISIONES
-  h+='<div class="card"><div class="card-header"><h2 class="card-title">🎯 Misiones activas</h2><button class="btn-primary" data-act="nueva-mision">Nueva misión</button></div>';
+  h+='<div class="card"><div class="card-header"><h2 class="card-title">'+ico('diana')+' Misiones activas</h2><button class="btn-primary" data-act="nueva-mision">Nueva misión</button></div>';
   h+=htmlListaMisiones(S.misiones.filter(veMision));
   h+='</div>';        // cierra la card de misiones
   h+='</div></div>';  // cierra home-col-der y home-grid
@@ -3387,7 +3424,7 @@ async function abrirChatRama(rid,sub){
   if(chatRamaEstado===est && vista==='zona' && tabRama==='chat'){ render(); }
 }function htmlChatsRama(r){
   var SUBS=[{id:'monitores',txt:'👑 Responsables'},{id:'educandos',txt:'👥 Resp. + educandos'},{id:'padres',txt:'👨‍👩‍👧 Resp. + padres'}];
-  var h='<div class="card"><div class="card-header"><h2 class="card-title">💬 Chats de '+esc(r.nombre)+'</h2></div>';
+  var h='<div class="card"><div class="card-header"><h2 class="card-title">'+ico('chat')+' Chats de '+esc(r.nombre)+'</h2></div>';
   h+='<div class="ew-tabs">'+SUBS.map(function(s){
     return '<button class="ew-tab'+(s.id===chatRama?' active':'')+'" data-act="chat-rama" data-id="'+s.id+'">'+s.txt+'</button>';
   }).join('')+'</div>';
@@ -3433,6 +3470,28 @@ function htmlFichasReunion(rid){
   });
   return h;
 }
+// Cabecera de un espacio: rombo los cargos, círculo las comisiones, escudo las ramas y sus pequeños grupos
+// o: forma, id, dibujo, rama, titulo (HTML), sub, gente
+function cabeceraEspacio(o){
+  return '<div class="ew-banner"><span class="fm-'+o.forma+'"'+(o.rama?' data-rama="'+esc(o.rama)+'"':'')+'>'+(o.id==='jefatura'?insignia():parcheFormacion(o.forma,o.id,o.dibujo))+'</span>'
+    +'<div class="ew-cab"><span class="ew-tipo">'+(o.tipo||'Espacio de trabajo')+'</span><h1 class="ew-titulo">'+o.titulo+'</h1><div class="ew-sub">'+esc(o.sub)+'</div></div>'
+    +(o.gente&&o.gente.length?listaGente(o.gente):'')+'</div>';
+}
+var ICONO_TAB={resumen:'tienda',equipo:'gente',educandos:'panoleta',biblioteca:'libro',progresos:'medalla',misiones:'diana',chat:'chat'};
+function pestanasEspacio(tabs,act){
+  return '<div class="ew-tabs ew-secciones">'+tabs.map(function(x){
+    return '<button class="ew-tab'+(x.id===tabRama?' active':'')+'"'+(x.id===tabRama?' aria-current="true"':'')+' data-act="'+act+'" data-id="'+x.id+'">'+ico(ICONO_TAB[x.id])+'<span>'+x.txt+'</span></button>';
+  }).join('')+'</div>';
+}
+function dibujoComision(nombre){
+  var n=normNombre(nombre), D=[['cocina','olla'],['intendencia','mochila'],['fuego','vela'],['gestion','tienda'],['imagen','camara'],['material','mochila'],['animacion','panoleta'],['transporte','brujula']];
+  var d=D.find(function(x){ return n.indexOf(x[0])>-1; }); return d?d[1]:'nudo';
+}
+function tarjetaPendientes(l){
+  return '<div class="card"><div class="card-header"><h2 class="card-title">'+ico('diana')+' Misiones pendientes</h2></div>'
+    +(l.length?l.slice(0,4).map(function(m){ return '<div class="cal-item"><span class="ew-punto">'+ico('diana')+'</span><div><b>'+esc(m.texto)+'</b><small>'+esc(etiquetaAlcance(m)+' · hasta '+fechaES(m.fecha_fin))+'</small></div></div>'; }).join('')
+      :'<p class="msg-vacio" style="padding:0;">Nada pendiente.</p>')+'</div>';
+}
 function vEspacioRama(z){
   var r=RAMAS.find(function(x){return x.id===z.rama;}), rid=r.id, zid='coord_'+rid;
   var puede=puedeGestionar(z), co=S.ramaCoord[rid], g=GRUPOS_RAMA[rid];
@@ -3444,14 +3503,12 @@ function vEspacioRama(z){
   var proximas=notas.filter(function(n){return n.fecha && n.fecha>=hoyISO;});
   var misiones=(S.misiones||[]).filter(function(m){return ramaDeMision(m)===rid && veMision(m);});
 var pendientes=misiones.filter(function(m){return pendientesDe(m)>0;});
-   var TABS_RAMA=[{id:'resumen',txt:'🏠 Resumen'},{id:'equipo',txt:'👑 Equipo'},{id:'educandos',txt:'👥 Educandos'},{id:'biblioteca',txt:'📚 Biblioteca'},{id:'progresos',txt:'🧭 Progresos'},{id:'chat',txt:'💬 Chat'}];
+   var TABS_RAMA=[{id:'resumen',txt:'Resumen'},{id:'equipo',txt:'Equipo'},{id:'educandos',txt:'Educandos'},{id:'biblioteca',txt:'Biblioteca'},{id:'progresos',txt:'Progresos'},{id:'chat',txt:'Chat'}];
   var h='<div style="margin-bottom:12px;"><button class="btn-secondary" data-act="vista" data-id="'+zonaOrigen+'">← Volver</button></div>';
   h+='<div class="ew" data-rama="'+esc(rid)+'">';
-  h+='<div class="ew-banner"><span class="ew-ico">'+emblemaRama(r.id)+'</span><div><h1 class="ew-titulo">Espacio de trabajo · '+esc(r.nombre)+'</h1><div class="ew-sub">'+esc(r.edad)+' · '+edus.length+' educando'+(edus.length===1?'':'s')+' · '+ms.length+' responsable'+(ms.length===1?'':'s')+'</div></div></div>';
+  h+=cabeceraEspacio({forma:'escudo', id:rid, rama:rid, titulo:esc(r.nombre), sub:r.edad+' · '+edus.length+' educando'+(edus.length===1?'':'s')+' · '+ms.length+' responsable'+(ms.length===1?'':'s'), gente:ms});
   h+='<p class="ew-actuando">Actuando como: <b>'+esc(nombreActor(publicarComo))+'</b>'+(puede?'':' · solo lectura')+'</p>';
-  h+='<div class="ew-tabs">'+TABS_RAMA.map(function(t){
-    return '<button class="ew-tab'+(t.id===tabRama?' active':'')+'" data-act="tab-rama" data-id="'+t.id+'">'+t.txt+'</button>';
-  }).join('')+'</div>';
+  h+=pestanasEspacio(TABS_RAMA,'tab-rama');
 
   if(tabRama==='resumen'){
   h+='<div class="ew-stats">'
@@ -3461,16 +3518,11 @@ var pendientes=misiones.filter(function(m){return pendientesDe(m)>0;});
     +'<div class="ew-stat"><b>'+pendientes.length+'</b><span>Misiones pendientes</span></div></div>';
   h+='<div class="ew-resumen-grid"><div class="ew-resumen-col">';
   h+=htmlCalendario({rid:rid, compacto:true});
-  h+='<div class="card"><div class="card-header"><h2 class="card-title">🎯 Misiones pendientes</h2></div>';
-  if(!pendientes.length){ h+='<p class="msg-vacio" style="padding:0;">Nada pendiente.</p>'; }
-  pendientes.slice(0,4).forEach(function(m){
-    h+='<div class="cal-item"><span>🎯</span><div><b>'+esc(m.texto)+'</b><small>'+esc(etiquetaAlcance(m)+' · hasta '+fechaES(m.fecha_fin))+'</small></div></div>';
-  });
-  h+='</div></div><div class="ew-resumen-col">'+vTablon({rid:rid})+'</div></div>';
+  h+=tarjetaPendientes(pendientes)+'</div><div class="ew-resumen-col">'+vTablon({rid:rid})+'</div></div>';
 }
 
   else if(tabRama==='equipo'){
-    h+='<div class="card"><div class="card-header"><h2 class="card-title">👑 Responsables · '+ms.length+'</h2>'+(puede?'<button class="btn-primary" data-act="add-persona" data-zona="'+esc(zid)+'">+ Añadir persona</button>':'')+'</div>';
+    h+='<div class="card"><div class="card-header"><h2 class="card-title">'+ico('gente')+' Responsables · '+ms.length+'</h2>'+(puede?'<button class="btn-primary" data-act="add-persona" data-zona="'+esc(zid)+'">+ Añadir persona</button>':'')+'</div>';
     if(ms.length){ h+='<div class="fifa-grid">'+ms.map(function(n){ return cartaConMenu(n,z,zid); }).join('')+'</div>'; }
     else { h+='<p class="msg-vacio" style="padding:0;">Sin responsables asignados todavía.</p>'; }
     h+='</div>';
@@ -3482,7 +3534,7 @@ var pendientes=misiones.filter(function(m){return pendientesDe(m)>0;});
     pats.forEach(function(p){ Object.keys(p.cargos).forEach(function(k){ if(p.cargos[k]) usados[p.cargos[k]]=1; }); });
     var sueltos=edus.filter(function(e){return !usados[e.id];});
     h+='<div class="card"><div class="card-header"><h2 class="card-title">'+esc(g.etq)+'</h2>'+(puede?'<button class="btn-primary" data-act="nuevo-educando-rama" data-id="'+esc(rid)+'">+ Añadir educando</button>':'')+'</div>';
-    h+='<div class="rm-grupos ew-panel"><div class="rm-grid">'+pats.map(function(p){ return htmlSubgrupo(r,p,puede); }).join('')+'</div></div></div>';
+    h+='<div class="es-grid">'+pats.map(function(p){ return htmlSubgrupo(r,p,puede); }).join('')+'</div></div>';
     h+='<div class="card"><div class="card-header"><h2 class="card-title">Sin subgrupo ('+sueltos.length+')</h2></div>';
     if(!sueltos.length){ h+='<p class="msg-vacio" style="padding:0;">Todos los educandos tienen puesto.</p>'; }
     else { h+='<div class="ew-chips">'+sueltos.map(function(e){ return '<button class="link-nombre" data-act="perfil" data-id="e:'+esc(e.id)+'">'+esc(e.nombre)+'</button>'; }).join('')+'</div>'; }
@@ -3573,7 +3625,7 @@ function vEspacioEvento(z){
   if(tabRama==='resumen'){
     var tot=f.nodos.length, hechas=f.nodos.filter(function(n){return (n.prog||0)>=100;}).length;
     var avance=tot?Math.round(f.nodos.reduce(function(s,n){return s+(n.prog||0);},0)/tot):0;
-    h+='<div class="card"><div class="card-header"><h2 class="card-title">🗺️ Flujo de tareas</h2>'+(puede?'<button class="btn-primary" data-act="fl-nueva">＋ Nueva tarea</button>':'')+'</div>';
+    h+='<div class="card"><div class="card-header"><h2 class="card-title">'+ico('flujo')+' Flujo de tareas</h2>'+(puede?'<button class="btn-primary" data-act="fl-nueva">＋ Nueva tarea</button>':'')+'</div>';
     h+='<p class="msg-vacio" style="padding:0 0 8px;">'+tot+' tarea'+(tot===1?'':'s')+' · '+hechas+' hechas · avance '+avance+'%'+(puede?'. Arrastra por la cabecera de la tarjeta; 🔗 conecta una tarea con la siguiente.':'')+'</p>';
     h+='<div class="fl-leyenda">'+Object.keys(PRIO).map(function(k){ return '<span><i style="background:'+PRIO[k].color+'"></i>'+PRIO[k].txt+'</span>'; }).join('')+'</div>';
     h+='<div class="fl-lienzo"><div class="fl-area">'
@@ -3637,7 +3689,7 @@ function calendarioHTML(o){
   h+='<div class="fl-leyenda" style="margin-top:8px;"><span><i style="background:'+COL.nota+'"></i>Notas y eventos</span><span><i style="background:'+COL.tarea+'"></i>Tareas</span><span><i style="background:'+COL.mision+'"></i>Misiones</span></div>';
 
   var del=items[calDia]||[];
-  h+='<div class="cal-resumen"><h3 class="card-title" style="font-size:14px;">📌 Resumen del '+esc(fechaES(calDia))+'</h3>';
+  h+='<div class="cal-resumen"><h3 class="card-title" style="font-size:14px;">'+ico('chincheta')+' Resumen del '+esc(fechaES(calDia))+'</h3>';
   if(!del.length){ h+='<p style="font-size:13px;color:var(--gris-500);margin:8px 0 0;">Sin nada este día.</p>'; }
   del.forEach(function(it){
     var x=it.x, ico, sub;
@@ -3650,7 +3702,7 @@ function calendarioHTML(o){
 }
 function htmlAgendaGrupo(z,puede){
   var f=flujoDe(zona);
-  var h='<div class="card"><div class="card-header"><h2 class="card-title">📅 Agenda del grupo</h2>'+(puede?'<button class="btn-primary" data-act="nota-grupo">＋ Nota o evento</button>':'')+'</div>';
+  var h='<div class="card"><div class="card-header"><h2 class="card-title">'+ico('fecha')+' Agenda del grupo</h2>'+(puede?'<button class="btn-primary" data-act="nota-grupo">＋ Nota o evento</button>':'')+'</div>';
   h+=calendarioHTML({
     notas:function(n){ return n.destino==='comision:'+zona; },
     misiones:function(m){ return m.alcance_tipo==='cargo' && m.alcance_id===zona; },
@@ -3659,37 +3711,26 @@ function htmlAgendaGrupo(z,puede){
   return h+'</div>';
 }
 function vEspacioEvento(z){
-  var ev=EVENTOS.find(function(x){return x.id===z.evento;})||{nombre:'',icono:'🛠️'};
+  var ev=EVENTOS.find(function(x){return x.id===z.evento || 'ev_'+x.id===zona;})||{nombre:'',icono:'🛠️'};
   var puede=puedeEditarFlujo(z), f=flujoDe(zona);
   var h='<div style="margin-bottom:12px;"><button class="btn-secondary" data-act="vista" data-id="'+zonaOrigen+'">← Volver</button></div>';
-  h+='<div class="ew" style="--rc:#8DB4DE; --rt:#10243F;">';
-  h+='<div class="ew-banner"><span class="ew-ico">'+ev.icono+'</span><div><h1 class="ew-titulo">'+esc(z.nombre)+'</h1><div class="ew-sub">'+esc(ev.nombre)+(ev.sub?' · '+esc(ev.sub):'')+' · '+z.miembros.length+' miembro'+(z.miembros.length===1?'':'s')+'</div></div></div>';
+  h+='<div class="ew" data-rama="evento">';
+  h+=cabeceraEspacio({forma:'circulo', dibujo:'tienda', tipo:'Espacio del evento', titulo:esc(z.nombre), sub:z.miembros.length+' miembro'+(z.miembros.length===1?'':'s'), gente:z.miembros});
   h+='<p class="ew-actuando">Actuando como: <b>'+esc(nombreActor(publicarComo))+'</b>'+(puede?'':' · solo lectura')+'</p>';
-  h+='<div class="ew-tabs">'+TABS_EV.map(function(t){
-    return '<button class="ew-tab'+(t.id===tabRama?' active':'')+'" data-act="tab-ev" data-id="'+t.id+'">'+t.txt+'</button>';
-  }).join('')+'</div>';
+  h+=pestanasEspacio(TABS_EV,'tab-ev');
 
   if(tabRama==='resumen'){
-    var tot=f.nodos.length, hechas=f.nodos.filter(function(n){return (n.prog||0)>=100;}).length;
-    var avance=tot?Math.round(f.nodos.reduce(function(s,n){return s+(n.prog||0);},0)/tot):0;
-    h+='<div class="card"><div class="card-header"><h2 class="card-title">🗺️ Flujo de tareas</h2>'+(puede?'<button class="btn-primary" data-act="fl-nueva">＋ Nueva tarea</button>':'')+'</div>';
-    h+='<p class="msg-vacio" style="padding:0 0 8px;">'+tot+' tarea'+(tot===1?'':'s')+' · '+hechas+' hechas · avance '+avance+'%'+(puede?'. Arrastra por la cabecera de la tarjeta; 🔗 conecta una tarea con la siguiente.':'')+'</p>';
-    h+='<div class="fl-leyenda">'+Object.keys(PRIO).map(function(k){ return '<span><i style="background:'+PRIO[k].color+'"></i>'+PRIO[k].txt+'</span>'; }).join('')+'</div>';
-    h+='<div class="fl-lienzo"><div class="fl-area">'
-      +'<svg id="fl-svg" class="fl-svg" width="'+AREA_W+'" height="'+AREA_H+'"><defs><marker id="fl-flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#fff"/></marker></defs><g>'+lineasHTML(zona)+'</g></svg>'
-      +f.nodos.map(function(n){ return htmlNodo(n,puede); }).join('')
-      +'</div></div></div>';
-    h+=htmlAgendaGrupo(z,puede);
+    h+=htmlFlujo(z,puede)+htmlAgendaGrupo(z,puede);
   }
   else if(tabRama==='equipo'){
     var puedeG=puedeGestionar(z);
-    h+='<div class="card"><div class="card-header"><h2 class="card-title">👥 Miembros · '+z.miembros.length+'</h2>'+(puedeG?'<button class="btn-primary" data-act="add-persona">+ Añadir persona</button>':'')+'</div>';
+    h+='<div class="card"><div class="card-header"><h2 class="card-title">'+ico('gente')+' Miembros · '+z.miembros.length+'</h2>'+(puedeG?'<button class="btn-primary" data-act="add-persona">+ Añadir persona</button>':'')+'</div>';
     if(z.miembros.length){ h+='<div class="fifa-grid">'+z.miembros.map(function(n){ return cartaConMenu(n,z); }).join('')+'</div>'; }
     else { h+='<p class="msg-vacio" style="padding:0;">Sin miembros asignados todavía.</p>'; }
     h+='</div>';
   }
   else if(tabRama==='biblioteca'){ h+=htmlBiblioteca(zona); }
-  else { h+=htmlChatsEvento(z,ev); }
+  else { h+=z.evento ? htmlChatsEvento(z,ev) : htmlChatZona(zona); }
   return h+'</div>';
 }
 
@@ -3701,7 +3742,7 @@ function htmlTareasDe(key){
   if(!l.length) return '<p style="text-align:center;color:var(--gris-500);padding:30px 0;">Sin tareas asignadas.</p>';
   function oPr(x){ return x==='alta'?0:x==='baja'?2:1; }
   l.sort(function(a,b){ return oPr(a.n.prio)-oPr(b.n.prio); });
-  return '<h3 class="card-title" style="margin-bottom:8px;">🧩 Tareas asignadas</h3>'+l.map(function(t){
+  return '<h3 class="card-title" style="margin-bottom:8px;">'+ico('flujo')+' Tareas asignadas</h3>'+l.map(function(t){
     var p=PRIO[t.n.prio]||PRIO.media;
     return '<div class="cal-item"><span style="color:'+p.color+'">●</span><div><b>'+esc(t.n.titulo)+'</b><small>'+esc(etiquetaZona(t.zona))+' · '+(t.n.prog||0)+'%'+(t.n.fecha?' · hasta '+esc(fechaES(t.n.fecha)):'')+'</small></div></div>';
   }).join('');
@@ -3812,7 +3853,7 @@ function htmlEquipo(z,zid,titulo,puedeAdd){
 }
 function htmlEquipoEvento(z){
   var ms=miembrosEvento(z.evento), ev=EVENTOS.find(function(x){return x.id===z.evento;})||{nombre:''};
-  var h='<div class="card"><div class="card-header"><h2 class="card-title">🌐 Todo '+esc(ev.nombre)+' · '+ms.length+'</h2></div>';
+  var h='<div class="card"><div class="card-header"><h2 class="card-title">'+ico('gente')+' Todo '+esc(ev.nombre)+' · '+ms.length+'</h2></div>';
   h+=ms.length
     ? '<div class="ew-chips">'+ms.map(function(n){ return '<button class="link-nombre" data-act="perfil" data-id="k:'+esc(n)+'">'+esc(n)+'</button>'; }).join('')+'</div>'
     : '<p class="msg-vacio" style="padding:0;">Nadie asignado todavía.</p>';
@@ -3903,8 +3944,9 @@ function misionesDe(zid){
 }
 function htmlFlujo(z,puede){
   var rf=resumenFlujo(zona), f=flujoDe(zona);
-  var h='<div class="card"><div class="card-header"><h2 class="card-title">🗺️ Flujo de tareas</h2>'+(puede?'<button class="btn-primary" data-act="fl-nueva">＋ Nueva tarea</button>':'')+'</div>';
-  h+='<p class="msg-vacio" style="padding:0 0 8px;">'+rf.tot+' tarea'+(rf.tot===1?'':'s')+' · '+rf.hechas+' hechas · avance '+rf.avance+'%'+(puede?'. Arrastra por la cabecera de la tarjeta; 🔗 conecta una tarea con la siguiente.':'')+'</p>';
+  var h='<div class="card"><div class="card-header"><h2 class="card-title">'+ico('flujo')+' Flujo de tareas</h2>'+(puede?'<button class="btn-primary" data-act="fl-nueva">＋ Nueva tarea</button>':'')+'</div>';
+  h+='<p class="msg-vacio" style="padding:0 0 8px;">'+(rf.tot?rf.tot+' tarea'+(rf.tot===1?'':'s')+' · '+rf.hechas+' hechas · avance '+rf.avance+'%'+(puede?'. Arrastra por la cabecera de la tarjeta; 🔗 conecta una tarea con la siguiente.':''):'Todavía no hay tareas.'+(puede?' Añade la primera y podréis repartirlas, ordenarlas y seguir su avance.':''))+'</p>';
+  if(!rf.tot) return h+'</div>';
   h+='<div class="fl-leyenda">'+Object.keys(PRIO).map(function(k){ return '<span><i style="background:'+PRIO[k].color+'"></i>'+PRIO[k].txt+'</span>'; }).join('')+'</div>';
   h+='<div class="fl-lienzo"><div class="fl-area">'
     +'<svg id="fl-svg" class="fl-svg" width="'+AREA_W+'" height="'+AREA_H+'"><defs><marker id="fl-flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#fff"/></marker></defs><g>'+lineasHTML(zona)+'</g></svg>'
@@ -3944,7 +3986,7 @@ function vEspacio(z){
       +'<div class="ew-stat"><b>'+proximas.length+'</b><span>Próximos eventos</span></div>'
       +'<div class="ew-stat"><b>'+pend.length+'</b><span>Misiones pendientes</span></div></div>';
 
-    h+='<div class="card"><div class="card-header"><h2 class="card-title">🧩 Tareas pendientes</h2><button class="btn-secondary" data-act="tab-ev" data-id="equipo">Ver flujo →</button></div>';
+    h+='<div class="card"><div class="card-header"><h2 class="card-title">'+ico('flujo')+' Tareas pendientes</h2><button class="btn-secondary" data-act="tab-ev" data-id="equipo">Ver flujo →</button></div>';
     if(!tareas.length){ h+='<p class="msg-vacio" style="padding:0;">Nada pendiente.</p>'; }
     tareas.slice(0,4).forEach(function(n){
       var p=PRIO[n.prio]||PRIO.media;
@@ -3952,14 +3994,14 @@ function vEspacio(z){
     });
     h+='</div>';
 
-    h+='<div class="card"><div class="card-header"><h2 class="card-title">📅 Próximos eventos</h2></div>';
+    h+='<div class="card"><div class="card-header"><h2 class="card-title">'+ico('fecha')+' Próximos eventos</h2></div>';
     if(!proximas.length){ h+='<p class="msg-vacio" style="padding:0;">No hay eventos próximos.</p>'; }
     proximas.slice(0,3).forEach(function(n){
       h+='<div class="cal-item"><span>'+(ICONOS_TIPO[n.tipo]||'📌')+'</span><div><b>'+esc(n.titulo)+'</b><small>'+esc(fechaES(n.fecha)+(n.hora?' · '+n.hora:'')+(n.lugar?' · '+n.lugar:''))+'</small></div></div>';
     });
     h+='</div>';
 
-    h+='<div class="card"><div class="card-header"><h2 class="card-title">🎯 Misiones pendientes</h2></div>';
+    h+='<div class="card"><div class="card-header"><h2 class="card-title">'+ico('diana')+' Misiones pendientes</h2></div>';
     if(!pend.length){ h+='<p class="msg-vacio" style="padding:0;">Nada pendiente.</p>'; }
     pend.slice(0,4).forEach(function(m){
       h+='<div class="cal-item"><span>🎯</span><div><b>'+esc(m.texto)+'</b><small>'+esc(etiquetaAlcance(m)+' · hasta '+fechaES(m.fecha_fin))+'</small></div></div>';
@@ -3975,7 +4017,7 @@ function vEspacio(z){
    
   else if(tabRama==='misiones'){
     var puedeM=alcancesPermitidos(publicarComo).some(function(a){ return a.v==='cargo|'+zona; });
-    h+='<div class="card"><div class="card-header"><h2 class="card-title">🎯 Misiones de '+esc(z.nombre)+'</h2>'+(puedeM?'<button class="btn-primary" data-act="nueva-mision-z">Nueva misión</button>':'')+'</div>'
+    h+='<div class="card"><div class="card-header"><h2 class="card-title">'+ico('diana')+' Misiones de '+esc(z.nombre)+'</h2>'+(puedeM?'<button class="btn-primary" data-act="nueva-mision-z">Nueva misión</button>':'')+'</div>'
       +htmlListaMisiones(misionesDe(zona),'No hay misiones para este grupo.')+'</div>';
   }
   else {
@@ -4016,7 +4058,7 @@ function calendarioHTML(o){
   (S.misiones||[]).filter(function(m){ return !esPropuesta(m) && fM(m); }).forEach(function(m){ add(m.fecha_fin,'mision',m); });
   tareas.forEach(function(t){ add(t.fecha,'tarea',t); });
 
-  var h='<div class="cal-head"><h3 class="card-title">📅 '+MESES[calMes]+' '+calAnio+'</h3><div class="cal-nav"><button data-act="cal-prev" title="Mes anterior">‹</button><button data-act="cal-hoy">Hoy</button><button data-act="cal-next" title="Mes siguiente">›</button></div></div>';
+  var h='<div class="cal-head"><h3 class="card-title">'+ico('fecha')+' '+MESES[calMes]+' '+calAnio+'</h3><div class="cal-nav"><button data-act="cal-prev" title="Mes anterior">‹</button><button data-act="cal-hoy">Hoy</button><button data-act="cal-next" title="Mes siguiente">›</button></div></div>';
   h+='<div class="cal-grid">';
   ['L','M','X','J','V','S','D'].forEach(function(s){ h+='<div class="cal-sem">'+s+'</div>'; });
   for(var i=0;i<offset;i++){ h+='<div class="cal-dia vacio"></div>'; }
@@ -4037,7 +4079,7 @@ function calendarioHTML(o){
     return '<div class="cal-item"><span>'+ico+'</span><div><b>'+esc(x.titulo||x.texto)+'</b><small>'+esc((f?fechaES(f)+' · ':'')+sub)+'</small></div></div>';
   }
   function bloqueDia(f){
-    var del=items[f]||[], b='<div class="cal-resumen"><h3 class="card-title" style="font-size:14px;">📌 Resumen del '+esc(fechaES(f))+'</h3>';
+    var del=items[f]||[], b='<div class="cal-resumen"><h3 class="card-title" style="font-size:14px;">'+ico('chincheta')+' Resumen del '+esc(fechaES(f))+'</h3>';
     if(!del.length){ b+='<p style="font-size:13px;color:var(--gris-500);margin:8px 0 0;">Sin nada este día.</p>'; }
     del.forEach(function(it){ b+=filaIt('',it); });
     return b+'</div>';
@@ -4050,7 +4092,7 @@ function calendarioHTML(o){
     var dk=new Date(hoyD.getFullYear(),hoyD.getMonth(),hoyD.getDate()+k), fk=iso(dk.getFullYear(),dk.getMonth(),dk.getDate());
     (items[fk]||[]).forEach(function(it){ b7+=filaIt(fk,it); n7++; });
   }
-  return h+'<div class="cal-resumen"><h3 class="card-title" style="font-size:14px;">⏭️ Próximos 7 días</h3>'
+  return h+'<div class="cal-resumen"><h3 class="card-title" style="font-size:14px;">'+ico('fecha')+' Próximos 7 días</h3>'
     +(n7?b7:'<p style="font-size:13px;color:var(--gris-500);margin:8px 0 0;">Nada en los próximos días.</p>')+'</div>';
 }
 
@@ -4123,13 +4165,13 @@ function vEspacio(z){
 
     h+='<div class="ew-resumen"><div>';
     h+=htmlAgendaGrupo(z,puede);
-    h+='<div class="card"><div class="card-header"><h2 class="card-title">🎯 Misiones pendientes</h2></div>';
+    h+='<div class="card"><div class="card-header"><h2 class="card-title">'+ico('diana')+' Misiones pendientes</h2></div>';
     if(!pend.length){ h+='<p class="msg-vacio" style="padding:0;">Nada pendiente.</p>'; }
     pend.slice(0,4).forEach(function(m){
       h+='<div class="cal-item"><span>🎯</span><div><b>'+esc(m.texto)+'</b><small>'+esc(etiquetaAlcance(m)+' · hasta '+fechaES(m.fecha_fin))+'</small></div></div>';
     });
     h+='</div>';
-    h+='<div class="card"><div class="card-header"><h2 class="card-title">🧩 Tareas pendientes</h2><button class="btn-secondary" data-act="tab-ev" data-id="equipo">Ver flujo →</button></div>';
+    h+='<div class="card"><div class="card-header"><h2 class="card-title">'+ico('flujo')+' Tareas pendientes</h2><button class="btn-secondary" data-act="tab-ev" data-id="equipo">Ver flujo →</button></div>';
     if(!tareas.length){ h+='<p class="msg-vacio" style="padding:0;">Nada pendiente.</p>'; }
     tareas.slice(0,4).forEach(function(n){
       var p=PRIO[n.prio]||PRIO.media;
@@ -4144,7 +4186,7 @@ function vEspacio(z){
   }
   else if(tabRama==='misiones'){
     var puedeM=alcancesPermitidos(publicarComo).some(function(a){ return a.v==='cargo|'+zona; });
-    h+='<div class="card"><div class="card-header"><h2 class="card-title">🎯 Misiones de '+esc(z.nombre)+'</h2>'+(puedeM?'<button class="btn-primary" data-act="nueva-mision-z">Nueva misión</button>':'')+'</div>'
+    h+='<div class="card"><div class="card-header"><h2 class="card-title">'+ico('diana')+' Misiones de '+esc(z.nombre)+'</h2>'+(puedeM?'<button class="btn-primary" data-act="nueva-mision-z">Nueva misión</button>':'')+'</div>'
       +htmlListaMisiones(misionesDe(zona),'No hay misiones para este grupo.')+'</div>';
   }
   else {
@@ -4536,17 +4578,15 @@ function htmlChatsReserva(){
 }
 function vEspacioReserva(z){
   var puede=puedeGestionar(z), puedeT=puedeEditarFlujo(z), ms=z.miembros;
-  var TABS_R=[{id:'equipo',txt:'👥 Equipo'},{id:'biblioteca',txt:'📚 Biblioteca'},{id:'chat',txt:'💬 Chat'}];
+  var TABS_R=[{id:'equipo',txt:'Equipo'},{id:'biblioteca',txt:'Biblioteca'},{id:'chat',txt:'Chat'}];
   if(TABS_R.every(function(t){return t.id!==tabRama;})){ tabRama='equipo'; }
   var h='<div style="margin-bottom:12px;"><button class="btn-secondary" data-act="vista" data-id="'+zonaOrigen+'">← Volver</button></div>';
   h+='<div class="ew" data-rama="kraal">';
-  h+='<div class="ew-banner"><span class="ew-ico">📦</span><div><h1 class="ew-titulo">Espacio de trabajo · Reserva</h1><div class="ew-sub">Apoyo al grupo · '+ms.length+' miembro'+(ms.length===1?'':'s')+'</div></div></div>';
+  h+=cabeceraEspacio({forma:'circulo', id:'reserva', titulo:'Reserva', sub:'Apoyo al grupo · '+ms.length+' miembro'+(ms.length===1?'':'s'), gente:ms});
   h+='<p class="ew-actuando">Actuando como: <b>'+esc(nombreActor(publicarComo))+'</b>'+(puedeT?'':' · solo lectura')+'</p>';
-  h+='<div class="ew-tabs">'+TABS_R.map(function(t){
-    return '<button class="ew-tab'+(t.id===tabRama?' active':'')+'" data-act="tab-res" data-id="'+t.id+'">'+t.txt+'</button>';
-  }).join('')+'</div>';
+  h+=pestanasEspacio(TABS_R,'tab-res');
   if(tabRama==='equipo'){
-    h+=htmlEquipo(z,'reserva','👥 Equipo',puede);
+    h+=htmlEquipo(z,'reserva',ico('gente')+' Equipo',puede);
     h+=htmlFlujo(z,puedeT);
   } else if(tabRama==='biblioteca'){
     h+=htmlBiblioteca('reserva');
@@ -4657,7 +4697,7 @@ function bibFila(n){
 }
 function htmlBiblioteca(esp){
   if(BIB.esp.replace(/^res__/,'')!==esp){ setTimeout(function(){ if(BIB.esp.replace(/^res__/,'')!==esp) bibCargar(esp); },0); return '<div class="card"><p class="msg-vacio" style="padding:0;">Cargando la biblioteca…</p></div>'; }
-  var res=BIB.esp!==esp, h='<div class="card bib'+(res?' bib-reservada':'')+'"><div class="card-header"><h2 class="card-title">'+(res?'🔒 Zona reservada':'📚 '+(esp==='kraal'?'Documentos del grupo':'Biblioteca'))+'</h2></div>';
+  var res=BIB.esp!==esp, h='<div class="card bib'+(res?' bib-reservada':'')+'"><div class="card-header"><h2 class="card-title">'+(res?ico('candado')+' Zona reservada':ico('libro')+' '+(esp==='kraal'?'Documentos del grupo':'Biblioteca'))+'</h2></div>';
   if(BIB.estado==='cargando') return h+'<p class="msg-vacio" style="padding:0;">Cargando…</p></div>';
   if(BIB.estado==='error') return h+'<p class="msg-vacio" style="padding:0 0 12px;">No se ha podido cargar la biblioteca.</p><button class="btn-secondary" data-act="bib-recargar">Reintentar</button></div>';
   if(!BIB.perm.ver) return h+'<p class="msg-vacio" style="padding:0;">Solo el equipo de este espacio puede ver sus documentos.</p></div>';
@@ -4698,7 +4738,7 @@ function vBiblioteca(){
   var es=Object.keys(BIB.resumen||{}).filter(function(e){ return e!=='kraal' && !(e.indexOf('res__')===0 && BIB.resumen[e.slice(5)]); }).sort(function(a,b){ return bibNombreEspacio(a).localeCompare(bibNombreEspacio(b),'es'); });
   h+=htmlHistoria();
   h+=htmlCaja();
-  h+='<div class="card"><div class="card-header"><h2 class="card-title">🗂️ Espacios con documentos</h2></div>';
+  h+='<div class="card"><div class="card-header"><h2 class="card-title">'+ico('libro')+' Espacios con documentos</h2></div>';
   if(BIB.resumen===false) return h+'<p class="msg-vacio" style="padding:0;">No se ha podido cargar la lista.</p></div>';
   if(!es.length) return h+'<p class="msg-vacio" style="padding:0;">Ningún espacio tuyo tiene documentos todavía. Se suben desde la pestaña Biblioteca de cada espacio.</p></div>';
   return h+es.map(function(e){ var k=BIB.resumen[e];
@@ -5044,7 +5084,7 @@ function htmlHistFila(x){
 }
 function htmlHistoria(){
   if(!HIST.estado || HIST.estado==='sin') return '';
-  var h='<div class="card hist"><div class="card-header"><h2 class="card-title">📜 Historia del grupo</h2>'
+  var h='<div class="card hist"><div class="card-header"><h2 class="card-title">'+ico('libro')+' Historia del grupo</h2>'
     +(HIST.estado==='ok'&&esJefaturaReal()?'<button class="btn-secondary" data-act="hist-progreso">📈 Guardar progreso de hoy</button>':'')+'</div>';
   if(HIST.estado==='error') return h+'<p class="msg-vacio" style="padding:0 0 12px;">No se ha podido cargar la historia.</p><button class="btn-secondary" data-act="hist-recargar">Reintentar</button></div>';
   h+='<div class="ew-tabs hist-tabs">'+['todo'].concat(Object.keys(HIST_TIPOS)).map(function(t){
@@ -5069,7 +5109,7 @@ function htmlObjetivos(zid,puede){
   if(HIST.estado!=='ok') return '';
   var rs=rondasDe(zid), ronda=rs.indexOf(histRonda)>-1?histRonda:cursoDe(hoyLocal());
   var l=HIST.lista.filter(function(x){ return x.tipo==='proyecto' && x.zona===zid && rondaDe(x)===ronda; }).reverse();
-  var h='<div class="card hist"><div class="card-header"><h2 class="card-title">🎯 Objetivos · Ronda solar '+ronda+'</h2>'+(puede?'<button class="btn-primary" data-act="hist-objetivo" data-id="'+ronda+'">+ Objetivo</button>':'')+'</div>';
+  var h='<div class="card hist"><div class="card-header"><h2 class="card-title">'+ico('diana')+' Objetivos · Ronda solar '+ronda+'</h2>'+(puede?'<button class="btn-primary" data-act="hist-objetivo" data-id="'+ronda+'">+ Objetivo</button>':'')+'</div>';
   if(rs.length>1) h+='<div class="ew-tabs hist-tabs">'+rs.map(function(r){ return '<button class="ew-tab'+(r===ronda?' active':'')+'" data-act="hist-ronda" data-id="'+r+'">'+r+'</button>'; }).join('')+'</div>';
   if(!l.length) return h+'<p class="msg-vacio" style="padding:0;">Todavía no hay objetivos para esta ronda. Los que añadáis salen también en la historia del grupo.</p></div>';
   return h+l.map(function(x){
@@ -5258,7 +5298,7 @@ function cajaFormulario(titulo,campos,tipo,boton){ abrirModal(titulo,campos,tipo
 var CAJA_NUEVA='<div class="field"><label>Contraseña nueva (12 caracteres como mínimo)</label><input type="password" name="nueva" minlength="12" maxlength="200" autocomplete="off" required></div><div class="field"><label>Repítela</label><input type="password" name="repetida" autocomplete="off" required></div>';
 function htmlCaja(){
   if(!CAJA.estado){ CAJA.estado='cargando'; setTimeout(cajaCargar,0); }
-  var h='<div class="card bib bib-reservada"><div class="card-header"><h2 class="card-title">🔐 Mi caja fuerte</h2>'+(CAJA.clave?'<button class="btn-secondary" data-act="caja-bloquear">Bloquear</button>':'')+'</div>';
+  var h='<div class="card bib bib-reservada"><div class="card-header"><h2 class="card-title">'+ico('candado')+' Mi caja fuerte</h2>'+(CAJA.clave?'<button class="btn-secondary" data-act="caja-bloquear">Bloquear</button>':'')+'</div>';
   if(CAJA.estado==='cargando') return h+'<p class="msg-vacio" style="padding:0;">Cargando…</p></div>';
   if(CAJA.estado==='error') return h+'<p class="msg-vacio" style="padding:0 0 12px;">No se ha podido cargar.</p><button class="btn-secondary" data-act="caja-recargar">Reintentar</button></div>';
   if(!CAJA.fila) return h+'<p class="bib-aviso">Un sitio solo para ti. Los documentos se cifran con tu contraseña antes de subirse: nadie más puede abrirlos, tampoco Jefatura.</p><button class="btn-primary" data-act="caja-crear">Crear mi caja fuerte</button></div>';
@@ -5649,6 +5689,7 @@ function vZona(){
   return z.tipo==='reserva' ? vEspacioReserva(z)
        : z.tipo==='rama' ? vEspacioRama(z)
        : z.tipo==='evento' ? vEspacioEvento(z)
+       : z.tipo==='patrulla' ? vEspacioPatrulla(z)
        : vEspacioComision(z);
 }function vEspacioComision(z){
   var zid=zona, puede=puedeGestionar(z), ms=z.miembros;
@@ -5666,35 +5707,27 @@ function vZona(){
     return m.alcance_tipo==='cargo' && m.alcance_id===zid && veMision(m);
   });
   var pendientes=misiones.filter(function(m){return pendientesDe(m)>0;});
-  var TABS_Z=[{id:'resumen',txt:'🏠 Resumen'},{id:'equipo',txt:'👥 Equipo'},{id:'Progresos',txt:'🎯 Misiones'},{id:'biblioteca',txt:'📚 Biblioteca'},{id:'chat',txt:'💬 Chat'}];
+  var TABS_Z=[{id:'resumen',txt:'Resumen'},{id:'equipo',txt:'Equipo'},{id:'misiones',txt:'Misiones'},{id:'biblioteca',txt:'Biblioteca'},{id:'chat',txt:'Chat'}];
   if(TABS_Z.every(function(t){return t.id!==tabRama;})){ tabRama='resumen'; }
 
   var h='<div style="margin-bottom:12px;">'+(com
   ? '<button class="btn-secondary" data-act="zona" data-id="ev_'+esc(com.evento)+'">← '+esc(evt?evt.nombre:'Evento')+'</button>'
   : '<button class="btn-secondary" data-act="vista" data-id="'+zonaOrigen+'">← Volver</button>')+'</div>';
-  h+='<div class="ew" data-rama="kraal">';
-  h+='<div class="ew-banner"><span class="ew-ico">'+z.icono+'</span><div><h1 class="ew-titulo">Espacio de trabajo · '+esc(z.nombre)+'</h1><div class="ew-sub">'+(sub?esc(sub)+' · ':'')+ms.length+' miembro'+(ms.length===1?'':'s')+'</div></div></div>';
+  h+='<div class="ew" data-rama="'+(com?'evento':'kraal')+'">';
+  h+=cabeceraEspacio({forma:com||(car&&!car.principal)?'circulo':'rombo', id:zid, dibujo:com?dibujoComision(z.nombre):'', titulo:esc(z.nombre), sub:(sub?sub+' · ':'')+ms.length+' miembro'+(ms.length===1?'':'s'), gente:ms});
   h+='<p class="ew-actuando">Actuando como: <b>'+esc(nombreActor(publicarComo))+'</b></p>';
-  h+='<div class="ew-tabs">'+TABS_Z.map(function(t){
-    return '<button class="ew-tab'+(t.id===tabRama?' active':'')+'" data-act="tab-rama" data-id="'+t.id+'">'+t.txt+'</button>';
-  }).join('')+'</div>';
+  h+=pestanasEspacio(TABS_Z,'tab-rama');
 
   if(tabRama==='resumen'){
     h+='<div class="ew-stats">'
       +'<div class="ew-stat"><b>'+ms.length+'</b><span>Miembros</span></div>'
       +'<div class="ew-stat"><b>'+proximas.length+'</b><span>Próximos eventos</span></div>'
       +'<div class="ew-stat"><b>'+pendientes.length+'</b><span>Misiones pendientes</span></div></div>';
- h+=htmlCorcho(z, puedeEditarFlujo(z));
-    h+=htmlCalendario({zid:zid, compacto:true});
-    h+='<div class="card"><div class="card-header"><h2 class="card-title">🎯 Misiones pendientes</h2></div>';
-    if(!pendientes.length){ h+='<p class="msg-vacio" style="padding:0;">Nada pendiente.</p>'; }
-    pendientes.slice(0,4).forEach(function(m){
-      h+='<div class="cal-item"><span>🎯</span><div><b>'+esc(m.texto)+'</b><small>'+esc(etiquetaAlcance(m)+' · hasta '+fechaES(m.fecha_fin))+'</small></div></div>';
-    });
-    h+='</div>';
+    h+='<div class="ew-resumen-grid"><div class="ew-resumen-col">'+htmlCalendario({zid:zid, compacto:true})+tarjetaPendientes(pendientes)
+      +'</div><div class="ew-resumen-col">'+htmlCorcho(z, puedeEditarFlujo(z))+'</div></div>';
   }
     else if(tabRama==='equipo'){
-    h+='<div class="card"><div class="card-header"><h2 class="card-title">👥 Miembros · '+ms.length+'</h2>'+(puede?'<button class="btn-primary" data-act="add-persona" data-zona="'+esc(zid)+'">+ Añadir persona</button>':'')+'</div>';
+    h+='<div class="card"><div class="card-header"><h2 class="card-title">'+ico('gente')+' Miembros · '+ms.length+'</h2>'+(puede?'<button class="btn-primary" data-act="add-persona" data-zona="'+esc(zid)+'">+ Añadir persona</button>':'')+'</div>';
     if(ms.length){ h+='<div class="fifa-grid">'+ms.map(function(n){ return cartaConMenu(n,z,zid); }).join('')+'</div>'; }
     else { h+='<p class="msg-vacio" style="padding:0;">Sin miembros asignados todavía.</p>'; }
     h+='</div>';
@@ -5703,11 +5736,9 @@ function vZona(){
     if(com){ h+=htmlEquipoEvento(z); }
   }
     else if(tabRama==='biblioteca'){ h+=htmlBiblioteca(zid); }
-    else if(tabRama==='progresos'){
-  h+=htmlProgresos(r,edus,ms,puede);
-}
-else if(false){
-   h+='<div class="card"><div class="card-header"><h2 class="card-title">🎯 Misiones de '+esc(z.nombre)+'</h2><button class="btn-primary" data-act="nueva-mision">Nueva misión</button></div>';
+  else if(tabRama==='misiones'){
+    var puedeM=alcancesPermitidos(publicarComo).some(function(a){ return a.v==='cargo|'+zid; });
+    h+='<div class="card"><div class="card-header"><h2 class="card-title">'+ico('diana')+' Misiones de '+esc(z.nombre)+'</h2>'+(puedeM?'<button class="btn-primary" data-act="nueva-mision-z">Nueva misión</button>':'')+'</div>';
     h+=htmlListaMisiones(misiones,'No hay misiones para este espacio.')+'</div>';
   }
   else {
@@ -5719,7 +5750,7 @@ function vEspacioPatrulla(z){
   var r=RAMAS.find(function(x){return x.id===z.rama;}), rid=r.id;
   var pt=patrullasDe(rid).find(function(x){return x.id===z.patrulla;});
   var puede=puedeGestionar({tipo:'rama',rama:rid});
-  var TABS_P=[{id:'resumen',txt:'🏠 Resumen'},{id:'biblioteca',txt:'📚 Biblioteca'},{id:'chat',txt:'💬 Chat'}];
+  var TABS_P=[{id:'resumen',txt:'Resumen'},{id:'biblioteca',txt:'Biblioteca'},{id:'chat',txt:'Chat'}];
   if(TABS_P.every(function(t){return t.id!==tabRama;})){ tabRama='resumen'; }
   var integrantes=CARGOS_PATRULLA.filter(function(c){ return pt.cargos[c.id] && nombreEducando(pt.cargos[c.id]); });
   var misiones=(S.misiones||[]).filter(function(m){ return m.alcance_tipo==='patrulla' && m.alcance_id===rid+':'+pt.id && veMision(m); });
@@ -5727,24 +5758,22 @@ function vEspacioPatrulla(z){
 
   var h='<div style="margin-bottom:12px;"><button class="btn-secondary" data-act="patrulla-volver" data-rama="'+esc(rid)+'">← '+esc(r.nombre)+'</button></div>';
   h+='<div class="ew" data-rama="'+esc(rid)+'">';
-  h+='<div class="ew-banner"><span class="ew-ico">'+pt.icono+'</span><div><h1 class="ew-titulo">'+esc(pt.nombre)+btnRenombrar(rid,pt,puede)+'</h1><div class="ew-sub">'+esc(r.nombre)+' · '+integrantes.length+' integrante'+(integrantes.length===1?'':'s')+'</div></div></div>';
+  h+=cabeceraEspacio({forma:'escudo', id:rid, rama:rid, tipo:esc(r.nombre), titulo:esc(pt.nombre)+btnRenombrar(rid,pt,puede), sub:integrantes.length+' integrante'+(integrantes.length===1?'':'s')});
   h+='<p class="ew-actuando">Actuando como: <b>'+esc(nombreActor(publicarComo))+'</b></p>';
-  h+='<div class="ew-tabs">'+TABS_P.map(function(t){
-    return '<button class="ew-tab'+(t.id===tabRama?' active':'')+'" data-act="tab-rama" data-id="'+t.id+'">'+t.txt+'</button>';
-  }).join('')+'</div>';
+  h+=pestanasEspacio(TABS_P,'tab-rama');
 
   if(tabRama==='resumen'){
     h+='<div class="ew-stats"><div class="ew-stat"><b>'+integrantes.length+'</b><span>Integrantes</span></div>'
       +'<div class="ew-stat"><b>'+pendientes.length+'</b><span>Misiones pendientes</span></div></div>';
-    h+='<div class="card"><div class="card-header"><h2 class="card-title">👥 Integrantes</h2></div>';
+    h+='<div class="card"><div class="card-header"><h2 class="card-title">'+ico('gente')+' Integrantes</h2></div>';
     if(!integrantes.length){ h+='<p class="msg-vacio" style="padding:0;">Todavía no hay educandos aquí. Asígnalos desde la pestaña Educandos de la rama.</p>'; }
     else {
-      h+='<div class="fifa-grid">'+integrantes.map(function(c){
+      h+='<div class="fifa-grid pat-forma">'+integrantes.map(function(c){
         return '<div class="fifa-wrap">'+cartaFifa('e:'+pt.cargos[c.id])+'<div class="fifa-rol">'+esc(c.nombre)+'</div></div>';
       }).join('')+'</div>';
     }
     h+='</div>';
-    h+='<div class="card"><div class="card-header"><h2 class="card-title">🎯 Misiones de la patrulla</h2></div>'
+    h+='<div class="card"><div class="card-header"><h2 class="card-title">'+ico('diana')+' Misiones del grupo</h2></div>'
       +htmlListaMisiones(misiones,'No hay misiones para este grupo.')+'</div>';
   }
   else if(tabRama==='biblioteca'){
@@ -5755,6 +5784,22 @@ function vEspacioPatrulla(z){
   }
   return h+'</div>';
 }
+var patrullaOrigen=null; // de dónde se abrió, para volver al mismo sitio
+document.addEventListener('click',function(ev){
+  var el=ev.target.closest('[data-act="patrulla-abrir"],[data-act="patrulla-volver"]'); if(!el) return;
+  ev.stopImmediatePropagation();
+  var rid=el.getAttribute('data-rama');
+  if(el.getAttribute('data-act')==='patrulla-abrir'){
+    var id='pat_'+rid+':'+el.getAttribute('data-id');
+    if(!puedeEntrar('coord_'+rid) || zonaInfo(id).tipo!=='patrulla') return;
+    patrullaOrigen=vista==='zona'?null:vista;
+    if(vista!=='zona') zonaOrigen=vista;
+    menuAbierto=''; zona=id; tabRama='resumen'; vista='zona';
+  }
+  else if(patrullaOrigen){ vista=patrullaOrigen; }
+  else { zona='coord_'+rid; tabRama='educandos'; }
+  render(); window.scrollTo(0,0);
+});
 
 document.addEventListener('click',function(ev){
   var el=ev.target.closest('[data-act="tab-res"],[data-act="chat-res"]'); if(!el) return;
@@ -6030,6 +6075,7 @@ document.addEventListener('click',function(ev){
       modalRoot.querySelector('.carta-modal').scrollTop=alto;
     }
 function btnEspacioPatrulla(rid,p){
+  if(!puedeEntrar('coord_'+rid)) return '';
   return '<button class="rn-btn" data-act="patrulla-abrir" data-rama="'+esc(rid)+'" data-id="'+esc(p.id)+'" title="Abrir el espacio de '+esc(p.nombre)+'" aria-label="Abrir el espacio de '+esc(p.nombre)+'">'+ico('tienda')+'</button>';
 }
 function btnRenombrar(rid,p,puede){
@@ -6584,7 +6630,7 @@ async function abrirChatZona(zid){
 // Panel "Espacio de trabajo" que se muestra dentro de cada espacio
 function htmlChatZona(zid){
   var e=MSG.zonaEstado;
-  var h='<div class="card"><div class="card-header"><h2 class="card-title">💬 Espacio de trabajo</h2></div>';
+  var h='<div class="card"><div class="card-header"><h2 class="card-title">'+ico('chat')+' Chat</h2></div>';
   if(!e || e.zid!==zid || e.estado==='cargando'){ h+='<p class="msg-vacio">Abriendo el chat…</p>'; }
   else if(e.estado==='denegado'){ h+='<p class="msg-vacio">Este chat es solo para los miembros del espacio.</p>'; }
   else if(e.estado==='error'){ h+='<p class="msg-vacio">No se pudo abrir el chat. <button class="btn-secondary" data-act="zona-reintentar" data-id="'+esc(zid)+'">Reintentar</button></p>'; }
