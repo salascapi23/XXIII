@@ -435,68 +435,6 @@ button.obj-celda{cursor:pointer;}
   font-size: 11px !important;
   margin-top: 5px;
 }
-/* ===== KRAAL: RESUMEN VISUAL ===== */
-.kraal-mapa{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  grid-template-areas:"lobos lobos" "cargos comisiones" "eventos eventos";
-  gap:var(--space-5);
-  padding:var(--space-5);
-}
-.kz-lobos{grid-area:lobos; justify-self:center;}
-.kz-cargos{grid-area:cargos;}
-.kz-comisiones{grid-area:comisiones;}
-.kz-eventos{grid-area:eventos; display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:var(--space-4);}
-
-/* Carta-resumen */
-.kz-item{display:flex; flex-direction:column; align-items:center; gap:4px; width:100%; max-width:170px; background:none; border:none; padding:0; cursor:pointer;}
-.kz-card{display:flex; flex-direction:column; align-items:center; gap:2px; width:100%; min-height:78px; padding:8px 10px; border:2px solid #8DB4DE; border-radius:10px; background:#E1ECF7; color:#10243F; box-shadow:0 4px 0 rgba(0,0,0,.25), 0 4px 10px rgba(0,0,0,.3); transition:transform .1s, box-shadow .1s;}
-.kz-gris{background:#F3F4F6; border-color:#9CA3AF; color:#111827;}
-.kz-ico{font-size:24px; line-height:1;}
-.kz-nombres span{display:block; font-size:10px; font-weight:800; text-transform:uppercase; line-height:1.2;}
-.kz-titulo{color:#fff; font-size:11px; font-weight:800; text-transform:uppercase; text-shadow:0 2px 4px rgba(0,0,0,.9);}
-.kz-item:hover .kz-card{transform:translateY(2px); box-shadow:0 2px 0 rgba(0,0,0,.25), 0 2px 5px rgba(0,0,0,.3);}
-.kz-item:focus-visible,.kz-chip:focus-visible{outline:3px solid #fff; outline-offset:3px; border-radius:10px;}
-
-/* Comisiones de evento (Campamento / Verbena) */
-.kz-evento{background:rgba(0,0,0,.25); border:2px solid rgba(255,255,255,.25); border-radius:12px; padding:var(--space-3) var(--space-4);}
-.kz-evento-head{display:flex; align-items:baseline; gap:var(--space-2); color:#fff; font-family:var(--font-display); font-weight:800; font-size:16px; margin-bottom:var(--space-3);}
-.kz-evento-head small{font-size:12px; font-weight:600;}
-.kz-chips{display:flex; flex-direction:column; gap:6px;}
-.kz-chip{display:flex; justify-content:space-between; align-items:center; gap:var(--space-3); width:100%; text-align:left; padding:8px 12px; border:none; border-radius:8px; cursor:pointer; box-shadow:0 3px 0 rgba(0,0,0,.25);}
-.kz-chip strong{display:block; font-size:12px;}
-.kz-chip small{display:block; font-size:11px; font-weight:600;}
-.kz-chip b{background:rgba(0,0,0,.12); border-radius:999px; padding:2px 8px; font-size:11px;}
-.ev-campamento .kz-chip{background:#FBD5D5; color:#7F1D1D;}
-.ev-verbena .kz-chip{background:#FEF3C7; color:#78350F;}
-
-}
-/* ===== PORTADA (Grupo XXIII): MISMO ESTILO QUE EL KRAAL ===== */
-.kz-card[data-rama="castores"]{background:#FCEDD7; border-color:#F09A22; color:#5B3B0D;}
-.kz-card[data-rama="lobatos"]{background:#FDF4D4; border-color:#F2C20E; color:#5C4A05;}
-.kz-card[data-rama="scouts"]{background:#D7ECF7; border-color:#2098D0; color:#0C3A4F;}
-.kz-card[data-rama="pioneros"]{background:#F8D3D7; border-color:#D80820; color:#52030C;}
-.kz-card[data-rama="rutas"]{background:#D3EBDA; border-color:#089030; color:#033712;}
-/* ===== KRAAL: 3 COLUMNAS (Cargos | Comisiones | Responsables) ===== */
-.kraal-mapa{
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  grid-template-areas:"lobos lobos lobos" "cargos comisiones resp" "eventos eventos eventos";
-}
-.kz-resp{grid-area:resp;}
-
-@media(max-width:1100px){
-  .kraal-mapa{
-    grid-template-columns:repeat(2,minmax(0,1fr));
-    grid-template-areas:"lobos lobos" "cargos comisiones" "resp resp" "eventos eventos";
-  }
-}
-@media(max-width:768px){
-  .kraal-mapa{
-    grid-template-columns:1fr;
-    grid-template-areas:"lobos" "cargos" "comisiones" "resp" "eventos";
-  }
-}
-
 /* ===== RAMA COMPLETA: responsables + educandos ===== */
 /* ===== RAMA: FORMACIÓN POR PATRULLAS ===== */
 .rama-campo{display:flex; flex-direction:column; gap:var(--space-5); padding:var(--space-4); min-height:600px;}
@@ -597,12 +535,6 @@ button.obj-celda{cursor:pointer;}
 .rn-btn{border:none; background:rgba(0,0,0,.12); color:inherit; width:22px; height:22px; border-radius:50%; font-size:12px; line-height:1; margin-left:6px; cursor:pointer; vertical-align:middle;}
 .rn-btn:hover{background:rgba(0,0,0,.25);}
 .rn-btn:focus-visible{outline:2px solid #fff; outline-offset:2px;}
-.kz-evento-head{flex-wrap:wrap;} .kz-ev-acc{flex-basis:100%; display:flex; flex-wrap:wrap; gap:6px;}
-.kz-evento:not(.ev-campamento):not(.ev-verbena) .kz-chip{background:#E1ECF7; color:#10243F;}
-.kz-nuevo summary{cursor:pointer; color:#fff; font-weight:800; font-size:14px; list-style:none;}
-.kz-nuevo summary::-webkit-details-marker{display:none;}
-.kz-nuevo[open] summary{margin-bottom:var(--space-3);}
-.kz-nuevo .field label{color:#fff;}
 /* ===== ESPACIO DE EVENTO: FLUJO DE TAREAS ===== */
 .fl-lienzo{overflow:auto; max-height:560px; border:8px solid var(--wood); border-radius:var(--radius-lg); background-color:var(--campo-3); background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px); background-size:24px 24px; box-shadow:inset 0 0 30px rgba(0,0,0,.5);}
 .fl-area{position:relative; width:1400px; height:900px;}
@@ -726,23 +658,6 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
 }
 /* ===== MÓVIL: tarjetas de 2 en 2 ===== */
 @media(max-width:768px){
-
-  /* Kraal: Cargos, Comisiones y Responsables de rama */
-  .kz-cargos .kz-lista,
-  .kz-comisiones .kz-lista,
-  .kz-resp .kz-lista{
-    display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
-    justify-items:center; gap:var(--space-4) var(--space-3);
-  }
-  .kz-cargos .kz-item,
-  .kz-comisiones .kz-item,
-  .kz-resp .kz-item{max-width:none;}
-  /* Si sobra una tarjeta, queda centrada con el ancho de una columna */
-  .kz-cargos .kz-lista > .kz-item:last-child:nth-child(odd),
-  .kz-comisiones .kz-lista > .kz-item:last-child:nth-child(odd),
-  .kz-resp .kz-lista > .kz-item:last-child:nth-child(odd){
-    grid-column:1 / -1; width:calc(50% - var(--space-3) / 2);
-  }
 
   /* Cartas de personas (Equipo de rama, cargo, comisión): 2 por fila */
   .fifa-grid{
@@ -896,6 +811,49 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
 @media(prefers-reduced-motion:reduce){ .fm-parche,.fm-jefatura .insignia{transition:none;} }
 
 @media(min-width:1500px){ .portada{height:330px;} .portada h1{font-size:64px;} }
+/* ===== KRAAL: el consejo por bandas y los grupos de trabajo ===== */
+.consejo{container-type:inline-size; margin-bottom:var(--space-6); border:14px solid var(--wood); border-radius:12px; overflow:hidden; background:var(--azul-800); color:#fff; font-size:14px; box-shadow:0 8px 18px rgba(62,36,19,.25);}
+.cj-banda{--c:46px; position:relative; margin-top:calc(var(--c) * -1); padding:calc(var(--c) + 30px) 20px 42px; border-radius:0 0 50% 50%/0 0 var(--c) var(--c); box-shadow:0 5px 0 #fff, 0 11px 0 var(--verde-600), 0 18px 14px rgba(0,0,0,.2);}
+.cj-cargos{z-index:3; margin-top:0; padding-top:26px; background:var(--azul-600);} .cj-comisiones{z-index:2; background:#F4EFDC;} .cj-ramas{z-index:1; background:var(--verde-800);}
+.cj-banda h2{margin:0 0 16px; text-align:center; font-family:var(--font-display); font-weight:800; font-size:21px; line-height:1;} .cj-comisiones h2{color:var(--bosque);}
+.cj-fila{display:flex; flex-wrap:wrap; justify-content:center; align-items:flex-start; gap:20px 28px;}
+/* En ancho, los puestos del centro bajan un poco y la fila sigue la curva */
+.consejo .fm-puesto{position:relative; top:var(--baja,0); width:148px; margin:0;}
+.consejo .fm-jefatura{left:auto; width:210px;} .consejo .fm-jefatura .insignia{width:164px; height:164px;}
+.cj-cargos .fm-puesto{order:1;} .cj-cargos .fm-jefatura{order:2;} .cj-cargos .fm-puesto:last-child{order:3;}
+.cj-cargos .fm-rombo{margin-top:34px;}
+.fm-gente{display:flex; flex-direction:column; align-items:center; gap:4px; max-width:100%; margin-top:3px;}
+.fm-gente span{max-width:100%; padding:3px 10px; border-radius:var(--radius-pill); background:rgba(255,255,255,.16); font-size:13px; font-weight:600; line-height:1.25; overflow-wrap:anywhere;}
+.cj-comisiones .fm-gente span{background:#fff; color:var(--gris-900);}
+.fm-gente .fm-nadie,.cj-comisiones .fm-gente .fm-nadie{padding:3px 0; background:none; color:inherit; font-weight:500;}
+.cj-pie{display:flex; justify-content:center; gap:20px 60px; padding:34px 12px 24px;} .cj-pie .fm-parche{width:58px;} .cj-pie .fm-circulo{color:#fff;} .cj-pie .fm-borde{fill:#fff;} .cj-pie .fm-fondo{fill:var(--verde-700);}
+@container (max-width:819px){
+  .consejo .fm-puesto{top:0; width:140px;} .cj-fila{gap:20px 14px; max-width:480px; margin:0 auto;}
+  .consejo .fm-jefatura{order:0; width:100%;} .cj-cargos .fm-rombo{margin-top:0;}
+}
+@container (max-width:519px){
+  .cj-banda{--c:26px; padding-left:8px; padding-right:8px; padding-bottom:30px;}
+  .consejo .fm-puesto{width:98px;} .consejo .fm-jefatura{width:100%;} .consejo .fm-jefatura .insignia{width:142px; height:142px;}
+  .cj-cargos .fm-rombo{width:104px;} .cj-cargos .fm-parche{width:84px;} .cj-pie .fm-puesto{width:130px;}
+  .cj-fila{gap:20px 6px; max-width:330px;} .fm-gente span{padding:3px 8px; font-size:12.5px;}
+}
+.kz-eventos{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr)); align-items:start; gap:var(--space-5);}
+.kz-evento{--ev:var(--azul-700); overflow:hidden; border-radius:14px; background:var(--papel); box-shadow:0 2px 0 #D5CAA9, 0 6px 14px rgba(62,36,19,.12);}
+.ev-campamento{--ev:var(--verde-700);} .ev-verbena{--ev:#8A4B08;}
+.kz-evento-head{display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; padding:14px 16px; background:var(--ev); color:#fff; font-family:var(--font-display); font-weight:800; font-size:20px; line-height:1.1; box-shadow:inset 0 -5px 0 -2px var(--papel), inset 0 -7px 0 -2px var(--ev);}
+.kz-evento-head small{font-family:var(--font-body); font-size:13px; font-weight:600;}
+.kz-ev-ico{display:inline-grid; place-items:center; width:38px; height:38px; margin-right:10px; border-radius:50%; background:var(--papel); font-size:20px; vertical-align:middle;}
+.kz-ev-acc{flex-basis:100%; display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;} .kz-ev-acc .btn-mini{min-height:34px;}
+.kz-chips{padding:6px 16px 12px;}
+.kz-chip{display:flex; justify-content:space-between; align-items:center; gap:var(--space-3); width:100%; min-height:52px; padding:8px 4px; border:none; border-top:1px solid #E4D9BC; background:none; color:var(--gris-900); text-align:left; cursor:pointer;}
+.kz-chip:first-child{border-top:none;} .kz-chip:hover{background:var(--verde-100);} .kz-chip:focus-visible{outline:3px solid var(--azul-600); outline-offset:-2px; border-radius:8px;}
+.kz-chip strong{display:block; font-size:15px;} .kz-chip small{display:block; font-size:13px; color:var(--gris-500);}
+.kz-chip b{flex:none; display:grid; place-items:center; min-width:30px; height:30px; border-radius:50%; background:var(--ev); color:#fff; font-size:13px;}
+.kz-chip b.vacio{border:2px dashed var(--hilo); background:none; color:var(--gris-500);}
+.kz-nuevo{padding:16px; border:2px dashed var(--hilo); box-shadow:none;}
+.kz-nuevo summary{cursor:pointer; min-height:44px; display:flex; align-items:center; color:var(--bosque); font-family:var(--font-display); font-weight:800; font-size:18px; list-style:none;}
+.kz-nuevo summary::-webkit-details-marker{display:none;} .kz-nuevo[open] summary{margin-bottom:var(--space-2);}
+
 @media(max-width:1000px){
   .home-grid{grid-template-columns:1fr;}
   .portada h1{font-size:44px;} .portada p{max-width:230px;}
@@ -910,7 +868,7 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
   .home-grid{display:flex; flex-direction:column; align-items:stretch; gap:var(--space-4);}
   .home-col-izq,.home-col-der{display:contents;}
   .home-grid .card,.formacion{margin-bottom:0;}
-  .home-tareas{order:1;} .formacion{order:2; border-width:8px;} .home-grid .corcho-box{order:3;} .home-col-der>.card{order:4;}
+  .home-tareas{order:1;} .formacion{order:2;} .formacion,.consejo{border-width:8px;} .home-grid .corcho-box{order:3;} .home-col-der>.card{order:4;}
 }
 @media(max-width:360px){
   .portada h1{font-size:30px;} .portada .insignia{right:26px; width:54px; height:54px;}
@@ -1045,7 +1003,6 @@ body{overscroll-behavior-y:none; touch-action:manipulation;}
 .msg-form{display:flex; gap:var(--space-2); padding:var(--space-3); border-top:1px solid var(--gris-100);}
 .msg-form input{flex:1; padding:10px 12px; border:1.5px solid var(--gris-300); border-radius:var(--radius-sm); font-size:14px;}
 @media(max-width:768px){
-.kz-lobos{display:flex; gap:var(--space-6); justify-content:center; align-items:flex-start; flex-wrap:wrap;}
   .msg-layout{grid-template-columns:1fr; height:auto;}
   .msg-lista{max-height:260px;}
   .msg-chat{height:60vh;}
@@ -2869,8 +2826,13 @@ var FORMAS={
 function nombresFormacion(ms,max){
   return ms.length<=max ? ms.join(', ') : ms.slice(0,max-1).join(', ')+' +'+(ms.length-max+1);
 }
+// En el Kraal se ve a la gente una a una: hasta tres y cuántas quedan
+function listaGente(ms){
+  return '<span class="fm-gente">'+(ms.length ? ms.slice(0,3).map(function(n){return '<span>'+esc(n)+'</span>';}).join('')
+    +(ms.length>3?'<span>+'+(ms.length-3)+' más</span>':'') : '<span class="fm-nadie">Sin asignar</span>')+'</span>';
+}
 // o: forma, icono, titulo, miembros, atributos del botón, texto si no hay nadie y línea extra
-function puestoFormacion(o){
+function puestoFormacion(o){ // o.lista: enseña a cada persona, como en el Kraal
   var vacio=!o.miembros.length, d=FORMAS[o.forma], alto=o.forma==='escudo'?116:100, cy=o.forma==='escudo'?56:50;
   function capa(clase,k){ return '<path class="'+clase+'" d="'+d+'" transform="translate('+(50*(1-k))+' '+(cy*(1-k))+') scale('+k+')"/>'; }
   var todos=vacio?(o.nadie||'Sin asignar'):o.miembros.join(', ');
@@ -2878,7 +2840,7 @@ function puestoFormacion(o){
     +'<svg class="fm-parche" viewBox="0 0 100 '+alto+'" aria-hidden="true">'+capa('fm-borde',1)+capa('fm-fondo',.87)+capa('fm-hilo',.76)
     +'<use href="#i-'+(ICONO_ZONA[o.id]||'nudo')+'" x="28" y="'+(cy-22)+'" width="44" height="44"/></svg>'
     +'<span class="fm-titulo">'+esc(o.titulo)+'</span>'
-    +'<span class="fm-nombres">'+esc(vacio?todos:nombresFormacion(o.miembros,2))+'</span>'+(o.pie||'')+'</button>';
+    +(o.lista?listaGente(o.miembros):'<span class="fm-nombres">'+esc(vacio?todos:nombresFormacion(o.miembros,2))+'</span>')+(o.pie||'')+'</button>';
 }
 // Los educandos de la rama, formados en filas: una pañoleta cada uno
 function filasEducandos(n){
@@ -6167,17 +6129,7 @@ async function mostrarCodigoFamilia(eid,regenerar){
       return h+'</div>';
     }
 
-       function itemKraal(zid,icono,titulo,ms,rama){
-  var nombres=ms.length
-    ? ms.slice(0,3).map(function(n){return '<span>'+esc(n)+'</span>';}).join('')+(ms.length>3?'<span>+'+(ms.length-3)+' más</span>':'')
-    : '<span>Sin asignar</span>';
-  return '<button class="kz-item" data-act="zona" data-id="'+esc(zid)+'" aria-label="Abrir '+esc(titulo)+'">'
-    +'<span class="kz-card"'+(rama?' data-rama="'+esc(rama)+'"':'')+'><span class="kz-ico" aria-hidden="true">'+icono+'</span><span class="kz-nombres">'+nombres+'</span></span>'
-    +'<span class="kz-titulo">'+esc(titulo)+'</span></button>';
-}
-function panelKraal(clase,etiqueta,items){
-  return '<section class="kz-panel '+clase+'"><div class="kz-lista">'+items+'</div></section>';
-}function panelNuevoEvento(){
+function panelNuevoEvento(){
   if(publicarComo!=='jefatura') return '';
   var iconos=['⛺','🎪','🎉','🏔️','🚌','🍳','🔥','📌'];
   return '<details class="kz-evento kz-nuevo"><summary>＋ Nuevo grupo de trabajo</summary>'
@@ -6194,34 +6146,33 @@ function resumenCorto(ms){
   if(!ms.length) return 'Sin asignar';
   return ms.slice(0,2).join(', ')+(ms.length>2?' +'+(ms.length-2):'');
 }
-function itemResp(r){
-  var co=S.ramaCoord[r.id];
-  var ms=(S.ramaResp[r.id]||[]).slice().sort(function(a,b){ return (b===co)-(a===co); });
-  var nombres=ms.length
-    ? ms.slice(0,3).map(function(n){return '<span>'+esc(n)+'</span>';}).join('')+(ms.length>3?'<span>+'+(ms.length-3)+' más</span>':'')
-    : '<span>—</span>';
-  return '<button class="kz-item" data-act="zona" data-id="coord_'+esc(r.id)+'" aria-label="Abrir el espacio de la rama '+esc(r.nombre)+'">'
-    +'<span class="kz-card" data-rama="'+esc(r.id)+'"><span class="kz-ico" aria-hidden="true">📷</span><span class="kz-nombres">'+nombres+'</span></span>'
-    +'<span class="kz-titulo">Resp. '+esc(r.nombre)+'</span></button>';
-}
 function vKraal(){
-  var h='<h1 class="page-title">Kraal</h1><p class="page-subtitle">Pulsa en un bloque para ver las cartas personales de sus miembros.</p>';
-  h+='<div class="campo-scout kraal-mapa">';
+  function puesto(c,forma,n,de){
+    // cuánto baja cada puesto para seguir la curva de su banda
+    var lejos=de>1?Math.abs(n-(de-1)/2)/((de-1)/2):0;
+    return puestoFormacion({id:c.id, rama:c.rama, forma:forma, titulo:c.nombre, miembros:c.miembros, lista:true,
+      attrs:'data-act="zona" data-id="'+esc(c.zona||c.id)+'" style="--baja:'+Math.round(22*(1-lejos*lejos))+'px"', abrir:'Abrir '+(c.rama?'el espacio de la rama ':'')+c.nombre});
+  }
+  function fila(cs,forma){ return cs.map(function(c,n){ return puesto(c,forma,n,cs.length); }).join(''); }
+  var jefa=CARGOS.find(function(c){return c.id==='jefatura';});
+  var otros=CARGOS.filter(function(c){return c.principal && c!==jefa;});
+  var h='<h1 class="page-title">Kraal</h1><p class="page-subtitle">Pulsa en un puesto para ver las cartas personales de sus miembros.</p>';
+  h+='<section class="consejo" aria-label="El Kraal en formación">';
+  h+='<div class="cj-banda cj-cargos"><div class="cj-fila">'
+    +'<button class="fm-puesto fm-jefatura" data-act="zona" data-id="jefatura" aria-label="'+esc('Abrir Jefatura: '+(jefa.miembros.join(', ')||'Sin asignar'))+'">'+insignia()+'<span class="fm-titulo">Jefatura</span>'+listaGente(jefa.miembros)+'</button>'
+    +otros.map(function(c){ return puesto(c,'rombo',0,2); }).join('')+'</div></div>';
+  h+='<div class="cj-banda cj-comisiones"><h2>Comisiones</h2><div class="cj-fila">'+fila(CARGOS.filter(function(c){return !c.principal;}),'circulo')+'</div></div>';
+  h+='<div class="cj-banda cj-ramas"><h2>Responsables de rama</h2><div class="cj-fila">'
+    +fila(RAMAS.map(function(r){ return {id:r.id, rama:r.id, zona:'coord_'+r.id, nombre:r.nombre, miembros:respRama(r.id)}; }),'escudo')+'</div></div>';
+  h+='<div class="cj-pie">'
+    +puestoFormacion({id:'viejoslobos', forma:'circulo', titulo:'Viejos Lobos', miembros:[], nadie:'Antiguos miembros', attrs:'data-act="vista" data-id="viejoslobos"', abrir:'Abrir Viejos Lobos'})
+    +puestoFormacion({id:'reserva', forma:'circulo', titulo:'Reserva', miembros:RESERVA.miembros, nadie:'Sin asignar', attrs:'data-act="zona" data-id="reserva"', abrir:'Abrir Reserva'})
+    +'</div></section>';
 
-  h+='<div class="kz-lobos">'
-    +'<button class="kz-item" data-act="vista" data-id="viejoslobos"><span class="kz-card kz-gris"><span class="kz-ico" aria-hidden="true">🐺</span><span class="kz-nombres"><span>Antiguos</span><span>miembros</span></span></span><span class="kz-titulo">Viejos Lobos</span></button>'
-    +itemKraal('reserva','📦','Reserva',RESERVA.miembros)
-    +'</div>';
-
-  h+=panelKraal('kz-cargos','Cargos',
-    CARGOS.filter(function(c){return c.principal;}).map(function(c){return itemKraal(c.id,c.icono,c.nombre,c.miembros);}).join(''));
-  h+=panelKraal('kz-comisiones','Comisiones',
-    CARGOS.filter(function(c){return !c.principal;}).map(function(c){return itemKraal(c.id,c.icono,c.nombre,c.miembros);}).join(''));
-  h+=panelKraal('kz-resp','Ramas', RAMAS.map(itemResp).join(''));
-
+  h+='<h2 class="section-title">Grupos de trabajo</h2>';
   h+='<div class="kz-eventos">'+EVENTOS.filter(function(e){ return !eventoTerminado(e.id); }).map(function(ev){
     var chips=COMISIONES.filter(function(c){return c.evento===ev.id;}).map(function(c){
-      return '<button class="kz-chip" data-act="zona" data-id="'+esc(c.id)+'"><span><strong>'+esc(c.nombre)+'</strong><small>'+esc(resumenCorto(c.miembros))+'</small></span><b>'+c.miembros.length+'</b></button>';
+      return '<button class="kz-chip" data-act="zona" data-id="'+esc(c.id)+'"><span><strong>'+esc(c.nombre)+'</strong><small>'+esc(resumenCorto(c.miembros))+'</small></span><b'+(c.miembros.length?'':' class="vacio"')+'>'+c.miembros.length+'</b></button>';
     }).join('');
     var esExtra=S.eventosExtra.some(function(x){return x.id===ev.id;});
     var acc=publicarComo==='jefatura'
@@ -6229,10 +6180,10 @@ function vKraal(){
         +(HIST.estado==='ok'?'<button class="btn-mini" data-act="hist-ev-plantilla" data-id="'+esc(ev.id)+'" title="Guardar como plantilla" aria-label="Guardar como plantilla">📋</button><button class="btn-mini" data-act="hist-ev-terminar" data-id="'+esc(ev.id)+'">🏁 Terminar</button>':'')
         +(esExtra?'<button class="btn-mini" data-act="borrar-evento" data-id="'+esc(ev.id)+'">🗑️</button>':'')+'</span>'
       : '';
-    return '<div class="kz-evento ev-'+esc(ev.id)+'"><div class="kz-evento-head"><span>'+ev.icono+' '+esc(ev.nombre)+'</span>'+(ev.sub?'<small>'+esc(ev.sub)+'</small>':'')+acc+'</div><div class="kz-chips">'+chips+'</div></div>';
+    return '<div class="kz-evento ev-'+esc(ev.id)+'"><div class="kz-evento-head"><span><span class="kz-ev-ico" aria-hidden="true">'+esc(ev.icono)+'</span>'+esc(ev.nombre)+'</span>'+(ev.sub?'<small>'+esc(ev.sub)+'</small>':'')+acc+'</div><div class="kz-chips">'+chips+'</div></div>';
   }).join('')+panelNuevoEvento()+'</div>';
 
-  return h+'</div>';
+  return h;
 }
 // ===== PADRES: qué familias están vinculadas a cada educando =====
 var FAM={estado:'', lista:[]};
